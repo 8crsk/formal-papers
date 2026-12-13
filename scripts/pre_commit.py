@@ -16,7 +16,7 @@
 """Unified pre-commit / pre-push verification runner for Formal Papers.
 
 Discovers touched files automatically and runs only the applicable checks:
-forbidden/retired paths, syntactic Lean lint, source options, static LQI & hygiene,
+forbidden/retired paths, syntactic Lean lint, source options, static hygiene,
 statement anti-cheat (when present), root `formalization.yaml` v0.4, `PaperLib` 1-to-1
 TeX/`annotations/`/taxonomy, import DAG + scoped reverse-cone Lake checks (skipped with
 `--fast`), and paired `scripts/test_*.py` suites. When an offline snapshot from
@@ -115,8 +115,6 @@ def _run_basic_static_checks(
     return False
   print(f"Static hygiene check passed ({len(files)} path(s), 0 issues).")
   return True
-
-
 
 
 @dataclasses.dataclass(frozen=True)
@@ -2148,16 +2146,14 @@ def run_checks(
     )
 
   if lqi_files or deleted_lean:
-    ran_extended = False
-    if not ran_extended:
-      deleted_all = sorted(p for p in changes.deleted if p.endswith(".lean"))
-      static_specs.append((
-          "Static hygiene check",
-          f"Static hygiene check ({len(lqi_files)} path(s))",
-          lambda d=deleted_all: (
-              _run_basic_static_checks(repo_root, lqi_files, d), "", ""
-          ),
-      ))
+    deleted_all = sorted(p for p in changes.deleted if p.endswith(".lean"))
+    static_specs.append((
+        "Static hygiene check",
+        f"Static hygiene check ({len(lqi_files)} path(s))",
+        lambda d=deleted_all: (
+            _run_basic_static_checks(repo_root, lqi_files, d), "", ""
+        ),
+    ))
 
   missing_manifest = False
   if "formalization.yaml" in scan_present:
