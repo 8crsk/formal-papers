@@ -88,6 +88,22 @@ and Tutte cycles in cubic planar duals after Tutte 1956 and Thomas–Yu 1994) as
 * Marc Distel, Kevin Hendrey, Nikolai Karol, David R. Wood, Jung Hon Yip, *Treewidth 2 in the
   Planar Graph Product Structure Theorem*, arXiv:2411.00343 (2024) (source licensed under CC BY
   4.0).
+* C. Thomassen, “Decomposing a planar graph into degenerate graphs,” *Journal of
+  Combinatorial Theory, Series B* **65** (1995), no. 2, 305–314.
+  [doi:10.1006/jctb.1995.1057](https://doi.org/10.1006/jctb.1995.1057).
+* K. Knauer, C. Rambaud, and T. Ueckerdt, “Partitioning a Planar Graph into two
+  Triangle-Forests,” arXiv:2401.15394 (2024).
+* W. T. Tutte, “A theorem on planar graphs,” *Transactions of the American
+  Mathematical Society* **82** (1956), no. 1, 99–116.
+  [doi:10.1090/S0002-9947-1956-0081471-8](https://doi.org/10.1090/S0002-9947-1956-0081471-8).
+* C. Thomassen, “A theorem on paths in planar graphs,” *Journal of Graph Theory*
+  **7** (1983), no. 2, 169–176.
+  [doi:10.1002/jgt.3190070205](https://doi.org/10.1002/jgt.3190070205).
+* R. Thomas and X. Yu, “4-connected projective-planar graphs are Hamiltonian,”
+  *Journal of Combinatorial Theory, Series B* **62** (1994), no. 1, 114–132.
+  [doi:10.1006/jctb.1994.1058](https://doi.org/10.1006/jctb.1994.1058).
+* K. Wagner, “Über eine Eigenschaft der ebenen Komplexe,” *Mathematische Annalen*
+  **114** (1937), no. 1, 570–590. [doi:10.1007/BF01594196](https://doi.org/10.1007/BF01594196).
 -/
 
 public section
@@ -387,13 +403,14 @@ partitions into two disjoint subsets whose induced subgraphs are triangle-forest
 cycle has length `3`, equivalently every biconnected block has order at most `3`).
 
 Reference: C. Thomassen, *Decomposing a planar graph into degenerate graphs*, J. Combin. Theory
-Ser. B **65** (1995), 305–314, Theorem 4.1, which proves the stronger statement that every
+Ser. B **65** (1995), 305–314, Theorem 4.1, doi:10.1006/jctb.1995.1057, which proves the stronger
+statement that every
 $2$-coloring of the outer triangle of a plane triangulation extends to a $2$-coloring with no
 monochromatic cycle of length $> 3$. The proof inducts over separating triangles and, for
 triangulations without separating triangles, takes the two color classes to be the faces inside
-and outside a Tutte cycle of the cubic planar dual (Tutte 1956; Thomas–Yu 1994). Finite planar
-graphs reduce to triangulations via Wagner 1937. See also K. Knauer, C. Rambaud, and
-T. Ueckerdt, *Partitioning a planar graph into two triangle-forests*, arXiv:2401.15394. -/
+and outside a Tutte cycle of the cubic planar dual (Tutte 1956; Thomassen 1983; Thomas–Yu 1994).
+Finite planar graphs reduce to triangulations via Wagner 1937. See also K. Knauer, C. Rambaud, and
+T. Ueckerdt (2024), *Partitioning a planar graph into two triangle-forests*, arXiv:2401.15394. -/
 megatheorem IsWagnerPlanar.exists_partition_isTriangleForest {V : Type*} [Finite V]
     {G : SimpleGraph V} (hG : G.IsWagnerPlanar) :
     ∃ V₁ V₂ : Set V, Disjoint V₁ V₂ ∧ V₁ ∪ V₂ = Set.univ ∧
