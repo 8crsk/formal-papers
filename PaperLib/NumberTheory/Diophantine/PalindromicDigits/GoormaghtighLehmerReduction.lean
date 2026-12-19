@@ -64,6 +64,11 @@ with $m ≥ 2$ without appealing to a general primitive-divisor theorem.
   witnesses.
 - `PaperLib.Nat.lehmerSeqInt_goormaghtigh_natAbs_ne_one`: uniform exclusion for all `y ≥ 3`
   and `m ≥ 2` by lifting a fourth power of the companion endomorphism.
+
+## References
+
+* Satvik Beri, Joshua Zelinsky, *On near superperfect numbers, the Goormaghtigh conjecture, and
+  Mertens' theorem*, arXiv:2505.08160 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -293,9 +298,9 @@ private lemma isCoprime_pow_of_dvd_sub_one {p : ℕ} (hp : p.Prime) (k : ℕ) {a
 private lemma quadraticAlgebra_eval_star {R : Type*} [CommRing R] {a b : R}
     (z : QuadraticAlgebra R a b) (A : Type*) [CommRing A] [Algebra R A]
     (t : { u : A // u * u = a • 1 + b • u }) (t' : { u : A // u * u = a • 1 + b • u })
-    (ht : t.1 + t'.1 = algebraMap R A b) :
+    (ht : t.val + t'.val = algebraMap R A b) :
     QuadraticAlgebra.lift t (star z) = QuadraticAlgebra.lift t' z := by
-  have hsub : t'.1 = algebraMap R A b - t.1 := eq_sub_of_add_eq' ht
+  have hsub : t'.val = algebraMap R A b - t.val := eq_sub_of_add_eq' ht
   simp only [QuadraticAlgebra.lift_apply_apply, QuadraticAlgebra.re_star,
     QuadraticAlgebra.im_star, Algebra.smul_def, map_add, map_mul, map_neg]
   rw [hsub]
@@ -358,7 +363,7 @@ private lemma pow_dvd_mul_star_omega_pow {y m : ℕ}
         u * u = (-((y : ℤ) ^ 2)) • 1 + ((y : ℤ) + 1) • u } := ⟨(t' : ZMod (p ^ k)), h_lift_t'⟩
     let φ := QuadraticAlgebra.lift (R := ℤ) (a := -((y : ℤ) ^ 2)) (b := (y : ℤ) + 1) u_t
     let ψ := QuadraticAlgebra.lift (R := ℤ) (a := -((y : ℤ) ^ 2)) (b := (y : ℤ) + 1) u_t'
-    have hsum_tt' : u_t.1 + u_t'.1 = algebraMap ℤ (ZMod (p ^ k)) ((y : ℤ) + 1) := by
+    have hsum_tt' : u_t.val + u_t'.val = algebraMap ℤ (ZMod (p ^ k)) ((y : ℤ) + 1) := by
       change ((t : ℤ) : ZMod (p ^ k)) + ((t' : ℤ) : ZMod (p ^ k)) =
         (((y : ℤ) + 1 : ℤ) : ZMod (p ^ k))
       rw [← Int.cast_add]

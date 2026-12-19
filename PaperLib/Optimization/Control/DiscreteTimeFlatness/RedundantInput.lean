@@ -104,8 +104,8 @@ private lemma exists_redundant_kernel_frobenius {n₁ m₂ m₁ μ : ℕ}
     let eK : K p ≃ₗ[ℝ]
         LinearMap.ker (fderiv ℝ (fun q : (Fin m₂ → ℝ) × (Fin m₁ → ℝ) ↦ f₁ p.1 q.1 q.2) p.2 :
           ((Fin m₂ → ℝ) × (Fin m₁ → ℝ)) →ₗ[ℝ] (Fin n₁ → ℝ)) :=
-      { toFun := fun v ↦ ⟨v.1.2, ((hK_mem p hp v.1).mp v.2).2⟩
-        invFun := fun w ↦ ⟨(0, w.1), (hK_mem p hp (0, w.1)).mpr ⟨rfl, w.2⟩⟩
+      { toFun := fun v ↦ ⟨v.val.2, ((hK_mem p hp v.val).mp v.property).2⟩
+        invFun := fun w ↦ ⟨(0, w.val), (hK_mem p hp (0, w.val)).mpr ⟨rfl, w.property⟩⟩
         left_inv := fun ⟨v, hv⟩ ↦ Subtype.ext (Prod.ext (((hK_mem p hp v).mp hv).1).symm rfl)
         right_inv := fun _ ↦ rfl
         map_add' := fun _ _ ↦ rfl
@@ -250,7 +250,7 @@ private lemma exists_redundant_kernel_frobenius {n₁ m₂ m₁ μ : ℕ}
           ∑ i : Fin μ, c i • S.subtypeL ((A_op p).inverse (R (T p (eK₀ (Pi.single i 1))))) :=
         sub_eq_zero.mp (by simpa [X, smul_sub, Finset.sum_sub_distrib] using hc)
       have hmemK : (∑ i : Fin μ, c i • (eK₀ (Pi.single i 1) : E)) ∈ K p₀ :=
-        Submodule.sum_mem _ fun i _ ↦ (K p₀).smul_mem _ (eK₀ (Pi.single i 1)).2
+        Submodule.sum_mem _ fun i _ ↦ (K p₀).smul_mem _ (eK₀ (Pi.single i 1)).property
       have hmemS : (∑ i : Fin μ, c i • (eK₀ (Pi.single i 1) : E)) ∈ S := by
         rw [hsum]
         exact Submodule.sum_mem _ fun i _ ↦ S.smul_mem _ (Subtype.prop _)

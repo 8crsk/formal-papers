@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.OperatorJensen
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Loewner–Bendat–Sherman `[0, 1]` Power Concavity, Hansen's Jensen Inequality, and Weyl Order
@@ -50,6 +51,12 @@ For Hermitian, positive semidefinite, and positive definite matrices over an `RC
   `Matrix.PosSemidef.eigenvaluesInc_conjTranspose_mul_rpow_mul_le`.
 - `Matrix.exists_not_conjTranspose_mul_sq_mul_le_fin_two`,
   `Matrix.exists_not_concaveOn_posSemidef_sq_fin_two`.
+
+## References
+
+* Brodie A. J. Lawson, Kevin Burrage, Kerrie Mengersen, Rodrigo Weber dos Santos, *The Fisher
+  Geometry and Geodesics of the Multivariate Normals, without Differential Geometry*,
+  arXiv:2306.01278 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

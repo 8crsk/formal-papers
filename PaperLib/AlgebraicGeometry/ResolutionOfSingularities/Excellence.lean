@@ -355,7 +355,7 @@ theorem IsExcellentScheme.of_isOpenImmersion {X Y : Scheme.{u}} (f : X ⟶ Y) [I
     [IsExcellentScheme Y] : IsExcellentScheme X where
   isExcellentRing_affineOpens U :=
     have : TauCeti.Excellence.IsExcellentRing Γ(Y, f ''ᵁ U) :=
-      IsExcellentScheme.isExcellentRing_affineOpens ⟨f ''ᵁ U, U.2.image_of_isOpenImmersion f⟩
+      IsExcellentScheme.isExcellentRing_affineOpens ⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩
     TauCeti.Excellence.IsExcellentRing.of_ringEquiv (f.appIso U).commRingCatIsoToRingEquiv
 
 namespace IsExcellentScheme
@@ -411,7 +411,7 @@ theorem isExcellentScheme_iff_openCover {X : Scheme.{u}} (𝒰 : X.OpenCover) :
     IsExcellentScheme X ↔ ∀ i, IsExcellentScheme (𝒰.X i) := by
   refine ⟨fun _ i ↦ IsExcellentScheme.of_isOpenImmersion (𝒰.f i), fun h ↦ ?_⟩
   let fS : (Σ i : 𝒰.I₀, (𝒰.X i).affineOpens) → X.affineOpens := fun ⟨i, V⟩ ↦
-    ⟨(𝒰.f i) ''ᵁ V.1, V.2.image_of_isOpenImmersion (𝒰.f i)⟩
+    ⟨(𝒰.f i) ''ᵁ V.val, V.property.image_of_isOpenImmersion (𝒰.f i)⟩
   refine isExcellentScheme_of_affine_cover (S := fS) ?_ ?_
   · rw [eq_top_iff]
     intro x _
@@ -424,7 +424,7 @@ theorem isExcellentScheme_iff_openCover {X : Scheme.{u}} (𝒰 : X.OpenCover) :
     have : IsExcellentScheme (𝒰.X i) := h i
     have : TauCeti.Excellence.IsExcellentRing Γ(𝒰.X i, V) := inferInstance
     exact TauCeti.Excellence.IsExcellentRing.of_ringEquiv
-      ((𝒰.f i).appIso V.1).symm.commRingCatIsoToRingEquiv
+      ((𝒰.f i).appIso V.val).symm.commRingCatIsoToRingEquiv
 
 end ExcellentScheme
 

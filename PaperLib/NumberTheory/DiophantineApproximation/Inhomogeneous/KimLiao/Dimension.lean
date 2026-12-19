@@ -6,7 +6,6 @@ Authors: Chunqing Liu, Chuyu Liu
 module
 
 public import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.UniformRotation
-import CslibFrontier.Tactic.LinarithCast
 import Mathlib.NumberTheory.Transcendental.Liouville.Residual
 import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.KimLiao.Rotation
 import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.KimLiao.Scales
@@ -625,7 +624,7 @@ theorem along_grid (ha : Irrational α) (ht : 0 < τ) (h1 : τ < 1)
     have hhi : u < ((b : ℝ) + 1) * a.den := (div_lt_iff₀ hp).mp (Nat.lt_floor_add_one _)
     refine ⟨n + b * a.den, by omega, ?_, (bound b).trans_lt ?_⟩
     · apply (Nat.cast_le (α := ℝ)).mp
-      cast_linarith only [hlo, hb, hu', hn', h]
+      push_cast; linarith [hnR, hlo, hb, hu', h]
     · have hv : |(n : ℝ) + b * a.den - u| ≤ a.den :=
         abs_le.mpr ⟨by linarith [Nat.cast_nonneg (α := ℝ) n], by linarith⟩
       exact (mul_le_mul_of_nonneg_right hv (abs_nonneg _)).trans_lt he₁
@@ -938,7 +937,10 @@ theorem record_scale (ha : Irrational α) (ht : 1 < τ) :
   have hq : (0 : ℝ) < a.den := by exact_mod_cast a.pos
   have hqd : a.den ≤ d := Nat.le_of_dvd hd (by
     exact_mod_cast Rat.den_dvd (round ((d : ℝ) * α)) (d : ℤ))
-  have hqn : (a.den : ℝ) ≤ (n : ℝ) - 1 := by cast_linarith only [hqd, hdn]
+  have hqn : (a.den : ℝ) ≤ (n : ℝ) - 1 := by
+    have : a.den + 1 ≤ n := by omega
+    have h1 : ((a.den + 1 : ℕ) : ℝ) ≤ n := by exact_mod_cast this
+    push_cast at h1; linarith
   have he : |(a.den : ℝ) * α - a.num| ≤ err α d := by
     rw [abs_den_mul_sub_num_eq]
     refine (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hqd) (abs_nonneg _)).trans_eq ?_
@@ -973,11 +975,13 @@ theorem record_exists (ha : Irrational α) (ht : 1 < τ) {y : ℝ}
       ∃ q ∈ kimLiaoSubseqSetSup α τ, q < n ∧ (n : ℝ) ≤ 12 * time α τ q := by
   obtain ⟨N, hN⟩ := eventually_atTop.mp hy.right
   filter_upwards [record_scale ha ht, eventually_ge_atTop (2 * N + 4)] with n h hn hd
-  have h3 : (3 : ℝ) ≤ n := by cast_linarith only [hn]
+  have h3 : (3 : ℝ) ≤ n := by exact_mod_cast (show 3 ≤ n by omega)
   obtain ⟨i, hi, hi', hi''⟩ := hN (n - 1) (by omega)
   obtain ⟨j, hj, hj', hj''⟩ := hN (n / 2) (by omega)
   have hcut : (n : ℝ) / 3 ≤ ((n / 2 : ℕ) : ℝ) := by
-    cast_linarith only [show n ≤ 3 * (n / 2) by omega]
+    have h1 : (n : ℝ) ≤ 3 * ((n / 2 : ℕ) : ℝ) := by
+      exact_mod_cast (show n ≤ 3 * (n / 2) by omega)
+    linarith
   apply h (n - i) (n - j) (by omega) (by omega) (by omega) (by omega)
   · rw [Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_one] at hi''
     have hl := hd.trans_le (rpow_le_rpow_of_nonpos (by linarith : (0 : ℝ)<n - 1)
@@ -1036,7 +1040,8 @@ theorem last_hit (A : Sparse α τ q) (ht : 1 < τ) {y : ℝ}
     have hj := A.mono.lt_iff_lt.mp (show q j < q (k + 1) by omega)
     linarith [h j (by omega)]
   · rw [Nat.cast_sub (by omega), Nat.cast_one]
-    cast_linarith only [hi, hk]
+    have h1 : (4 : ℝ) ≤ q (k + 1) := by exact_mod_cast (show 4 ≤ q (k + 1) by omega)
+    linarith [h1]
 
 end
 
@@ -1097,7 +1102,7 @@ theorem exists_orbit_children {m n Q : ℕ} {t : ℕ → ℝ} {x r s g : ℝ}
     have htq : (l.val : ℝ) * Q ≤ t n / 1024 := by
       apply le_of_mul_le_mul_right _ hg
       linarith [mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg (α := ℝ) Q)]
-    have hle : ((a + l.val * Q : ℕ) : ℝ) ≤ t n := by cast_linarith only [htq, ha', ha]
+    have hle : ((a + l.val * Q : ℕ) : ℝ) ≤ t n := by push_cast; linarith [htq, ha']
     refine ⟨⟨hw.move hm, a + l.val * Q, p + l.val * z, by omega, ?_, ?_, ?_⟩, hm⟩
     · linarith
     · intro k hk
@@ -1304,7 +1309,7 @@ public theorem dimH_uniformInhomApproxSet_eq_liminf_supercritical (ha : Irration
     have ht' : 0 < time α τ (q (k - 1)) := time_pos ha (A.den_pos _)
     have hle : 2 * n ≤ q k := by
       apply (Nat.cast_le (α := ℝ)).mp
-      cast_linarith only [htn, hfar, ht']
+      push_cast; linarith [htn, hfar, ht']
     obtain ⟨p, hp⟩ := lift_grid (A.den_pos k) hg hle hd hs hw' (hu (mem k)) hn
     exact ⟨_, ⟨n, p, htn, rfl⟩, hp⟩
   · simpa only [T, Nat.add_sub_cancel] using centers_sep A ht mem

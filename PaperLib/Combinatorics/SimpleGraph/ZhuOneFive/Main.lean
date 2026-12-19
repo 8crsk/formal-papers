@@ -138,10 +138,10 @@ private theorem factorialPair_edgeH_eq (hE : ∀ e ∈ E, ¬ e.IsDiag) (K : Sym2
       Finsupp.prod_zero_index, Finsupp.prod_zero_index]
   next e n K' he hn ih =>
     have heE : e ∈ E := hK e (by
-      rw [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.notMem_support_iff.mp he]
+      rw [add_apply, Finsupp.single_eq_same, Finsupp.notMem_support_iff.mp he]
       simpa using hn)
     have hK' : ∀ e', K' e' ≠ 0 → e' ∈ E := fun e' h' ↦ hK e' (by
-      rw [Finsupp.add_apply]; omega)
+      rw [add_apply]; omega)
     rw [edgeH_add, edgeH_single, mul_comm, edgeSum, factorialPair_mul_X_add_X_iterate, ih hK',
       ← pderiv_inr_iterate_aeval heE (hE e heE), ← factorialPair_mul_X_pow,
       Finsupp.mapDomain_add, Finsupp.mapDomain_single, monomial_single_add, mul_comm]

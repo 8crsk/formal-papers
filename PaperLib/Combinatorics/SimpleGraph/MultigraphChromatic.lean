@@ -10,6 +10,7 @@ public import PaperLib.Combinatorics.Matroid.TuttePolynomial
 public import PaperLib.Combinatorics.SimpleGraph.ChromaticPolynomial
 public import TauCeti.Combinatorics.Graph.LineGraph
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
 
@@ -42,6 +43,11 @@ and multigraph edge-colouring polynomials (`Graph.edgeChromaticPoly`) via line g
   `Graph.edgeChromaticPoly_of_forall_ncard_incidenceSet_le_one`,
   `Graph.banana_bool_chromaticPoly`: edge-colouring polynomial via line graphs, edgeless line-graph
   characterization, and the `Graph.banana` benchmark witness.
+
+## References
+
+* Graham Farr, Kerri Morgan, *Graph polynomials: some questions on the edge*, arXiv:2406.15746
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -177,7 +183,7 @@ def ofSimpleGraphColoringEquiv (H : SimpleGraph α) (C : Type w) :
   toFun f := SimpleGraph.Coloring.mk (fun x ↦ f ⟨x, by simp⟩) fun {x y} hadj ↦
     f.ne_of_isLink (e := s(x, y)) (by simp [hadj]) (by simp) (by simp)
   invFun g :=
-    { toFun := fun v ↦ g v.1
+    { toFun := fun v ↦ g v.val
       ne_of_isLink := fun _ _ _ hxy _ _ ↦ by
         rw [ofSimpleGraph_isLink] at hxy
         have hadj : s(_, _) ∈ H.edgeSet := hxy.1 ▸ hxy.2
@@ -196,7 +202,7 @@ theorem ofSimpleGraphColoringEquiv_apply (H : SimpleGraph α) (C : Type w)
 @[simp, grind =]
 theorem ofSimpleGraphColoringEquiv_symm_apply (H : SimpleGraph α) (C : Type w)
     (g : H.Coloring C) (v : V(Graph.ofSimpleGraph H)) :
-    (ofSimpleGraphColoringEquiv H C).symm g v = g v.1 := by rfl
+    (ofSimpleGraphColoringEquiv H C).symm g v = g v.val := by rfl
 
 end MultigraphColoring
 
@@ -223,21 +229,24 @@ private def Iso.restrictMapEdgeSetIso {G : Graph α β} {G' : Graph α' β'}
       (φ.vertexEquiv.trans (Equiv.subtypeEquivRight (by simp)))
   edgeEquiv :=
     { toFun := fun e ↦
-        ⟨(φ.edgeEquiv ⟨e.1, e.2.1⟩).1, (φ.edgeEquiv ⟨e.1, e.2.1⟩).2,
-          (φ.mem_mapEdgeSet_iff A (φ.edgeEquiv ⟨e.1, e.2.1⟩)).mpr (by simpa using e.2.2)⟩
+        ⟨(φ.edgeEquiv ⟨e.val, e.property.1⟩).val, (φ.edgeEquiv ⟨e.val, e.property.1⟩).property,
+          (φ.mem_mapEdgeSet_iff A (φ.edgeEquiv ⟨e.val, e.property.1⟩)).mpr
+              (by simpa using e.property.2)⟩
       invFun := fun e' ↦
-        ⟨(φ.edgeEquiv.symm ⟨e'.1, e'.2.1⟩).1, (φ.edgeEquiv.symm ⟨e'.1, e'.2.1⟩).2,
-          (φ.mem_mapEdgeSet_iff A ⟨e'.1, e'.2.1⟩).mp e'.2.2⟩
+        ⟨(φ.edgeEquiv.symm ⟨e'.val, e'.property.1⟩).val,
+            (φ.edgeEquiv.symm ⟨e'.val, e'.property.1⟩).property,
+          (φ.mem_mapEdgeSet_iff A ⟨e'.val, e'.property.1⟩).mp e'.property.2⟩
       left_inv := fun e ↦ by ext; simp
       right_inv := fun e' ↦ by ext; simp }
   map_isLink_iff e x y := by
     simp only [restrict_isLink, Equiv.trans_apply, Equiv.subtypeEquivRight_apply_coe]
-    have hmem : ((φ.edgeEquiv ⟨e.1, e.2.1⟩ : E(G')) : β') ∈ φ.mapEdgeSet A :=
-      (φ.mem_mapEdgeSet_iff A (φ.edgeEquiv ⟨e.1, e.2.1⟩)).mpr (by simpa using e.2.2)
-    refine ⟨fun h ↦ ⟨e.2.2, (φ.map_isLink_iff ⟨e.1, e.2.1⟩ ⟨x.1, by simpa using x.2⟩
-      ⟨y.1, by simpa using y.2⟩).mp h.2⟩,
-      fun h ↦ ⟨hmem, (φ.map_isLink_iff ⟨e.1, e.2.1⟩ ⟨x.1, by simpa using x.2⟩
-        ⟨y.1, by simpa using y.2⟩).mpr h.2⟩⟩
+    have hmem : ((φ.edgeEquiv ⟨e.val, e.property.1⟩ : E(G')) : β') ∈ φ.mapEdgeSet A :=
+      (φ.mem_mapEdgeSet_iff A (φ.edgeEquiv ⟨e.val, e.property.1⟩)).mpr (by simpa using e.property.2)
+    refine ⟨fun h ↦ ⟨e.property.2,
+        (φ.map_isLink_iff ⟨e.val, e.property.1⟩ ⟨x.val, by simpa using x.property⟩
+      ⟨y.val, by simpa using y.property⟩).mp h.2⟩,
+      fun h ↦ ⟨hmem, (φ.map_isLink_iff ⟨e.val, e.property.1⟩ ⟨x.val, by simpa using x.property⟩
+        ⟨y.val, by simpa using y.property⟩).mpr h.2⟩⟩
 
 private noncomputable def cycleMatroidIsoAux {G : Graph α β} {G' : Graph α' β'} (φ : G.Iso G') :
     G.cycleMatroid.Iso G'.cycleMatroid :=
@@ -356,12 +365,12 @@ private lemma ite_forall_not_eq_sum_powerset {γ : Type*} (S : Finset γ)
         rw [ite_eq_right hIns, ite_eq_right hPS]
 
 private def monoAssignEquivComponentFun {G : Graph α β} {A : Set β} (hAE : A ⊆ E(G)) (q : ℕ) :
-    {f : V(G) → Fin q // ∀ e ∈ A, ∃ x y : V(G), G.IsLink e x.1 y.1 ∧ f x = f y} ≃
+    {f : V(G) → Fin q // ∀ e ∈ A, ∃ x y : V(G), G.IsLink e x.val y.val ∧ f x = f y} ≃
       ((G.restrict A).toSimpleGraph.ConnectedComponent → Fin q) := by
   let K := G.restrict A
   let eV : V(K) ≃ V(G) := Equiv.subtypeEquivRight (by simp [K])
   have hwalk : ∀ {f : V(G) → Fin q},
-      (∀ e ∈ A, ∃ x y : V(G), G.IsLink e x.1 y.1 ∧ f x = f y) →
+      (∀ e ∈ A, ∃ x y : V(G), G.IsLink e x.val y.val ∧ f x = f y) →
         ∀ {u w : V(K)}, K.toSimpleGraph.Walk u w → f (eV u) = f (eV w) := by
     intro f hf u w p
     induction p with
@@ -401,11 +410,11 @@ theorem eval_natCast_chromaticPoly (G : Graph α β) [Finite V(G)] [Finite E(G)]
   cases nonempty_fintype V(G)
   let hE : E(G).Finite := Set.toFinite E(G)
   let IsMono (e : β) (f : V(G) → Fin q) : Prop :=
-    ∃ x y : V(G), G.IsLink e x.1 y.1 ∧ f x = f y
+    ∃ x y : V(G), G.IsLink e x.val y.val ∧ f x = f y
   have hcolEquiv :
       G.Coloring (Fin q) ≃ {f : V(G) → Fin q // ∀ e ∈ hE.toFinset, ¬ IsMono e f} :=
     { toFun := fun c ↦
-        ⟨c, fun e _ ⟨x, y, hxy, hEq⟩ ↦ c.ne_of_isLink hxy x.2 y.2 hEq⟩
+        ⟨c, fun e _ ⟨x, y, hxy, hEq⟩ ↦ c.ne_of_isLink hxy x.property y.property hEq⟩
       invFun := fun ⟨f, hf⟩ ↦
         ⟨f, fun e x y hxy hx hy hEq ↦
           hf e (hE.mem_toFinset.mpr hxy.edge_mem) ⟨⟨x, hx⟩, ⟨y, hy⟩, hxy, hEq⟩⟩
@@ -523,7 +532,7 @@ theorem chromaticPoly_deleteEdges_sub_contractEdges {G : Graph α β} [Finite V(
   congr 1
   · refine Nat.card_congr
       { toFun := fun ⟨f, hne⟩ ↦
-          { toFun := fun x ↦ f ⟨x.1, by simp [x.2]⟩
+          { toFun := fun x ↦ f ⟨x.val, by simp [x.property]⟩
             ne_of_isLink := fun e' x y hxy hx hy ↦ by
               by_cases he' : e' = e
               · subst he'
@@ -533,7 +542,7 @@ theorem chromaticPoly_deleteEdges_sub_contractEdges {G : Graph α β} [Finite V(
               · exact f.ne_of_isLink (by rw [deleteEdges_isLink]; exact ⟨hxy, he'⟩)
                   (by simpa using hx) (by simpa using hy) }
         invFun := fun g ↦
-          ⟨{ toFun := fun x ↦ g ⟨x.1, by simpa using x.2⟩
+          ⟨{ toFun := fun x ↦ g ⟨x.val, by simpa using x.property⟩
              ne_of_isLink := fun e' x y hxy hx hy ↦
                g.ne_of_isLink hxy.1 (by simpa using hx) (by simpa using hy) },
             g.ne_of_isLink huv hu hv⟩
@@ -562,7 +571,7 @@ theorem chromaticPoly_deleteEdges_sub_contractEdges {G : Graph α β} [Finite V(
       { toFun := fun ⟨f, hnotne⟩ ↦
           have hfuv : f uD = f vD := not_ne_iff.mp hnotne
           { toFun := fun z ↦
-              have hex : ∃ x ∈ V(G), G.contractProj {e} x = z.1 := by simpa using z.2
+              have hex : ∃ x ∈ V(G), G.contractProj {e} x = z.val := by simpa using z.property
               f ⟨hex.choose, by simpa using hex.choose_spec.1⟩
             ne_of_isLink := fun e' a b hab ha hb ↦ by
               rw [contractEdges_isLink] at hab
@@ -583,8 +592,8 @@ theorem chromaticPoly_deleteEdges_sub_contractEdges {G : Graph α β} [Finite V(
               exact f.ne_of_isLink (by rw [deleteEdges_isLink]; exact ⟨hxy, he'⟩) _ _ }
         invFun := fun g ↦
           ⟨{ toFun := fun x ↦
-               g ⟨G.contractProj {e} x.1,
-                 by simp [mem_image_of_mem _ (by simpa using x.2 : x.1 ∈ V(G))]⟩
+               g ⟨G.contractProj {e} x.val,
+                 by simp [mem_image_of_mem _ (by simpa using x.property : x.val ∈ V(G))]⟩
              ne_of_isLink := fun e' x y hxy hx hy ↦ by
                rw [deleteEdges_isLink] at hxy
                exact g.ne_of_isLink
@@ -602,7 +611,7 @@ theorem chromaticPoly_deleteEdges_sub_contractEdges {G : Graph α β} [Finite V(
           exact hsame f hfuv hex.choose_spec.1 hxG hex.choose_spec.2
         right_inv := fun g ↦
           DFunLike.ext _ _ fun z ↦ by
-            have hex : ∃ w ∈ V(G), G.contractProj {e} w = z.1 := by simpa using z.2
+            have hex : ∃ w ∈ V(G), G.contractProj {e} w = z.val := by simpa using z.property
             have hz : (⟨G.contractProj {e} hex.choose,
                 by simp [mem_image_of_mem _ hex.choose_spec.1]⟩ :
                   V(G.contractEdges {e})) = z :=
@@ -630,12 +639,12 @@ theorem disjointUnion_chromaticPoly {V₁ E₁ V₂ E₂ : Type*}
     ← Nat.card_prod]
   refine congr_arg Nat.cast <| Nat.card_congr
     { toFun := fun f ↦
-        ({ toFun := fun u ↦ f ⟨Sum.inl u.1, Or.inl ⟨u.1, u.2, rfl⟩⟩
+        ({ toFun := fun u ↦ f ⟨Sum.inl u.val, Or.inl ⟨u.val, u.property, rfl⟩⟩
            ne_of_isLink := fun e₁ x₁ y₁ hxy hx hy ↦
              f.ne_of_isLink (e := Sum.inl e₁)
                (by rw [disjointUnion_isLink_inl]; exact ⟨x₁, y₁, rfl, rfl, hxy⟩)
                (Or.inl ⟨x₁, hx, rfl⟩) (Or.inl ⟨y₁, hy, rfl⟩) },
-         { toFun := fun w ↦ f ⟨Sum.inr w.1, Or.inr ⟨w.1, w.2, rfl⟩⟩
+         { toFun := fun w ↦ f ⟨Sum.inr w.val, Or.inr ⟨w.val, w.property, rfl⟩⟩
            ne_of_isLink := fun e₂ x₂ y₂ hxy hx hy ↦
              f.ne_of_isLink (e := Sum.inr e₂)
                (by rw [disjointUnion_isLink_inr]; exact ⟨x₂, y₂, rfl, rfl, hxy⟩)
@@ -728,10 +737,10 @@ theorem lineGraph_eq_bot_iff (G : Graph α β) [Finite E(G)] :
     have hx : x ∈ V(G) := he.vertex_mem
     have hfin : (G.incidenceSet x).Finite :=
       (Set.toFinite E(G)).subset (G.incidenceSet_subset_edgeSet x)
-    have hsub : ({e.1, f.1} : Set β) ⊆ G.incidenceSet x := by
+    have hsub : ({e.val, f.val} : Set β) ⊆ G.incidenceSet x := by
       rintro z (rfl | rfl)
-      · exact (G.mem_incidenceSet x e.1).mpr he
-      · exact (G.mem_incidenceSet x f.1).mpr hf
+      · exact (G.mem_incidenceSet x e.val).mpr he
+      · exact (G.mem_incidenceSet x f.val).mpr hf
     have hcard : 2 ≤ (G.incidenceSet x).ncard := by
       rw [← Set.ncard_pair (Subtype.coe_ne_coe.mpr hef)]
       exact Set.ncard_le_ncard hsub hfin
@@ -771,8 +780,8 @@ theorem banana_bool_chromaticPoly :
   have hcon0 : (G.contractEdges {false}).chromaticPoly = 0 := hcloop.chromaticPoly_eq_zero
   have hisoK2 : (G.deleteEdges {false}).Iso (Graph.ofSimpleGraph (⊤ : SimpleGraph Bool)) :=
     { vertexEquiv :=
-        { toFun := fun v ↦ ⟨v.1, by simp⟩
-          invFun := fun v ↦ ⟨v.1, by cases v.1 <;> simp [G]⟩
+        { toFun := fun v ↦ ⟨v.val, by simp⟩
+          invFun := fun v ↦ ⟨v.val, by cases v.val <;> simp [G]⟩
           left_inv := fun _ ↦ by ext; rfl
           right_inv := fun _ ↦ by ext; rfl }
       edgeEquiv :=

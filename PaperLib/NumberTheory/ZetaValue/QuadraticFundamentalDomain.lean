@@ -156,7 +156,7 @@ lemma unitBasisMatrix_basisTransform {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (
         ((P⁻¹ : GL (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ) := by
   have hcheck : ∀ i : Fin 2,
       (⟨ε * ((basisTransform b P i : 𝔞) : 𝓞 K),
-          Ideal.mul_mem_left 𝔞 ε (basisTransform b P i).2⟩ : 𝔞) =
+          Ideal.mul_mem_left 𝔞 ε (basisTransform b P i).property⟩ : 𝔞) =
         ((P : Matrix (Fin 2) (Fin 2) ℤ) * unitBasisMatrix b ε *
             ((P⁻¹ : GL (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ)) i 0 • basisTransform b P 0 +
           ((P : Matrix (Fin 2) (Fin 2) ℤ) * unitBasisMatrix b ε *
@@ -164,7 +164,7 @@ lemma unitBasisMatrix_basisTransform {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (
     intro i
     apply Subtype.ext
     have hlhs : ((⟨ε * ((basisTransform b P i : 𝔞) : 𝓞 K),
-          Ideal.mul_mem_left 𝔞 ε (basisTransform b P i).2⟩ : 𝔞) : 𝓞 K) =
+          Ideal.mul_mem_left 𝔞 ε (basisTransform b P i).property⟩ : 𝔞) : 𝓞 K) =
         ((P : Matrix (Fin 2) (Fin 2) ℤ) * unitBasisMatrix b ε) i 0 • ((b 0 : 𝔞) : 𝓞 K) +
           ((P : Matrix (Fin 2) (Fin 2) ℤ) * unitBasisMatrix b ε) i 1 • ((b 1 : 𝔞) : 𝓞 K) := by
       rw [basisTransform_apply]
@@ -193,7 +193,7 @@ lemma unitBasisMatrix_basisTransform {𝔞 : Ideal (𝓞 K)} (b : Module.Basis (
     rw [hlhs, hrhs, Matrix.mul_assoc, hcancel, Matrix.mul_one]
   ext i j
   rw [unitBasisMatrix_apply, hcheck i]
-  simp only [map_add, map_smul, Module.Basis.repr_self, Finsupp.coe_add, Finsupp.coe_smul,
+  simp only [map_add, map_smul, Module.Basis.repr_self, FunLike.coe_add, FunLike.coe_smul,
     Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply]
   fin_cases j <;> simp
 
@@ -235,7 +235,9 @@ noncomputable def quadraticTraceConjAlgEquiv (hK : Module.finrank ℚ K = 2) : K
   right_inv := quadraticTraceConj_involutive hK
   map_mul' := quadraticTraceConj_mul hK
   map_add' := quadraticTraceConj_add
-  commutes' := quadraticTraceConj_algebraMap hK
+  map_smul' r x := by
+    rw [Algebra.smul_def, Algebra.smul_def, quadraticTraceConj_mul hK,
+      quadraticTraceConj_algebraMap hK]
 
 @[simp, grind =] lemma quadraticTraceConjAlgEquiv_apply (hK : Module.finrank ℚ K = 2) (x : K) :
     quadraticTraceConjAlgEquiv hK x = quadraticTraceConj K x := by
@@ -311,7 +313,8 @@ lemma idealBasisForm_c (𝔞 : (Ideal (𝓞 K))⁰) (b : Module.Basis (Fin 2) �
 
 private lemma ideal_absNorm_pos (𝔞 : (Ideal (𝓞 K))⁰) :
     0 < Ideal.absNorm (𝔞 : Ideal (𝓞 K)) :=
-  Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.2))
+  Nat.pos_of_ne_zero
+    (mt Ideal.absNorm_eq_zero_iff.mp (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.property))
 
 lemma idealBasisForm_eval (hK : Module.finrank ℚ K = 2) (𝔞 : (Ideal (𝓞 K))⁰)
     (b : Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K))) (x y : ℤ) :
@@ -396,7 +399,7 @@ lemma quadraticBasisDelta_basisTransform (hK : Module.finrank ℚ K = 2) {𝔞 :
     rw [basisTransform_apply]; simp [zsmul_eq_mul]
   have hconjZ : ∀ n : ℤ, quadraticTraceConj K (n : K) = (n : K) := fun n ↦ by
     simpa using quadraticTraceConj_algebraMap hK (n : ℚ)
-  have hdet : (P.det : ℤ) = P 0 0 * P 1 1 - P 0 1 * P 1 0 := Matrix.det_fin_two P.1
+  have hdet : (P.det : ℤ) = P 0 0 * P 1 1 - P 0 1 * P 1 0 := Matrix.det_fin_two P.val
   rw [quadraticBasisDelta_def, quadraticBasisDelta_def, h0, h1, hdet]
   simp only [quadraticTraceConj_add, quadraticTraceConj_mul hK, hconjZ, Int.cast_sub, Int.cast_mul]
   ring
@@ -667,26 +670,26 @@ abbrev quadFD (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ) (ε : (𝓞 K)�
 
 lemma quadFD.inQuad {hK : Module.finrank ℚ K = 2} {ι : K →+* ℝ} {ε : (𝓞 K)ˣ}
     {𝔞 : Ideal (𝓞 K)} {σ₂ : ℤˣ} {w₀ : 𝔞} (x : quadFD hK ι ε 𝔞 σ₂ w₀) :
-    inQuad hK ι σ₂ ((x.1 : 𝓞 K) : K) :=
-  ((mem_quadFDSet_iff hK ι ε 𝔞 σ₂ w₀ x.1).mp x.2).1
+    inQuad hK ι σ₂ ((x.val : 𝓞 K) : K) :=
+  ((mem_quadFDSet_iff hK ι ε 𝔞 σ₂ w₀ x.val).mp x.property).1
 
 lemma quadFD.slope_le {hK : Module.finrank ℚ K = 2} {ι : K →+* ℝ} {ε : (𝓞 K)ˣ}
     {𝔞 : Ideal (𝓞 K)} {σ₂ : ℤˣ} {w₀ : 𝔞} (x : quadFD hK ι ε 𝔞 σ₂ w₀) :
-    quadSlope hK ι σ₂ ((w₀ : 𝓞 K) : K) ≤ quadSlope hK ι σ₂ ((x.1 : 𝓞 K) : K) :=
-  ((mem_quadFDSet_iff hK ι ε 𝔞 σ₂ w₀ x.1).mp x.2).2.1
+    quadSlope hK ι σ₂ ((w₀ : 𝓞 K) : K) ≤ quadSlope hK ι σ₂ ((x.val : 𝓞 K) : K) :=
+  ((mem_quadFDSet_iff hK ι ε 𝔞 σ₂ w₀ x.val).mp x.property).2.1
 
 lemma quadFD.slope_lt {hK : Module.finrank ℚ K = 2} {ι : K →+* ℝ} {ε : (𝓞 K)ˣ}
     {𝔞 : Ideal (𝓞 K)} {σ₂ : ℤˣ} {w₀ : 𝔞} (x : quadFD hK ι ε 𝔞 σ₂ w₀) :
-    quadSlope hK ι σ₂ ((x.1 : 𝓞 K) : K) <
+    quadSlope hK ι σ₂ ((x.val : 𝓞 K) : K) <
       quadSlope hK ι σ₂ ((((posFundUnit ε⁻¹ : (𝓞 K)ˣ) : 𝓞 K) : K) * ((w₀ : 𝓞 K) : K)) :=
-  ((mem_quadFDSet_iff hK ι ε 𝔞 σ₂ w₀ x.1).mp x.2).2.2
+  ((mem_quadFDSet_iff hK ι ε 𝔞 σ₂ w₀ x.val).mp x.property).2.2
 
 lemma existsUnique_posFundUnit_mem_quadFD (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
     {ε : (𝓞 K)ˣ} (hε : 1 < ι ((ε : 𝓞 K) : K)) {𝔞 : Ideal (𝓞 K)} {σ₂ : ℤˣ} {w₀ : 𝔞}
     (hw₀ : inQuad hK ι σ₂ ((w₀ : 𝓞 K) : K)) {x : 𝔞} (hx : inQuad hK ι σ₂ ((x : 𝓞 K) : K)) :
     ∃! k : ℤ,
       (⟨((posFundUnit ε ^ k : (𝓞 K)ˣ) : 𝓞 K) * (x : 𝓞 K),
-        Ideal.mul_mem_left 𝔞 _ x.2⟩ : 𝔞) ∈ quadFDSet hK ι ε 𝔞 σ₂ w₀ := by
+        Ideal.mul_mem_left 𝔞 _ x.property⟩ : 𝔞) ∈ quadFDSet hK ι ε 𝔞 σ₂ w₀ := by
   set lam : ℝ := ι (((posFundUnit ε : (𝓞 K)ˣ) : 𝓞 K) : K) ^ 2
   have hlam : 1 < lam := by
     have := emb_posFundUnit_gt_one ι hε; dsimp only [lam]; nlinarith
@@ -724,7 +727,7 @@ private lemma ideal_div_principal (𝔞 : (Ideal (𝓞 K))⁰) {α : (𝔞 : Ide
     (hα : (α : 𝓞 K) ≠ 0) :
     ∃! I : (Ideal (𝓞 K))⁰, (I : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(α : 𝓞 K)} := by
   have hle : Ideal.span {(α : 𝓞 K)} ≤ (𝔞 : Ideal (𝓞 K)) :=
-    Submodule.span_singleton_le_iff_mem _ _ |>.mpr α.2
+    Submodule.span_singleton_le_iff_mem _ _ |>.mpr α.property
   obtain ⟨J, hJ⟩ := Ideal.dvd_iff_le.mpr hle
   have hJ_ne : J ≠ ⊥ := by
     intro hbot; rw [hbot, Submodule.mul_bot] at hJ
@@ -735,7 +738,7 @@ private lemma ideal_div_principal (𝔞 : (Ideal (𝓞 K))⁰) {α : (𝔞 : Ide
     apply Subtype.ext
     have hmul : (𝔞 : Ideal (𝓞 K)) * (I' : Ideal (𝓞 K)) = (𝔞 : Ideal (𝓞 K)) * J := by
       rw [mul_comm, hI', ← hJ]
-    have h𝔞_ne : (𝔞 : Ideal (𝓞 K)) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.2
+    have h𝔞_ne : (𝔞 : Ideal (𝓞 K)) ≠ 0 := mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.property
     exact mul_left_cancel₀ h𝔞_ne hmul
 
 private lemma ideal_absNorm_of_mul_eq_span (𝔞 I : (Ideal (𝓞 K))⁰) {α : 𝓞 K}
@@ -769,7 +772,7 @@ private lemma exists_pos_gen_in_ideal_of_mk0_eq (ι : K →+* ℝ) {A : ClassGro
   have hα_ne : α ≠ 0 := by
     intro h0
     rw [h0, Ideal.span_singleton_zero] at hspan
-    exact mem_nonZeroDivisors_iff_ne_zero.mp (I * 𝔞).2 hspan
+    exact mem_nonZeroDivisors_iff_ne_zero.mp (I * 𝔞).property hspan
   have hα_emb_ne : ι (α : K) ≠ 0 :=
     (map_ne_zero_iff ι ι.injective).mpr (RingOfIntegers.coe_ne_zero_iff.mpr hα_ne)
   rcases lt_or_gt_of_ne hα_emb_ne with hlt | hgt
@@ -780,39 +783,39 @@ private lemma exists_pos_gen_in_ideal_of_mk0_eq (ι : K →+* ℝ) {A : ClassGro
 private noncomputable def quadFDToIdeal {hK : Module.finrank ℚ K = 2} {ι : K →+* ℝ}
     {ε : (𝓞 K)ˣ} (𝔞 : (Ideal (𝓞 K))⁰) {σ₂ : ℤˣ} {u₀ : (𝔞 : Ideal (𝓞 K))}
     (x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) σ₂ u₀) : (Ideal (𝓞 K))⁰ :=
-  Classical.choose (ideal_div_principal 𝔞 (α := x.1) (fun h0 ↦ by
+  Classical.choose (ideal_div_principal 𝔞 (α := x.val) (fun h0 ↦ by
     have := x.inQuad.emb_pos; simp [h0] at this))
 
 private lemma quadFDToIdeal_spec {hK : Module.finrank ℚ K = 2} {ι : K →+* ℝ}
     {ε : (𝓞 K)ˣ} (𝔞 : (Ideal (𝓞 K))⁰) {σ₂ : ℤˣ} {u₀ : (𝔞 : Ideal (𝓞 K))}
     (x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) σ₂ u₀) :
-    (quadFDToIdeal 𝔞 x : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(x.1 : 𝓞 K)} :=
-  (Classical.choose_spec (ideal_div_principal 𝔞 (α := x.1) (fun h0 ↦ by
+    (quadFDToIdeal 𝔞 x : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(x.val : 𝓞 K)} :=
+  (Classical.choose_spec (ideal_div_principal 𝔞 (α := x.val) (fun h0 ↦ by
     have := x.inQuad.emb_pos; simp [h0] at this))).1
 
 private lemma quadFDToIdeal_eq_of_mul_eq_span {hK : Module.finrank ℚ K = 2} {ι : K →+* ℝ}
     {ε : (𝓞 K)ˣ} (𝔞 : (Ideal (𝓞 K))⁰) {σ₂ : ℤˣ} {u₀ : (𝔞 : Ideal (𝓞 K))}
     (x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) σ₂ u₀) (I : (Ideal (𝓞 K))⁰)
-    (hspan : (I : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(x.1 : 𝓞 K)}) :
+    (hspan : (I : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(x.val : 𝓞 K)}) :
     quadFDToIdeal 𝔞 x = I :=
-  ((Classical.choose_spec (ideal_div_principal 𝔞 (α := x.1) (fun h0 ↦ by
+  ((Classical.choose_spec (ideal_div_principal 𝔞 (α := x.val) (fun h0 ↦ by
     have := x.inQuad.emb_pos; simp [h0] at this))).2 I hspan).symm
 
 private lemma quadFD_eq_of_mul_posFundUnit_zpow {hK : Module.finrank ℚ K = 2} {ι : K →+* ℝ}
     {ε : (𝓞 K)ˣ} (hε_pos : 1 < ι ((ε : 𝓞 K) : K)) {𝔞 : Ideal (𝓞 K)} {σ₂ : ℤˣ} {u₀ : 𝔞}
     (hu₀ : inQuad hK ι σ₂ ((u₀ : 𝓞 K) : K)) {x₁ x₂ : quadFD hK ι ε 𝔞 σ₂ u₀}
-    {u : (𝓞 K)ˣ} (hu : (x₁.1 : 𝓞 K) * (u : 𝓞 K) = (x₂.1 : 𝓞 K)) {m : ℤ}
+    {u : (𝓞 K)ˣ} (hu : (x₁.val : 𝓞 K) * (u : 𝓞 K) = (x₂.val : 𝓞 K)) {m : ℤ}
     (hu_eq : u = posFundUnit ε ^ m) : x₁ = x₂ := by
   obtain ⟨k₀, _, huniq⟩ := existsUnique_posFundUnit_mem_quadFD hK ι hε_pos hu₀ x₁.inQuad
   have hm0 : m = 0 := by
     have h1 : m = k₀ := huniq m <| by
-      have hy : ((posFundUnit ε ^ m : (𝓞 K)ˣ) : 𝓞 K) * (x₁.1 : 𝓞 K) = (x₂.1 : 𝓞 K) := by
+      have hy : ((posFundUnit ε ^ m : (𝓞 K)ˣ) : 𝓞 K) * (x₁.val : 𝓞 K) = (x₂.val : 𝓞 K) := by
         rw [← hu_eq, mul_comm]; exact hu
-      simpa only [hy] using x₂.2
+      simpa only [hy] using x₂.property
     have h0 : 0 = k₀ := huniq 0 <| by
-      have hy : ((posFundUnit ε ^ (0 : ℤ) : (𝓞 K)ˣ) : 𝓞 K) * (x₁.1 : 𝓞 K) = (x₁.1 : 𝓞 K) := by
+      have hy : ((posFundUnit ε ^ (0 : ℤ) : (𝓞 K)ˣ) : 𝓞 K) * (x₁.val : 𝓞 K) = (x₁.val : 𝓞 K) := by
         simp
-      simpa only [hy] using x₁.2
+      simpa only [hy] using x₁.property
     exact h1.trans h0.symm
   rw [hm0, zpow_zero] at hu_eq
   apply Subtype.ext; apply Subtype.ext
@@ -821,10 +824,10 @@ private lemma quadFD_eq_of_mul_posFundUnit_zpow {hK : Module.finrank ℚ K = 2} 
 private lemma not_unit_neg_zpow_of_inQuad {hK : Module.finrank ℚ K = 2} {ι : K →+* ℝ}
     {ε : (𝓞 K)ˣ} (hε_pos : 1 < ι ((ε : 𝓞 K) : K)) {𝔞 : Ideal (𝓞 K)} {σ₂ : ℤˣ} {u₀ : 𝔞}
     {x₁ x₂ : quadFD hK ι ε 𝔞 σ₂ u₀} {u : (𝓞 K)ˣ}
-    (hu : (x₁.1 : 𝓞 K) * (u : 𝓞 K) = (x₂.1 : 𝓞 K)) {k : ℤ} (hk : u = -(ε ^ k)) : False := by
+    (hu : (x₁.val : 𝓞 K) * (u : 𝓞 K) = (x₂.val : 𝓞 K)) {k : ℤ} (hk : u = -(ε ^ k)) : False := by
   have h1 := x₁.inQuad.emb_pos
   have h2 := x₂.inQuad.emb_pos
-  have hmul : ι ((x₁.1 : 𝓞 K) : K) * ι ((u : 𝓞 K) : K) = ι ((x₂.1 : 𝓞 K) : K) := by
+  have hmul : ι ((x₁.val : 𝓞 K) : K) * ι ((u : 𝓞 K) : K) = ι ((x₂.val : 𝓞 K) : K) := by
     simpa [map_mul] using congrArg (fun z : 𝓞 K ↦ ι (z : K)) hu
   have hu_neg : ι ((u : 𝓞 K) : K) < 0 := by
     rw [hk]
@@ -842,16 +845,16 @@ private lemma lift_to_quadFD_of_inQuad {hK : Module.finrank ℚ K = 2} {ι : K �
     {γ : (𝔞 : Ideal (𝓞 K))} (hγ_quad : inQuad hK ι σ₂ ((γ : 𝓞 K) : K))
     (hγ_span : (I : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(γ : 𝓞 K)}) :
     ∃ x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) σ₂ u₀,
-      (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+      (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
           n * Ideal.absNorm (𝔞 : Ideal (𝓞 K)) ∧
         quadFDToIdeal 𝔞 x = I := by
   obtain ⟨k, hk, _⟩ := existsUnique_posFundUnit_mem_quadFD hK ι hε_pos hu₀ hγ_quad
   let x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) σ₂ u₀ :=
-    ⟨⟨((posFundUnit ε ^ k : (𝓞 K)ˣ) : 𝓞 K) * (γ : 𝓞 K), Ideal.mul_mem_left _ _ γ.2⟩, hk⟩
-  have hx_span : (I : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(x.1 : 𝓞 K)} := by
+    ⟨⟨((posFundUnit ε ^ k : (𝓞 K)ˣ) : 𝓞 K) * (γ : 𝓞 K), Ideal.mul_mem_left _ _ γ.property⟩, hk⟩
+  have hx_span : (I : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(x.val : 𝓞 K)} := by
     rw [hγ_span]
     exact (Ideal.span_singleton_mul_left_unit (posFundUnit ε ^ k).isUnit (γ : 𝓞 K)).symm
-  have hx_norm : (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+  have hx_norm : (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
       n * Ideal.absNorm (𝔞 : Ideal (𝓞 K)) := by
     rw [← hIn, ← ideal_absNorm_of_mul_eq_span 𝔞 I hx_span]
   exact ⟨x, hx_norm, quadFDToIdeal_eq_of_mul_eq_span 𝔞 x I hx_span⟩
@@ -860,14 +863,14 @@ private noncomputable def quadFDToFiber {hK : Module.finrank ℚ K = 2} {ι : K 
     {ε : (𝓞 K)ˣ} {A : ClassGroup (𝓞 K)} (𝔞 : (Ideal (𝓞 K))⁰)
     (h𝔞 : ClassGroup.mk0 𝔞 = A⁻¹) {σ₂ : ℤˣ} {u₀ : (𝔞 : Ideal (𝓞 K))} {n : ℕ}
     (x : {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) σ₂ u₀ //
-      (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+      (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
         n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))}) :
     {I : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 I = A ∧ Ideal.absNorm (I : Ideal (𝓞 K)) = n} :=
-  ⟨quadFDToIdeal 𝔞 x.1,
-    classGroup_mk0_of_mul_eq_span 𝔞 (quadFDToIdeal 𝔞 x.1) h𝔞 (quadFDToIdeal_spec 𝔞 x.1),
+  ⟨quadFDToIdeal 𝔞 x.val,
+    classGroup_mk0_of_mul_eq_span 𝔞 (quadFDToIdeal 𝔞 x.val) h𝔞 (quadFDToIdeal_spec 𝔞 x.val),
     Nat.eq_of_mul_eq_mul_right (ideal_absNorm_pos 𝔞)
-      ((ideal_absNorm_of_mul_eq_span 𝔞 (quadFDToIdeal 𝔞 x.1)
-        (quadFDToIdeal_spec 𝔞 x.1)).trans x.2)⟩
+      ((ideal_absNorm_of_mul_eq_span 𝔞 (quadFDToIdeal 𝔞 x.val)
+        (quadFDToIdeal_spec 𝔞 x.val)).trans x.property)⟩
 
 private lemma quadFDToIdeal_inj_negNorm (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
     {ε : (𝓞 K)ˣ} (hε : Subgroup.closure {ε} ⊔ NumberField.Units.torsion K = ⊤)
@@ -877,22 +880,22 @@ private lemma quadFDToIdeal_inj_negNorm (hK : Module.finrank ℚ K = 2) (ι : K 
     (x₁ x₂ : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) 1 w₀)
     (hI : quadFDToIdeal 𝔞 x₁ = quadFDToIdeal 𝔞 x₂) : x₁ = x₂ := by
   have hpos_unit : posFundUnit ε = ε * ε := posFundUnit_of_norm_eq_neg_one hNε
-  have hspan : Ideal.span {(x₁.1 : 𝓞 K)} = Ideal.span {(x₂.1 : 𝓞 K)} := by
+  have hspan : Ideal.span {(x₁.val : 𝓞 K)} = Ideal.span {(x₂.val : 𝓞 K)} := by
     rw [← quadFDToIdeal_spec 𝔞 x₁, ← quadFDToIdeal_spec 𝔞 x₂, hI]
   obtain ⟨u, hu⟩ := Ideal.span_singleton_eq_span_singleton.mp hspan
   obtain ⟨k, hk | hk⟩ := unit_eq_pm_zpow ι hε u
   · have hsign1 : 0 < ι ((u : 𝓞 K) : K) := by
       have h1 := x₁.inQuad.emb_pos; have h2 := x₂.inQuad.emb_pos
-      have hmul : ι ((x₁.1 : 𝓞 K) : K) * ι ((u : 𝓞 K) : K) = ι ((x₂.1 : 𝓞 K) : K) := by
+      have hmul : ι ((x₁.val : 𝓞 K) : K) * ι ((u : 𝓞 K) : K) = ι ((x₂.val : 𝓞 K) : K) := by
         simpa [map_mul] using congrArg (fun z : 𝓞 K ↦ ι (z : K)) hu
       nlinarith
     have hsign2 : 0 < conjEmb hK ι ((u : 𝓞 K) : K) := by
-      have h1 : 0 < conjEmb hK ι ((x₁.1 : 𝓞 K) : K) := by
+      have h1 : 0 < conjEmb hK ι ((x₁.val : 𝓞 K) : K) := by
         simpa using x₁.inQuad.conjEmb_mul_pos
-      have h2 : 0 < conjEmb hK ι ((x₂.1 : 𝓞 K) : K) := by
+      have h2 : 0 < conjEmb hK ι ((x₂.val : 𝓞 K) : K) := by
         simpa using x₂.inQuad.conjEmb_mul_pos
-      have hmul : conjEmb hK ι ((x₁.1 : 𝓞 K) : K) * conjEmb hK ι ((u : 𝓞 K) : K) =
-          conjEmb hK ι ((x₂.1 : 𝓞 K) : K) := by
+      have hmul : conjEmb hK ι ((x₁.val : 𝓞 K) : K) * conjEmb hK ι ((u : 𝓞 K) : K) =
+          conjEmb hK ι ((x₂.val : 𝓞 K) : K) := by
         simpa [map_mul] using congrArg (fun z : 𝓞 K ↦ conjEmb hK ι (z : K)) hu
       nlinarith
     have hnorm_u : Algebra.norm ℤ (u : 𝓞 K) = 1 := by
@@ -932,7 +935,7 @@ private lemma quadFDToIdeal_inj_posNorm (hK : Module.finrank ℚ K = 2) (ι : K 
     (x₁ x₂ : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) σ₂ u₀)
     (hI : quadFDToIdeal 𝔞 x₁ = quadFDToIdeal 𝔞 x₂) : x₁ = x₂ := by
   have hpos_unit : posFundUnit ε = ε := posFundUnit_of_norm_eq_one hNε
-  have hspan : Ideal.span {(x₁.1 : 𝓞 K)} = Ideal.span {(x₂.1 : 𝓞 K)} := by
+  have hspan : Ideal.span {(x₁.val : 𝓞 K)} = Ideal.span {(x₂.val : 𝓞 K)} := by
     rw [← quadFDToIdeal_spec 𝔞 x₁, ← quadFDToIdeal_spec 𝔞 x₂, hI]
   obtain ⟨u, hu⟩ := Ideal.span_singleton_eq_span_singleton.mp hspan
   obtain ⟨k, hk | hk⟩ := unit_eq_pm_zpow ι hε u
@@ -947,7 +950,7 @@ private lemma quadFDToIdeal_disj_posNorm (hK : Module.finrank ℚ K = 2) (ι : K
     (x₂ : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) (-1) v₀) :
     quadFDToIdeal 𝔞 x₁ ≠ quadFDToIdeal 𝔞 x₂ := by
   intro hI
-  have hspan : Ideal.span {(x₁.1 : 𝓞 K)} = Ideal.span {(x₂.1 : 𝓞 K)} := by
+  have hspan : Ideal.span {(x₁.val : 𝓞 K)} = Ideal.span {(x₂.val : 𝓞 K)} := by
     rw [← quadFDToIdeal_spec 𝔞 x₁, ← quadFDToIdeal_spec 𝔞 x₂, hI]
   obtain ⟨u, hu⟩ := Ideal.span_singleton_eq_span_singleton.mp hspan
   have hnorm_u : Algebra.norm ℤ (u : 𝓞 K) = 1 := by
@@ -968,19 +971,19 @@ private lemma quadFDToIdeal_disj_posNorm (hK : Module.finrank ℚ K = 2) (ι : K
       have h2 : (Algebra.norm ℤ ((ε ^ k : (𝓞 K)ˣ) : 𝓞 K) : ℚ) = 1 := by
         rw [norm_unit_zpow, hNε, Int.cast_one, one_zpow]
       exact_mod_cast h2
-  have hN1 : 0 < (Algebra.norm ℚ ((x₁.1 : 𝓞 K) : K) : ℝ) := by
+  have hN1 : 0 < (Algebra.norm ℚ ((x₁.val : 𝓞 K) : K) : ℝ) := by
     rw [← emb_mul_conjEmb_ratCast hK ι]
-    have h2 : 0 < conjEmb hK ι ((x₁.1 : 𝓞 K) : K) := by simpa using x₁.inQuad.conjEmb_mul_pos
+    have h2 : 0 < conjEmb hK ι ((x₁.val : 𝓞 K) : K) := by simpa using x₁.inQuad.conjEmb_mul_pos
     exact mul_pos x₁.inQuad.emb_pos h2
-  have hN2 : (Algebra.norm ℚ ((x₂.1 : 𝓞 K) : K) : ℝ) < 0 := by
+  have hN2 : (Algebra.norm ℚ ((x₂.val : 𝓞 K) : K) : ℝ) < 0 := by
     rw [← emb_mul_conjEmb_ratCast hK ι]
     have h1 := x₂.inQuad.emb_pos
-    have h2 : conjEmb hK ι ((x₂.1 : 𝓞 K) : K) < 0 := by
+    have h2 : conjEmb hK ι ((x₂.val : 𝓞 K) : K) < 0 := by
       have := x₂.inQuad.conjEmb_mul_pos
       simp only [Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_mul, one_mul] at this
       linarith
     nlinarith
-  have hNeq : Algebra.norm ℚ ((x₁.1 : 𝓞 K) : K) = Algebra.norm ℚ ((x₂.1 : 𝓞 K) : K) := by
+  have hNeq : Algebra.norm ℚ ((x₁.val : 𝓞 K) : K) = Algebra.norm ℚ ((x₂.val : 𝓞 K) : K) := by
     have := congrArg (fun z : 𝓞 K ↦ Algebra.norm ℤ z) hu
     rw [map_mul, hnorm_u, mul_one] at this
     rw [← Algebra.coe_norm_int, ← Algebra.coe_norm_int, this]
@@ -996,7 +999,7 @@ noncomputable def idealFiberEquivNegNorm (hK : Module.finrank ℚ K = 2) (ι : K
     {w₀ : (𝔞 : Ideal (𝓞 K))} (hw₀ : inQuad hK ι 1 ((w₀ : 𝓞 K) : K)) (n : ℕ) :
     {I : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 I = A ∧ Ideal.absNorm (I : Ideal (𝓞 K)) = n} ≃
       {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) 1 w₀ //
-        (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+        (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
           n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))} := by
   have hε₂_neg : conjEmb hK ι ((ε : 𝓞 K) : K) < 0 := by
     have hmul := emb_mul_conjEmb_ratCast hK ι ((ε : 𝓞 K) : K)
@@ -1006,7 +1009,7 @@ noncomputable def idealFiberEquivNegNorm (hK : Module.finrank ℚ K = 2) (ι : K
   refine (Equiv.ofBijective (quadFDToFiber 𝔞 h𝔞) ⟨?_, ?_⟩).symm
   · intro x₁ x₂ heq
     exact Subtype.ext
-      (quadFDToIdeal_inj_negNorm hK ι hε hε_pos hNε 𝔞 hw₀ x₁.1 x₂.1 (Subtype.ext_iff.mp heq))
+      (quadFDToIdeal_inj_negNorm hK ι hε hε_pos hNε 𝔞 hw₀ x₁.val x₂.val (Subtype.ext_iff.mp heq))
   · intro ⟨I, hIA, hIn⟩
     obtain ⟨β, hβ_pos, hβ_span⟩ := exists_pos_gen_in_ideal_of_mk0_eq ι 𝔞 I h𝔞 hIA
     have hβ₂_ne : conjEmb hK ι ((β : 𝓞 K) : K) ≠ 0 :=
@@ -1016,7 +1019,7 @@ noncomputable def idealFiberEquivNegNorm (hK : Module.finrank ℚ K = 2) (ι : K
         inQuad hK ι 1 ((γ : 𝓞 K) : K) ∧
           (I : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) = Ideal.span {(γ : 𝓞 K)} := by
       rcases lt_or_gt_of_ne hβ₂_ne with hlt | hgt
-      · refine ⟨⟨(ε : 𝓞 K) * (β : 𝓞 K), Ideal.mul_mem_left _ _ β.2⟩,
+      · refine ⟨⟨(ε : 𝓞 K) * (β : 𝓞 K), Ideal.mul_mem_left _ _ β.property⟩,
           (inQuad_iff hK ι 1 _).mpr ⟨?_, ?_⟩, ?_⟩
         · simp only [map_mul]; exact mul_pos (by linarith) hβ_pos
         · simp only [Units.val_one, Int.cast_one, one_mul, map_mul]; nlinarith
@@ -1033,12 +1036,12 @@ lemma idealFiberEquivNegNorm_symm_mul_eq_span (hK : Module.finrank ℚ K = 2) (�
     {A : ClassGroup (𝓞 K)} {𝔞 : (Ideal (𝓞 K))⁰} (h𝔞 : ClassGroup.mk0 𝔞 = A⁻¹)
     {w₀ : (𝔞 : Ideal (𝓞 K))} (hw₀ : inQuad hK ι 1 ((w₀ : 𝓞 K) : K)) (n : ℕ)
     (x : {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) 1 w₀ //
-      (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+      (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
         n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))}) :
-    (((idealFiberEquivNegNorm hK ι hε hε_pos hNε h𝔞 hw₀ n).symm x).1 : Ideal (𝓞 K)) *
+    (((idealFiberEquivNegNorm hK ι hε hε_pos hNε h𝔞 hw₀ n).symm x).val : Ideal (𝓞 K)) *
         (𝔞 : Ideal (𝓞 K)) =
-      Ideal.span {((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)} :=
-  quadFDToIdeal_spec 𝔞 x.1
+      Ideal.span {((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)} :=
+  quadFDToIdeal_spec 𝔞 x.val
 
 lemma idealFiberEquivNegNorm_apply_mul_eq_span (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
     {ε : (𝓞 K)ˣ} (hε : Subgroup.closure {ε} ⊔ NumberField.Units.torsion K = ⊤)
@@ -1046,8 +1049,8 @@ lemma idealFiberEquivNegNorm_apply_mul_eq_span (hK : Module.finrank ℚ K = 2) (
     {A : ClassGroup (𝓞 K)} {𝔞 : (Ideal (𝓞 K))⁰} (h𝔞 : ClassGroup.mk0 𝔞 = A⁻¹)
     {w₀ : (𝔞 : Ideal (𝓞 K))} (hw₀ : inQuad hK ι 1 ((w₀ : 𝓞 K) : K)) (n : ℕ)
     (I : {I : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 I = A ∧ Ideal.absNorm (I : Ideal (𝓞 K)) = n}) :
-    (I.1 : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) =
-      Ideal.span {((((idealFiberEquivNegNorm hK ι hε hε_pos hNε h𝔞 hw₀ n I).1 :
+    (I.val : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) =
+      Ideal.span {((((idealFiberEquivNegNorm hK ι hε hε_pos hNε h𝔞 hw₀ n I).val :
         (𝔞 : Ideal (𝓞 K))) : 𝓞 K))} := by
   have h := idealFiberEquivNegNorm_symm_mul_eq_span hK ι hε hε_pos hNε h𝔞 hw₀ n
     (idealFiberEquivNegNorm hK ι hε hε_pos hNε h𝔞 hw₀ n I)
@@ -1063,21 +1066,21 @@ noncomputable def idealFiberEquivPosNorm (hK : Module.finrank ℚ K = 2) (ι : K
     (hv₀ : inQuad hK ι (-1) ((v₀ : 𝓞 K) : K)) (n : ℕ) :
     {I : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 I = A ∧ Ideal.absNorm (I : Ideal (𝓞 K)) = n} ≃
       {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) 1 w₀ //
-        (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+        (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
           n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))} ⊕
       {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) (-1) v₀ //
-        (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+        (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
           n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))} := by
   refine (Equiv.ofBijective (Sum.elim (quadFDToFiber 𝔞 h𝔞) (quadFDToFiber 𝔞 h𝔞)) ⟨?_, ?_⟩).symm
   · intro s₁ s₂ heq
     rcases s₁ with x₁ | x₁ <;> rcases s₂ with x₂ | x₂
     · exact congrArg Sum.inl (Subtype.ext
-        (quadFDToIdeal_inj_posNorm hK ι hε hε_pos hNε 𝔞 hw₀ x₁.1 x₂.1 (Subtype.ext_iff.mp heq)))
-    · exact absurd (Subtype.ext_iff.mp heq) (quadFDToIdeal_disj_posNorm hK ι hε hNε 𝔞 x₁.1 x₂.1)
+        (quadFDToIdeal_inj_posNorm hK ι hε hε_pos hNε 𝔞 hw₀ x₁.val x₂.val (Subtype.ext_iff.mp heq)))
+    · exact absurd (Subtype.ext_iff.mp heq) (quadFDToIdeal_disj_posNorm hK ι hε hNε 𝔞 x₁.val x₂.val)
     · exact absurd (Subtype.ext_iff.mp heq).symm
-        (quadFDToIdeal_disj_posNorm hK ι hε hNε 𝔞 x₂.1 x₁.1)
+        (quadFDToIdeal_disj_posNorm hK ι hε hNε 𝔞 x₂.val x₁.val)
     · exact congrArg Sum.inr (Subtype.ext
-        (quadFDToIdeal_inj_posNorm hK ι hε hε_pos hNε 𝔞 hv₀ x₁.1 x₂.1 (Subtype.ext_iff.mp heq)))
+        (quadFDToIdeal_inj_posNorm hK ι hε hε_pos hNε 𝔞 hv₀ x₁.val x₂.val (Subtype.ext_iff.mp heq)))
   · intro ⟨I, hIA, hIn⟩
     obtain ⟨β, hβ_pos, hβ_span⟩ := exists_pos_gen_in_ideal_of_mk0_eq ι 𝔞 I h𝔞 hIA
     have hβ₂_ne : conjEmb hK ι ((β : 𝓞 K) : K) ≠ 0 :=
@@ -1105,12 +1108,12 @@ lemma idealFiberEquivPosNorm_symm_inl_mul_eq_span (hK : Module.finrank ℚ K = 2
     {w₀ v₀ : (𝔞 : Ideal (𝓞 K))} (hw₀ : inQuad hK ι 1 ((w₀ : 𝓞 K) : K))
     (hv₀ : inQuad hK ι (-1) ((v₀ : 𝓞 K) : K)) (n : ℕ)
     (x : {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) 1 w₀ //
-      (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+      (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
         n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))}) :
-    (((idealFiberEquivPosNorm hK ι hε hε_pos hNε h𝔞 hw₀ hv₀ n).symm (Sum.inl x)).1 :
+    (((idealFiberEquivPosNorm hK ι hε hε_pos hNε h𝔞 hw₀ hv₀ n).symm (Sum.inl x)).val :
         Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) =
-      Ideal.span {((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)} :=
-  quadFDToIdeal_spec 𝔞 x.1
+      Ideal.span {((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)} :=
+  quadFDToIdeal_spec 𝔞 x.val
 
 lemma idealFiberEquivPosNorm_symm_inr_mul_eq_span (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
     {ε : (𝓞 K)ˣ} (hε : Subgroup.closure {ε} ⊔ NumberField.Units.torsion K = ⊤)
@@ -1119,12 +1122,12 @@ lemma idealFiberEquivPosNorm_symm_inr_mul_eq_span (hK : Module.finrank ℚ K = 2
     {w₀ v₀ : (𝔞 : Ideal (𝓞 K))} (hw₀ : inQuad hK ι 1 ((w₀ : 𝓞 K) : K))
     (hv₀ : inQuad hK ι (-1) ((v₀ : 𝓞 K) : K)) (n : ℕ)
     (x : {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) (-1) v₀ //
-      (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+      (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
         n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))}) :
-    (((idealFiberEquivPosNorm hK ι hε hε_pos hNε h𝔞 hw₀ hv₀ n).symm (Sum.inr x)).1 :
+    (((idealFiberEquivPosNorm hK ι hε hε_pos hNε h𝔞 hw₀ hv₀ n).symm (Sum.inr x)).val :
         Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) =
-      Ideal.span {((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)} :=
-  quadFDToIdeal_spec 𝔞 x.1
+      Ideal.span {((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)} :=
+  quadFDToIdeal_spec 𝔞 x.val
 
 lemma idealFiberEquivPosNorm_apply_mul_eq_span (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
     {ε : (𝓞 K)ˣ} (hε : Subgroup.closure {ε} ⊔ NumberField.Units.torsion K = ⊤)
@@ -1133,10 +1136,10 @@ lemma idealFiberEquivPosNorm_apply_mul_eq_span (hK : Module.finrank ℚ K = 2) (
     {w₀ v₀ : (𝔞 : Ideal (𝓞 K))} (hw₀ : inQuad hK ι 1 ((w₀ : 𝓞 K) : K))
     (hv₀ : inQuad hK ι (-1) ((v₀ : 𝓞 K) : K)) (n : ℕ)
     (I : {I : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 I = A ∧ Ideal.absNorm (I : Ideal (𝓞 K)) = n}) :
-    (I.1 : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) =
+    (I.val : Ideal (𝓞 K)) * (𝔞 : Ideal (𝓞 K)) =
       match idealFiberEquivPosNorm hK ι hε hε_pos hNε h𝔞 hw₀ hv₀ n I with
-      | Sum.inl x => Ideal.span {((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)}
-      | Sum.inr x => Ideal.span {((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)} := by
+      | Sum.inl x => Ideal.span {((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)}
+      | Sum.inr x => Ideal.span {((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)} := by
   cases h : idealFiberEquivPosNorm hK ι hε hε_pos hNε h𝔞 hw₀ hv₀ n I with
   | inl x =>
     have hsymm := idealFiberEquivPosNorm_symm_inl_mul_eq_span hK ι hε hε_pos hNε h𝔞 hw₀ hv₀ n x

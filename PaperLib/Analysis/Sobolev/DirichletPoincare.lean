@@ -63,6 +63,11 @@ formulations and sharpness witnesses:
   `Sobolev.le_const_of_forall_wirtinger_poincare`, `Sobolev.modified_poincare_eq_const`,
   `Sobolev.const_one_strict_gt_wirtinger_poincare_zero_one`,
   `Sobolev.not_exists_wirtinger_poincare_without_boundary`: sharpness and counterexamples.
+
+## References
+
+* Markus Faulhuber, Stefan Steinerberger, *Maximal Polarization for Periodic Configurations on
+  the Real Line*, arXiv:2305.01532 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,8 +317,8 @@ private lemma memLp_clampTail_deriv {a b M : ℝ} (hab : a ≤ b) {f f' : ℝ �
     MemLp (fun t ↦ if M < |f t| then f' t else 0) 2 (volume.restrict (Ioc a b)) := by
   let fext : ℝ → ℝ := fun t ↦ f (projIcc a b hab t)
   have hfext_cont : Continuous fext :=
-    hf_cont.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun t ↦
-      (projIcc a b hab t).2
+    hf_cont.comp_continuous (continuous_subtypeVal.comp continuous_projIcc) fun t ↦
+      (projIcc a b hab t).property
   have hopen : IsOpen {t : ℝ | M < |fext t|} := isOpen_lt continuous_const hfext_cont.abs
   have hae : {t : ℝ | M < |fext t|}.indicator f' =ᵐ[volume.restrict (Ioc a b)]
       fun t ↦ if M < |f t| then f' t else 0 := by

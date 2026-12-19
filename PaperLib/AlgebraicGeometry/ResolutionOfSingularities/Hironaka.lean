@@ -5,7 +5,11 @@ public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.NodeResolutio
 
 import PaperLib.AlgebraicGeometry.RegularLocus.Smooth
 import PaperLib.Meta.Megatheorem
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Over
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.StalkDifferentials
 
 /-!
 # Hironaka's Resolution of Singularities and Embedded Log Principalization in Characteristic Zero
@@ -178,7 +182,7 @@ theorem dense_support_compl_of_ne_bot_of_isIntegral {X : Scheme.{u}} [IsIntegral
     refine Ideal.mem_bot.mpr (eq_zero_of_basicOpen_eq_bot s (eq_bot_iff.mpr fun x hx ↦ ?_))
     have hgen_s : genericPoint X ∈ X.basicOpen s :=
       ((genericPoint_spec X).specializes (Set.mem_univ x)).mem_open (X.basicOpen s).isOpen hx
-    have hgen_U : genericPoint X ∈ U.1 := X.basicOpen_le s hgen_s
+    have hgen_U : genericPoint X ∈ U.val := X.basicOpen_le s hgen_s
     have hzero := (I.mem_support_iff_of_mem hgen_U).mp hmem
     rw [Scheme.mem_zeroLocus_iff] at hzero
     exact hzero s hs hgen_s
@@ -216,7 +220,7 @@ private lemma top_isNormalCrossings_on_regularLocus (k : Type u) [Field k] [Char
       Scheme.Hom.smoothLocus_eq_regularLocus_of_perfectField]
     refine Set.eq_univ_iff_forall.mpr fun x ↦ Scheme.mem_regularLocus.mpr ?_
     exact (isRegularLocalRing_stalk_iff_of_isOpenImmersion U.ι x).mp
-      (Scheme.mem_regularLocus.mp (hU x.2))
+      (Scheme.mem_regularLocus.mp (hU x.property))
   rw [Scheme.IdealSheafData.comap_top]
   exact Scheme.IdealSheafData.isNormalCrossings_top_of_smooth k
 

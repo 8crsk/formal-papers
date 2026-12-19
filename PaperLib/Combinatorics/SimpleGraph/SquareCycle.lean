@@ -38,6 +38,11 @@ and the **Hou–Woo–Chen (2006)** classification of its critical group (sandpi
 
 Reference: Y. Hou, C. Woo, and P. Chen, *On the sandpile group of the square cycle $C_n^2$*,
 Linear Algebra Appl. **418** (2006), 457–467.
+
+## References
+
+* Krisztián Dsupin, Szabolcs Tengely, *Discrete logarithm problem in some families of sandpile
+  groups*, arXiv:2011.08296 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -787,14 +792,14 @@ noncomputable def squareCycleMultigraphCriticalGroupEquivThreeByThree {n : ℕ} 
       (det_squareCycleRedMatrix_pos hn).ne') e_aux.symm.toEquiv
   let qmk := QuotientAddGroup.mk' S_lap
   let φ : degZeroDivisors (Fin n) →+ L.intCriticalGroup :=
-    { toFun := fun D ↦ ⟨Submodule.mkQ (LinearMap.range L.mulVecLin) D.1, by
+    { toFun := fun D ↦ ⟨Submodule.mkQ (LinearMap.range L.mulVecLin) D.val, by
         rw [Matrix.mem_intCriticalGroup_iff_isOfFinAddOrder, isOfFinAddOrder_iff_nsmul_eq_zero]
         obtain ⟨k, hk, hkq⟩ :=
           isOfFinAddOrder_iff_nsmul_eq_zero.mp (isOfFinAddOrder_of_finite (qmk D))
         refine ⟨k, hk, ?_⟩; rw [← map_nsmul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
         exact (QuotientAddGroup.eq_zero_iff (k • D)).mp ((map_nsmul qmk k D).trans hkq)⟩
       map_zero' := Subtype.ext (map_zero _)
-      map_add' := fun D₁ D₂ ↦ Subtype.ext (map_add _ D₁.1 D₂.1) }
+      map_add' := fun D₁ D₂ ↦ Subtype.ext (map_add _ D₁.val D₂.val) }
   have hφ_surj : Function.Surjective φ := by
     rintro ⟨x, hx⟩; obtain ⟨D, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     obtain ⟨c, hc, hcx⟩ := (Matrix.mem_intCriticalGroup_iff _ _).mp hx
@@ -808,7 +813,7 @@ noncomputable def squareCycleMultigraphCriticalGroupEquivThreeByThree {n : ℕ} 
     exact ⟨⟨D, mem_degZeroDivisors_iff.mpr ((mul_eq_zero.mp hdeg).resolve_left hc)⟩, rfl⟩
   have hφ_ker : φ.ker = S_lap := by
     ext D; rw [AddMonoidHom.mem_ker, Subtype.ext_iff]
-    change (Submodule.mkQ (LinearMap.range L.mulVecLin) D.1 : L.intCokernel) = 0 ↔ D ∈ S_lap
+    change (Submodule.mkQ (LinearMap.range L.mulVecLin) D.val : L.intCokernel) = 0 ↔ D ∈ S_lap
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]; rfl
   exact ((QuotientAddGroup.quotientAddEquivOfEq hφ_ker.symm).trans
     (QuotientAddGroup.quotientKerEquivOfSurjective φ hφ_surj)).symm.trans e_aux

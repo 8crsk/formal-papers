@@ -63,6 +63,8 @@ theorems proved under standard Lean axioms.
   *Annales de l'Institut Henri Poincaré, Probabilités et Statistiques* 54(2) (2018), 938–951.
 * L. T. Rolla, V. Sidoravicius, and O. Zindy, "Universality and sharpness in activated random
   walks", *Annales Henri Poincaré* 20 (2019), 1823–1835.
+* Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

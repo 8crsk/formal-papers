@@ -77,6 +77,11 @@ standard Lean axioms:
   `SimpleGraph.isLaplacianIntegral_cycleGraph_four`,
   `SimpleGraph.charpoly_lapMatrix_pathGraph_four`,
   `SimpleGraph.not_isLaplacianIntegral_pathGraph_four`.
+
+## References
+
+* Sunyo Moon, Hyungkee Yoo, *On the Laplacian spectrum of k-symmetric graphs*, arXiv:2211.11164
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -44,6 +44,11 @@ counterexamples. Every declaration in this file uses only standard Lean axioms.
   `MvPolynomial.not_jacobianConjectureBound_zmod_prime`: unconditional base cases (`n = 0`, `n = 1`
   in characteristic zero, and `d ≤ 1` over fields) and refutation of
   `JacobianConjectureBound (ZMod p) n d` for every prime `p`, `1 ≤ n`, and `p ≤ d`.
+
+## References
+
+* Zbigniew Jelonek, *On mappings with Jacobian one*, arXiv:2607.20597 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ theorem algebraicIndependent_of_det_jacobianMatrix_ne_zero
       intro Q hd hQ0
       by_contra hQ_ne
       have hv_ne : Q.vars.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hv
         have hC := vars_eq_empty_iff_eq_C.mp hv
         have hc0 : C (Q.coeff 0) = (0 : MvPolynomial σ R) := by

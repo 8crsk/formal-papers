@@ -4,7 +4,6 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.CartanSubalgebra
 public import PaperLib.Analysis.OperatorAlgebraClassification.StandardGNS
 
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
-import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 
 /-!
 # Central Support, Generalized Projection Comparison, and Abelian Projections in MASAs
@@ -54,13 +53,8 @@ private lemma isStarProjection_coe_val' {N : VonNeumannAlgebra H} {p : N}
 /-- In a concrete von Neumann algebra `N`, `u` is a partial isometry if `star u * u` is a
 `*`-projection. -/
 lemma isPartialIsometry_of_isStarProjection_star_mul_self {N : VonNeumannAlgebra H} {u : N}
-    (h : IsStarProjection (star u * u)) : IsPartialIsometry u := by
-  have h1 : IsPartialIsometry u.1 := ContinuousLinearMap.isPartialIsometry_iff_starMul.mp
-    (ContinuousLinearMap.isPartialIsometry_iff_isStarProjection_adjoint_comp_self.mpr <| by
-      rw [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def]
-      exact isStarProjection_coe_val' h)
-  rw [TauCeti.isPartialIsometry_iff]
-  exact Subtype.ext h1.mul_star_mul_self
+    (h : IsStarProjection (star u * u)) : IsStarPartialIsometry u :=
+  isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr h
 
 private lemma isStarProjection_mul_central {N : VonNeumannAlgebra H} {z p : N}
     (hz : StarProjection.IsCentralStarProjection z) (hp : IsStarProjection p) :
@@ -117,7 +111,7 @@ private lemma murrayVonNeumannSubequiv_mul_central {N : VonNeumannAlgebra H} {z 
 
 /-- The closed linear span of `{a e x | a ∈ N, x ∈ H}` defining the central support of `e ∈ N`. -/
 def centralSupportSubspace (N : VonNeumannAlgebra H) (e : N) : Submodule ℂ H :=
-  (Submodule.span ℂ {v : H | ∃ a : N, ∃ x : H, v = a.1 (e.1 x)}).topologicalClosure
+  (Submodule.span ℂ {v : H | ∃ a : N, ∃ x : H, v = a.val (e.val x)}).topologicalClosure
 
 /-- Completeness of the closed central-support subspace `centralSupportSubspace N e`. -/
 instance instCompleteSpaceCentralSupportSubspace (N : VonNeumannAlgebra H) (e : N) :
@@ -133,7 +127,7 @@ instance instHasOrthogonalProjectionCentralSupportSubspace (N : VonNeumannAlgebr
 lemma centralSupportSubspace_starProjection_mem (N : VonNeumannAlgebra H) (e : N) :
     (centralSupportSubspace N e).starProjection ∈ N ∧
       (centralSupportSubspace N e).starProjection ∈ N.commutant := by
-  let S₀ : Set H := {v | ∃ a : N, ∃ x : H, v = a.1 (e.1 x)}
+  let S₀ : Set H := {v | ∃ a : N, ∃ x : H, v = a.val (e.val x)}
   let K : Submodule ℂ H := centralSupportSubspace N e
   have hcl {T : H →L[ℂ] H} (hS : ∀ y ∈ S₀, T y ∈ Submodule.span ℂ S₀) :
       K ∈ Module.End.invtSubmodule (T : Module.End ℂ H) := (Module.End.mem_invtSubmodule _).mpr <|
@@ -144,9 +138,9 @@ lemma centralSupportSubspace_starProjection_mem (N : VonNeumannAlgebra H) (e : N
     hv ▸ Submodule.subset_span ⟨⟨T, hTN⟩ * a, v, rfl⟩
   have hinvC {B : H →L[ℂ] H} (hB : B ∈ N.commutant) := hcl (T := B) fun _ ⟨a, v, hv⟩ ↦
     hv ▸ Submodule.subset_span ⟨a, B v,
-      (show B (a.1 (e.1 v)) = a.1 (B (e.1 v)) from
-        (DFunLike.congr_fun (mem_commutant_iff.mp hB a.1 a.2) (e.1 v)).symm).trans
-        (congrArg a.1 (DFunLike.congr_fun (mem_commutant_iff.mp hB e.1 e.2) v).symm)⟩
+      (show B (a.val (e.val v)) = a.val (B (e.val v)) from
+        (DFunLike.congr_fun (mem_commutant_iff.mp hB a.val a.property) (e.val v)).symm).trans
+        (congrArg a.val (DFunLike.congr_fun (mem_commutant_iff.mp hB e.val e.property) v).symm)⟩
   let Z : H →L[ℂ] H := K.starProjection
   have hred {T : H →L[ℂ] H} (h1 : K ∈ Module.End.invtSubmodule (T : Module.End ℂ H))
       (h2 : K ∈ Module.End.invtSubmodule ((star T : H →L[ℂ] H) : Module.End ℂ H)) :
@@ -173,14 +167,14 @@ theorem isCentralStarProjection_centralSupport (N : VonNeumannAlgebra H) (e : N)
     Subtype.ext
       (isStarProjection_starProjection (U := centralSupportSubspace N e)).isSelfAdjoint.star_eq⟩,
     fun a ↦ Subtype.ext (mem_commutant_iff.mp
-      (centralSupportSubspace_starProjection_mem N e).2 a.1 a.2)⟩
+      (centralSupportSubspace_starProjection_mem N e).2 a.val a.property)⟩
 
 /-- Every element `e ∈ N` is fixed by left multiplication by its central support `z(e)`. -/
 theorem mul_centralSupport_eq_self (N : VonNeumannAlgebra H) (e : N) :
     centralSupport N e * e = e := by
   apply Subtype.ext
   ext x
-  change (centralSupportSubspace N e).starProjection (e.1 x) = e.1 x
+  change (centralSupportSubspace N e).starProjection (e.val x) = e.val x
   exact Submodule.starProjection_eq_self_iff.mpr
     (Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨1, x, by simp⟩))
 
@@ -198,13 +192,14 @@ theorem mul_centralSupport_eq_zero_of_forall_mul_mul_eq_zero (N : VonNeumannAlge
   rw [(isCentralStarProjection_centralSupport N e).mul_comm f]
   apply Subtype.ext
   ext y
-  change (centralSupportSubspace N e).starProjection (f.1 y) = 0
-  have hfy : f.1 y ∈ (centralSupportSubspace N e)ᗮ := (Submodule.mem_orthogonal _ _).mpr fun u hu ↦
-    closure_minimal (fun v hv ↦ Submodule.span_induction (p := fun w _ ↦ ⟪w, f.1 y⟫_ℂ = 0)
+  change (centralSupportSubspace N e).starProjection (f.val y) = 0
+  have hfy : f.val y ∈ (centralSupportSubspace N e)ᗮ :=
+      (Submodule.mem_orthogonal _ _).mpr fun u hu ↦
+    closure_minimal (fun v hv ↦ Submodule.span_induction (p := fun w _ ↦ ⟪w, f.val y⟫_ℂ = 0)
       (by rintro _ ⟨a, x, rfl⟩
           rw [← (isStarProjection_coe_val' hf).isSelfAdjoint.star_eq,
             ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
-          change ⟪(f * a * e).1 x, y⟫_ℂ = 0
+          change ⟪(f * a * e).val x, y⟫_ℂ = 0
           rw [congrArg Subtype.val (hzero a)]; simp)
       (by simp) (fun _ _ _ _ h₁ h₂ ↦ by rw [inner_add_left, h₁, h₂, add_zero])
       (fun c _ _ hw ↦ by rw [inner_smul_left, hw, mul_zero]) hv)
@@ -237,18 +232,18 @@ theorem projLe_central_of_mul_eq_self (N : VonNeumannAlgebra H) {e z : N}
     StarProjection.ProjLe (centralSupport N e) z := by
   rw [StarProjection.projLe_iff]
   apply Subtype.ext
-  change (centralSupportSubspace N e).starProjection * z.1 =
+  change (centralSupportSubspace N e).starProjection * z.val =
     (centralSupportSubspace N e).starProjection
   rw [← starProjection_cornerSubspace_eq (isStarProjection_coe_val' hz.isStarProjection)]
   refine (Submodule.projLe_starProjection_iff.mpr ?_).mul_eq
   refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.mpr ?_)
-    (isClosed_cornerSubspace z.1)
+    (isClosed_cornerSubspace z.val)
   rintro _ ⟨a, x, rfl⟩
   rw [SetLike.mem_coe, mem_cornerSubspace_iff]
-  have hcomm : z.1 (a.1 (e.1 x)) = a.1 (z.1 (e.1 x)) :=
-    (DFunLike.congr_fun (congrArg Subtype.val (hz.mul_comm a)) (e.1 x)).symm
+  have hcomm : z.val (a.val (e.val x)) = a.val (z.val (e.val x)) :=
+    (DFunLike.congr_fun (congrArg Subtype.val (hz.mul_comm a)) (e.val x)).symm
   rw [hcomm]
-  exact congrArg a.1 (DFunLike.congr_fun (congrArg Subtype.val hze) x)
+  exact congrArg a.val (DFunLike.congr_fun (congrArg Subtype.val hze) x)
 
 /-- Central support is monotone with respect to projection order. -/
 theorem centralSupport_mono_projLe (N : VonNeumannAlgebra H) {e f : N}
@@ -335,7 +330,7 @@ theorem generalized_projection_comparison (N : VonNeumannAlgebra H) {e f : N}
     ∃ z : N, StarProjection.IsCentralStarProjection z ∧
       StarProjection.MurrayVonNeumannSubequiv (z * e) (z * f) ∧
       StarProjection.MurrayVonNeumannSubequiv ((1 - z) * f) ((1 - z) * e) := by
-  let P : Set (Set N) := {S | (∀ v ∈ S, IsPartialIsometry v ∧
+  let P : Set (Set N) := {S | (∀ v ∈ S, IsStarPartialIsometry v ∧
       StarProjection.ProjLe (star v * v) e ∧ StarProjection.ProjLe (v * star v) f) ∧
     S.Pairwise fun v w ↦ (star v * v) * (star w * w) = 0 ∧ (v * star v) * (w * star w) = 0}
   obtain ⟨S, hSP, hSmax⟩ := zorn_subset P fun c hc hch ↦
@@ -343,7 +338,7 @@ theorem generalized_projection_comparison (N : VonNeumannAlgebra H) {e f : N}
       fun v ⟨T₁, hT₁, hv⟩ w ⟨T₂, hT₂, hw⟩ hne ↦ (hch.total hT₁ hT₂).elim
         (fun h ↦ (hc hT₂).2 (h hv) hw hne) (fun h ↦ (hc hT₁).2 hv (h hw) hne)⟩,
       fun _ hT ↦ Set.subset_sUnion_of_mem hT⟩
-  have hpiS : ∀ v ∈ S, IsPartialIsometry v := fun v hv ↦ (hSP.1 v hv).1
+  have hpiS : ∀ v ∈ S, IsStarPartialIsometry v := fun v hv ↦ (hSP.1 v hv).1
   let W : N := sotSumPartialIsometry hpiS hSP.2
   obtain ⟨hW_pi, hW_sum, hW_src_sum, hW_rng_sum, hW_mul_src, hW_rng_mul, _, _⟩ :=
     sotSumPartialIsometry_spec hpiS hSP.2
@@ -351,46 +346,50 @@ theorem generalized_projection_comparison (N : VonNeumannAlgebra H) {e f : N}
     rw [StarProjection.projLe_iff]
     apply Subtype.ext
     ext x
-    have h1 : HasSum (fun v : S ↦ (star v.1.1 * v.1.1) (e.1 x)) ((star W * W).1 (e.1 x)) :=
-      hW_src_sum (e.1 x)
-    have h2 : HasSum (fun v : S ↦ (star v.1.1 * v.1.1) x) ((star W * W).1 x) := hW_src_sum x
-    have hterm : ∀ v : S, (star v.1.1 * v.1.1) (e.1 x) = (star v.1.1 * v.1.1) x := fun v ↦
-      DFunLike.congr_fun (congrArg Subtype.val (hSP.1 v.1 v.2).2.1.mul_eq) x
+    have h1 : HasSum (fun v : S ↦ (star v.val.val * v.val.val) (e.val x))
+        ((star W * W).val (e.val x)) := hW_src_sum (e.val x)
+    have h2 : HasSum (fun v : S ↦ (star v.val.val * v.val.val) x)
+        ((star W * W).val x) := hW_src_sum x
+    have hterm : ∀ v : S,
+        (star v.val.val * v.val.val) (e.val x) = (star v.val.val * v.val.val) x := fun v ↦
+      DFunLike.congr_fun (congrArg Subtype.val (hSP.1 v.val v.property).2.1.mul_eq) x
     simp_rw [hterm] at h1
     exact h1.unique h2
   have hW_le_f : StarProjection.ProjLe (W * star W) f := by
     rw [StarProjection.projLe_iff]
     apply Subtype.ext
     ext x
-    have h1 : HasSum (fun v : S ↦ (v.1.1 * star v.1.1) (f.1 x)) ((W * star W).1 (f.1 x)) :=
-      hW_rng_sum (f.1 x)
-    have h2 : HasSum (fun v : S ↦ (v.1.1 * star v.1.1) x) ((W * star W).1 x) := hW_rng_sum x
-    have hterm : ∀ v : S, (v.1.1 * star v.1.1) (f.1 x) = (v.1.1 * star v.1.1) x := fun v ↦
-      DFunLike.congr_fun (congrArg Subtype.val (hSP.1 v.1 v.2).2.2.mul_eq) x
+    have h1 : HasSum (fun v : S ↦ (v.val.val * star v.val.val) (f.val x))
+        ((W * star W).val (f.val x)) := hW_rng_sum (f.val x)
+    have h2 : HasSum (fun v : S ↦ (v.val.val * star v.val.val) x)
+        ((W * star W).val x) := hW_rng_sum x
+    have hterm : ∀ v : S,
+        (v.val.val * star v.val.val) (f.val x) = (v.val.val * star v.val.val) x := fun v ↦
+      DFunLike.congr_fun (congrArg Subtype.val (hSP.1 v.val v.property).2.2.mul_eq) x
     simp_rw [hterm] at h1
     exact h1.unique h2
-  have hv_le_src (v : S) : (star W * W) * (star v.1 * v.1) = star v.1 * v.1 := by
+  have hv_le_src (v : S) : (star W * W) * (star v.val * v.val) = star v.val * v.val := by
     have h := congrArg (star W * ·) (hW_mul_src v)
-    have hs : star W * v.1 = star v.1 * v.1 := by
+    have hs : star W * v.val = star v.val * v.val := by
       have h1 := congrArg star (hW_rng_mul v)
-      simp only [star_mul, (hSP.1 v.1 v.2).1.isStarProjection_mul_star_self.isSelfAdjoint.star_eq]
-        at h1
-      calc star W * v.1 = (star W * (v.1 * star v.1)) * v.1 := by
-            rw [mul_assoc, (hSP.1 v.1 v.2).1.mul_star_mul_self]
-        _ = star v.1 * v.1 := by rw [h1]
+      simp only [star_mul,
+        (hSP.1 v.val v.property).1.isStarProjection_mul_star_self.isSelfAdjoint.star_eq] at h1
+      calc star W * v.val = (star W * (v.val * star v.val)) * v.val := by
+            rw [mul_assoc, (hSP.1 v.val v.property).1.mul_star_mul_self]
+        _ = star v.val * v.val := by rw [h1]
     simpa [mul_assoc, hs] using h
-  have hv_le_rng (v : S) : (W * star W) * (v.1 * star v.1) = v.1 * star v.1 := by
+  have hv_le_rng (v : S) : (W * star W) * (v.val * star v.val) = v.val * star v.val := by
     have h1 := congrArg star (hW_rng_mul v)
-    simp only [star_mul, (hSP.1 v.1 v.2).1.isStarProjection_mul_star_self.isSelfAdjoint.star_eq]
-      at h1
-    calc (W * star W) * (v.1 * star v.1)
-        = W * (star W * (v.1 * star v.1)) := mul_assoc _ _ _
-      _ = W * star v.1 := by rw [h1]
-      _ = W * ((star v.1 * v.1) * star v.1) := by
-          have h2 := congrArg star (hSP.1 v.1 v.2).1.mul_star_mul_self
+    simp only [star_mul,
+      (hSP.1 v.val v.property).1.isStarProjection_mul_star_self.isSelfAdjoint.star_eq] at h1
+    calc (W * star W) * (v.val * star v.val)
+        = W * (star W * (v.val * star v.val)) := mul_assoc _ _ _
+      _ = W * star v.val := by rw [h1]
+      _ = W * ((star v.val * v.val) * star v.val) := by
+          have h2 := congrArg star (hSP.1 v.val v.property).1.mul_star_mul_self
           simpa [star_mul, mul_assoc] using congrArg (W * ·) h2.symm
-      _ = (W * (star v.1 * v.1)) * star v.1 := (mul_assoc _ _ _).symm
-      _ = v.1 * star v.1 := by rw [hW_mul_src v]
+      _ = (W * (star v.val * v.val)) * star v.val := (mul_assoc _ _ _).symm
+      _ = v.val * star v.val := by rw [hW_mul_src v]
   let e' : N := e - star W * W
   let f' : N := f - W * star W
   have he' : IsStarProjection e' :=
@@ -400,48 +399,48 @@ theorem generalized_projection_comparison (N : VonNeumannAlgebra H) {e f : N}
   have hzero : ∀ a : N, f' * a * e' = 0 := fun a ↦ by
     by_contra ha
     let T : N := f' * a * e'
-    let u : N := ⟨T.1.polarFactor, N.polarFactor_mem T.2⟩
-    have hu_src_eq : (star u * u).1 = T.1.kerᗮ.starProjection := by
-      change star T.1.polarFactor * T.1.polarFactor = _
+    let u : N := ⟨T.val.polarFactor, N.polarFactor_mem T.property⟩
+    have hu_src_eq : (star u * u).val = T.val.kerᗮ.starProjection := by
+      change star T.val.polarFactor * T.val.polarFactor = _
       rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def,
-        T.1.adjoint_polarFactor_comp_polarFactor]
-    have hu_rng_eq : (u * star u).1 = T.1.range.topologicalClosure.starProjection := by
-      change T.1.polarFactor * star T.1.polarFactor = _
+        T.val.adjoint_polarFactor_comp_polarFactor]
+    have hu_rng_eq : (u * star u).val = T.val.range.topologicalClosure.starProjection := by
+      change T.val.polarFactor * star T.val.polarFactor = _
       rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.mul_def,
-        T.1.polarFactor_comp_adjoint_polarFactor]
-    have hu_pi : IsPartialIsometry u :=
-      isPartialIsometry_of_isStarProjection_star_mul_self ⟨Subtype.ext <| by
-        change (star u * u).1 * (star u * u).1 = (star u * u).1
+        T.val.polarFactor_comp_adjoint_polarFactor]
+    have hu_pi : IsStarPartialIsometry u :=
+      isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr ⟨Subtype.ext <| by
+        change (star u * u).val * (star u * u).val = (star u * u).val
         rw [hu_src_eq]; exact isStarProjection_starProjection.isIdempotentElem.eq,
         Subtype.ext <| by
-        change star (star u * u).1 = (star u * u).1
+        change star (star u * u).val = (star u * u).val
         rw [hu_src_eq]; exact isStarProjection_starProjection.isSelfAdjoint.star_eq⟩
     have hu_ne : u ≠ 0 := fun hu0 ↦ ha <| Subtype.ext <| by
-      have hu0' : T.1.polarFactor = 0 := congrArg Subtype.val hu0
-      rw [T.1.polarFactor_comp_modulus.symm, hu0']; simp
+      have hu0' : T.val.polarFactor = 0 := congrArg Subtype.val hu0
+      rw [T.val.polarFactor_comp_modulus.symm, hu0']; simp
     have hu_src : StarProjection.ProjLe (star u * u) e' := by
       rw [StarProjection.projLe_iff]; apply Subtype.ext
       rw [MulMemClass.coe_mul, hu_src_eq,
         ← starProjection_cornerSubspace_eq (isStarProjection_coe_val' he')]
-      refine T.1.kerᗮ.starProjection_comp_starProjection_of_le ?_
-      have horth := Submodule.orthogonal_le (show (cornerSubspace e'.1)ᗮ ≤ T.1.ker from
+      refine T.val.kerᗮ.starProjection_comp_starProjection_of_le ?_
+      have horth := Submodule.orthogonal_le (show (cornerSubspace e'.val)ᗮ ≤ T.val.ker from
         fun x hx ↦ by
-          have he'x : e'.1 x = 0 := by
+          have he'x : e'.val x = 0 := by
             rw [← starProjection_cornerSubspace_eq (isStarProjection_coe_val' he')]
             exact Submodule.eq_starProjection_of_mem_of_inner_eq_zero
-              (cornerSubspace e'.1).zero_mem fun y hy ↦ by
+              (cornerSubspace e'.val).zero_mem fun y hy ↦ by
                 rw [sub_zero]; exact (Submodule.mem_orthogonal' _ _).mp hx y hy
-          change (f'.1 * a.1) (e'.1 x) = 0; rw [he'x, map_zero])
+          change (f'.val * a.val) (e'.val x) = 0; rw [he'x, map_zero])
       rwa [Submodule.orthogonal_orthogonal_eq_closure,
-        (isClosed_cornerSubspace e'.1).submodule_topologicalClosure_eq] at horth
+        (isClosed_cornerSubspace e'.val).submodule_topologicalClosure_eq] at horth
     have hu_rng : StarProjection.ProjLe (u * star u) f' := by
       rw [StarProjection.projLe_iff]; apply Subtype.ext
       rw [MulMemClass.coe_mul, hu_rng_eq,
         ← starProjection_cornerSubspace_eq (isStarProjection_coe_val' hf')]
-      refine T.1.range.topologicalClosure.starProjection_comp_starProjection_of_le
-        (closure_minimal ?_ (isClosed_cornerSubspace f'.1))
-      rintro _ ⟨x, rfl⟩; change T.1 x ∈ cornerSubspace f'.1; rw [mem_cornerSubspace_iff]
-      change (f'.1 * (f'.1 * a.1 * e'.1)) x = (f'.1 * a.1 * e'.1) x
+      refine T.val.range.topologicalClosure.starProjection_comp_starProjection_of_le
+        (closure_minimal ?_ (isClosed_cornerSubspace f'.val))
+      rintro _ ⟨x, rfl⟩; change T.val x ∈ cornerSubspace f'.val; rw [mem_cornerSubspace_iff]
+      change (f'.val * (f'.val * a.val * e'.val)) x = (f'.val * a.val * e'.val) x
       rw [← mul_assoc, ← mul_assoc, (isStarProjection_coe_val' hf').isIdempotentElem.eq]
     have hsrc0 : (star u * u) * (star W * W) = 0 := by
       rw [← hu_src.mul_eq, mul_assoc, hW_le_e.sub_mul hW_pi.isStarProjection_star_mul_self he,
@@ -450,7 +449,7 @@ theorem generalized_projection_comparison (N : VonNeumannAlgebra H) {e f : N}
       rw [← hu_rng.mul_eq, mul_assoc, hW_le_f.sub_mul hW_pi.isStarProjection_mul_star_self hf,
         mul_zero]
     have horth_uv (v : S) :
-        (star u * u) * (star v.1 * v.1) = 0 ∧ (u * star u) * (v.1 * star v.1) = 0 :=
+        (star u * u) * (star v.val * v.val) = 0 ∧ (u * star u) * (v.val * star v.val) = 0 :=
       ⟨by rw [← hv_le_src v, ← mul_assoc, hsrc0, zero_mul],
        by rw [← hv_le_rng v, ← mul_assoc, hrng0, zero_mul]⟩
     have hu_not_mem : u ∉ S := fun huS ↦ by
@@ -520,8 +519,8 @@ theorem isAbelianProjection_of_murrayVonNeumannEquiv {N : VonNeumannAlgebra H} {
     (hp : StarProjection.IsAbelianProjection p) (hq : IsStarProjection q)
     (heq : StarProjection.MurrayVonNeumannEquiv q p) : StarProjection.IsAbelianProjection q := by
   obtain ⟨v, hvq, hvp⟩ := heq
-  have hv_pi : IsPartialIsometry v :=
-    isPartialIsometry_of_isStarProjection_star_mul_self (hvq ▸ hq)
+  have hv_pi : IsStarPartialIsometry v :=
+    isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr (hvq ▸ hq)
   have hqv : v * q = v := by rw [← hvq, ← mul_assoc, hv_pi.mul_star_mul_self]
   have hvq_star : q * star v = star v := by
     have h := congrArg star hqv
@@ -844,28 +843,28 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
     {Φ : N →ₚ[ℂ] ℂ} (hΦ_tr : ∀ x y : N, Φ (x * y) = Φ (y * x)) (hΦ_faith : Φ.IsFaithful)
     {n : ℕ} (e : Fin n → N) (he : ∀ i, StarProjection.IsAbelianProjection (e i))
     (hsum_e : ∑ i : Fin n, e i = 1) (hD : IsMaximalAbelianSubalgebra N D) :
-    ∃ P : N, P.1 ∈ D ∧ StarProjection.IsAbelianProjection P ∧ P ≠ 0 := by
+    ∃ P : N, P.val ∈ D ∧ StarProjection.IsAbelianProjection P ∧ P ≠ 0 := by
   by_contra hno
   push Not at hno
   have hD_ab : D.IsAbelian := hD.isAbelian
-  have hZ_sub_D : ∀ z : N, StarProjection.IsCentralStarProjection z → z.1 ∈ D := fun z hz ↦ by
+  have hZ_sub_D : ∀ z : N, StarProjection.IsCentralStarProjection z → z.val ∈ D := fun z hz ↦ by
     rw [← hD.2, mem_relCommutant_iff]
-    refine ⟨z.2, mem_commutant_iff.mpr fun d hd ↦ ?_⟩
+    refine ⟨z.property, mem_commutant_iff.mpr fun d hd ↦ ?_⟩
     exact congrArg Subtype.val (hz.mul_comm ⟨d, hD.le hd⟩)
-  have hsplit : ∀ P : N, IsStarProjection P → P.1 ∈ D → P ≠ 0 →
-      ∃ R' S' : N, IsStarProjection R' ∧ R'.1 ∈ D ∧ R' ≠ 0 ∧ StarProjection.ProjLe R' P ∧
-        IsStarProjection S' ∧ S'.1 ∈ D ∧ StarProjection.ProjLe S' P ∧
+  have hsplit : ∀ P : N, IsStarProjection P → P.val ∈ D → P ≠ 0 →
+      ∃ R' S' : N, IsStarProjection R' ∧ R'.val ∈ D ∧ R' ≠ 0 ∧ StarProjection.ProjLe R' P ∧
+        IsStarProjection S' ∧ S'.val ∈ D ∧ StarProjection.ProjLe S' P ∧
         R' * S' = 0 ∧ StarProjection.MurrayVonNeumannSubequiv R' S' := by
     intro P hP hPD hP0
     have hnot_ab : ¬ StarProjection.IsAbelianProjection P := fun hab ↦ hP0 (hno P hPD hab)
     rw [StarProjection.isAbelianProjection_iff] at hnot_ab
     push Not at hnot_ab
     obtain ⟨x, y, hxy⟩ := hnot_ab hP
-    have hnot_both : (P * x * P).1 ∉ D ∨ (P * y * P).1 ∉ D := by
+    have hnot_both : (P * x * P).val ∉ D ∨ (P * y * P).val ∉ D := by
       by_contra hboth
       push Not at hboth
       exact hxy (Subtype.ext (hD_ab.comm hboth.1 hboth.2))
-    obtain ⟨w, hPwP, hw_notD⟩ : ∃ w : N, P * w * P = w ∧ w.1 ∉ D := by
+    obtain ⟨w, hPwP, hw_notD⟩ : ∃ w : N, P * w * P = w ∧ w.val ∉ D := by
       rcases hnot_both with hxD | hyD
       · refine ⟨P * x * P, ?_, hxD⟩
         simp only [← mul_assoc, hP.isIdempotentElem.eq]
@@ -873,9 +872,9 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
       · refine ⟨P * y * P, ?_, hyD⟩
         simp only [← mul_assoc, hP.isIdempotentElem.eq]
         rw [mul_assoc (P * y) P P, hP.isIdempotentElem.eq]
-    have hw_notC : w.1 ∉ D.commutant := fun hC ↦ hw_notD <| by
-      rw [← hD.2, mem_relCommutant_iff]; exact ⟨w.2, hC⟩
-    have hne_proj : ∃ q₀ : D, IsStarProjection q₀ ∧ ¬ Commute w.1 q₀.1 := by
+    have hw_notC : w.val ∉ D.commutant := fun hC ↦ hw_notD <| by
+      rw [← hD.2, mem_relCommutant_iff]; exact ⟨w.property, hC⟩
+    have hne_proj : ∃ q₀ : D, IsStarProjection q₀ ∧ ¬ Commute w.val q₀.val := by
       by_contra hall
       push Not at hall
       exact hw_notC (commute_of_forall_starProjection hall)
@@ -884,7 +883,7 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
     have hq₀N : IsStarProjection q₀N :=
       ⟨by rw [IsIdempotentElem, ← map_mul, hq₀.isIdempotentElem.eq],
        by rw [IsSelfAdjoint, ← map_star, hq₀.isSelfAdjoint.star_eq]⟩
-    have hcomm_Pq₀ : P * q₀N = q₀N * P := Subtype.ext (hD_ab.comm hPD q₀.2)
+    have hcomm_Pq₀ : P * q₀N = q₀N * P := Subtype.ext (hD_ab.comm hPD q₀.property)
     let q₁ : N := P * q₀N
     let q₂ : N := P - q₁
     have hq₁ : IsStarProjection q₁ :=
@@ -899,8 +898,8 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
     have hq₂_le : StarProjection.ProjLe q₂ P := by
       rw [StarProjection.projLe_iff]; dsimp [q₂]
       rw [sub_mul, hP.isIdempotentElem.eq, hq₁_le.mul_eq]
-    have hq₁D : q₁.1 ∈ D := mul_mem hPD q₀.2
-    have hq₂D : q₂.1 ∈ D := sub_mem hPD hq₁D
+    have hq₁D : q₁.val ∈ D := mul_mem hPD q₀.property
+    have hq₂D : q₂.val ∈ D := sub_mem hPD hq₁D
     have hq₁q₂ : q₁ * q₂ = 0 := hq₁_le.mul_sub hq₁
     have hq₂q₁ : q₂ * q₁ = 0 :=
       StarProjection.mul_eq_zero_symm_of_isStarProjection hq₁ hq₂ hq₁q₂
@@ -927,7 +926,7 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
         simp only [← mul_assoc, hq₀q₁, hq₀q₂, zero_mul, add_zero]
       exact hnot_comm (congrArg Subtype.val hcomm_w)
     obtain ⟨a₁, a₂, ha₁, ha₂, ha₁D, ha₂D, ha₁P, ha₂P, ha₁₂, hne⟩ :
-        ∃ a₁ a₂ : N, IsStarProjection a₁ ∧ IsStarProjection a₂ ∧ a₁.1 ∈ D ∧ a₂.1 ∈ D ∧
+        ∃ a₁ a₂ : N, IsStarProjection a₁ ∧ IsStarProjection a₂ ∧ a₁.val ∈ D ∧ a₂.val ∈ D ∧
           StarProjection.ProjLe a₁ P ∧ StarProjection.ProjLe a₂ P ∧ a₁ * a₂ = 0 ∧
           a₁ * w * a₂ ≠ 0 := by
       rcases hcross_ne with h12 | h21
@@ -935,8 +934,8 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
       · exact ⟨q₂, q₁, hq₂, hq₁, hq₂D, hq₁D, hq₂_le, hq₁_le, hq₂q₁, h21⟩
     obtain ⟨z, hz, hsub1, hsub2⟩ := generalized_projection_comparison N ha₁ ha₂
     have h1z := isCentralStarProjection_one_sub hz
-    have hzD : z.1 ∈ D := hZ_sub_D z hz
-    have h1zD : (1 - z).1 ∈ D := sub_mem D.one_mem hzD
+    have hzD : z.val ∈ D := hZ_sub_D z hz
+    have h1zD : (1 - z).val ∈ D := sub_mem D.one_mem hzD
     have hsplit_w : a₁ * w * a₂ =
         (z * a₁) * w * (z * a₂) + ((1 - z) * a₁) * w * ((1 - z) * a₂) := by
       have hz_term : (z * a₁) * w * (z * a₂) = z * (a₁ * w * a₂) := by
@@ -968,43 +967,42 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
       rw [mul_assoc (1 - z) a₂, ← mul_assoc a₂ (1 - z) a₁, h1z.mul_comm a₂,
         mul_assoc (1 - z) a₂ a₁, ← mul_assoc (1 - z) (1 - z),
         h1z.isStarProjection.isIdempotentElem.eq, ha₂₁, mul_zero]
-  let Elem := {P : N // IsStarProjection P ∧ P.1 ∈ D ∧ P ≠ 0}
+  let Elem := {P : N // IsStarProjection P ∧ P.val ∈ D ∧ P ≠ 0}
   have hstep : ∀ P : Elem, ∃ Q : Elem × N,
-      StarProjection.ProjLe Q.1.1 P.1 ∧ IsStarProjection Q.2 ∧ Q.2.1 ∈ D ∧
-        StarProjection.ProjLe Q.2 P.1 ∧ Q.1.1 * Q.2 = 0 ∧
-        StarProjection.MurrayVonNeumannSubequiv Q.1.1 Q.2 := fun P ↦ by
+      StarProjection.ProjLe Q.1.val P.val ∧ IsStarProjection Q.2 ∧ Q.2.val ∈ D ∧
+        StarProjection.ProjLe Q.2 P.val ∧ Q.1.val * Q.2 = 0 ∧
+        StarProjection.MurrayVonNeumannSubequiv Q.1.val Q.2 := fun P ↦ by
     obtain ⟨R', S', hR', hR'D, hR'0, hR'P, hS', hS'D, hS'P, hRS, hsub⟩ :=
-      hsplit P.1 P.2.1 P.2.2.1 P.2.2.2
+      hsplit P.val P.property.1 P.property.2.1 P.property.2.2
     exact ⟨(⟨R', hR', hR'D, hR'0⟩, S'), hR'P, hS', hS'D, hS'P, hRS, hsub⟩
   let next : Elem → Elem × N := fun P ↦ (hstep P).choose
   have hnext : ∀ P : Elem,
-      StarProjection.ProjLe (next P).1.1 P.1 ∧ IsStarProjection (next P).2 ∧ (next P).2.1 ∈ D ∧
-        StarProjection.ProjLe (next P).2 P.1 ∧ (next P).1.1 * (next P).2 = 0 ∧
-        StarProjection.MurrayVonNeumannSubequiv (next P).1.1 (next P).2 :=
+      StarProjection.ProjLe (next P).1.val P.val ∧ IsStarProjection (next P).2 ∧
+          (next P).2.val ∈ D ∧
+        StarProjection.ProjLe (next P).2 P.val ∧ (next P).1.val * (next P).2 = 0 ∧
+        StarProjection.MurrayVonNeumannSubequiv (next P).1.val (next P).2 :=
     fun P ↦ (hstep P).choose_spec
   let R : ℕ → Elem := Nat.rec ⟨1, .one N, D.one_mem, one_ne_zero⟩ fun _ prev ↦ (next prev).1
   let S : ℕ → N := fun k ↦ (next (R k)).2
-  have hR_le : ∀ j k : ℕ, j ≤ k → StarProjection.ProjLe (R k).1 (R j).1 := by
+  have hR_le : ∀ j k : ℕ, j ≤ k → StarProjection.ProjLe (R k).val (R j).val := by
     intro j k hjk
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hjk
     clear hjk
     induction d with
-    | zero => exact StarProjection.projLe_refl (R j).2.1
+    | zero => exact StarProjection.projLe_refl (R j).property.1
     | succ d ih => exact (hnext (R (j + d))).1.trans ih
-  let f₀ : N := (R n).1
-  have hf₀_proj : IsStarProjection f₀ := (R n).2.1
-  have hf₀_D : f₀.1 ∈ D := (R n).2.2.1
-  have hf₀_ne : f₀ ≠ 0 := (R n).2.2.2
+  let f₀ : N := (R n).val
+  have hf₀_proj : IsStarProjection f₀ := (R n).property.1
+  have hf₀_D : f₀.val ∈ D := (R n).property.2.1
+  have hf₀_ne : f₀ ≠ 0 := (R n).property.2.2
   have hg_ex : ∀ k : Fin n, ∃ g : N, IsStarProjection g ∧ StarProjection.ProjLe g (S k.val) ∧
       StarProjection.MurrayVonNeumannEquiv f₀ g := fun k ↦ by
-    have hle : StarProjection.ProjLe f₀ (R (k.val + 1)).1 := hR_le (k.val + 1) n k.isLt
+    have hle : StarProjection.ProjLe f₀ (R (k.val + 1)).val := hR_le (k.val + 1) n k.isLt
     obtain ⟨r, hr, hrS, hRq⟩ := (hnext (R k.val)).2.2.2.2.2
     obtain ⟨v, hv1, hv2⟩ := hRq
     let g : N := v * f₀ * star v
-    have hv_pi : IsPartialIsometry v :=
-      isPartialIsometry_of_isStarProjection_star_mul_self (hv1 ▸ (R (k.val + 1)).2.1)
     have hvf : star v * v * f₀ = f₀ := by
-      rw [hv1]; exact hle.mul_eq_right hf₀_proj (R (k.val + 1)).2.1
+      rw [hv1]; exact hle.mul_eq_right hf₀_proj (R (k.val + 1)).property.1
     have hfv : f₀ * (star v * v) = f₀ := by rw [hv1]; exact hle.mul_eq
     have hg_equiv : StarProjection.MurrayVonNeumannEquiv f₀ g := by
       refine ⟨v * f₀, ?_, ?_⟩
@@ -1029,18 +1027,18 @@ theorem exists_abelian_proj_in_masa_of_abelian_sum {N D : VonNeumannAlgebra H} [
     exact ⟨g, hg_proj, hg_le_r.trans hrS, hg_equiv⟩
   choose g hg_proj hg_le_S hg_equiv using hg_ex
   have hf₀_orth_g : ∀ k : Fin n, f₀ * g k = 0 := fun k ↦ by
-    have h1 : StarProjection.ProjLe f₀ (R (k.val + 1)).1 := hR_le (k.val + 1) n k.isLt
-    calc f₀ * g k = (f₀ * (R (k.val + 1)).1) * (S k.val * g k) := by
+    have h1 : StarProjection.ProjLe f₀ (R (k.val + 1)).val := hR_le (k.val + 1) n k.isLt
+    calc f₀ * g k = (f₀ * (R (k.val + 1)).val) * (S k.val * g k) := by
           rw [h1.mul_eq, (hg_le_S k).mul_eq_right (hg_proj k) (hnext (R k.val)).2.1]
-      _ = f₀ * ((R (k.val + 1)).1 * S k.val) * g k := by simp only [mul_assoc]
+      _ = f₀ * ((R (k.val + 1)).val * S k.val) * g k := by simp only [mul_assoc]
       _ = 0 := by rw [(hnext (R k.val)).2.2.2.2.1, mul_zero, zero_mul]
   have hg_orth : ∀ j k : Fin n, j ≠ k → g j * g k = 0 := by
     have hlt : ∀ j k : Fin n, j.val < k.val → g k * g j = 0 := fun j k hjk ↦ by
-      have h1 : StarProjection.ProjLe (g k) (R (j.val + 1)).1 :=
+      have h1 : StarProjection.ProjLe (g k) (R (j.val + 1)).val :=
         (hg_le_S k).trans ((hnext (R k.val)).2.2.2.1.trans (hR_le (j.val + 1) k.val hjk))
-      calc g k * g j = (g k * (R (j.val + 1)).1) * (S j.val * g j) := by
+      calc g k * g j = (g k * (R (j.val + 1)).val) * (S j.val * g j) := by
             rw [h1.mul_eq, (hg_le_S j).mul_eq_right (hg_proj j) (hnext (R j.val)).2.1]
-        _ = g k * ((R (j.val + 1)).1 * S j.val) * g j := by simp only [mul_assoc]
+        _ = g k * ((R (j.val + 1)).val * S j.val) * g j := by simp only [mul_assoc]
         _ = 0 := by rw [(hnext (R j.val)).2.2.2.2.1, mul_zero, zero_mul]
     intro j k hjk
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hjk) with h | h
@@ -1266,25 +1264,28 @@ theorem exists_central_sum_abelian_of_abelian_proj {N : VonNeumannAlgebra H}
 private lemma corner_isStarProjection_of_projLe {N : VonNeumannAlgebra H} {z p : N}
     (hz : StarProjection.IsCentralStarProjection z) (hp : IsStarProjection p)
     (hpz : StarProjection.ProjLe p z) :
-    IsStarProjection (⟨compressOp z.1 p.1,
-      compressOp_mem_cornerVonNeumannAlgebra z.2 (isStarProjection_coe_val' hz.isStarProjection)
-        p.2⟩ : cornerVonNeumannAlgebra N z.2 (isStarProjection_coe_val' hz.isStarProjection)) := by
+    IsStarProjection (⟨compressOp z.val p.val,
+      compressOp_mem_cornerVonNeumannAlgebra z.property
+          (isStarProjection_coe_val' hz.isStarProjection)
+        p.property⟩ : cornerVonNeumannAlgebra N z.property
+            (isStarProjection_coe_val' hz.isStarProjection)) := by
   have hz' := isStarProjection_coe_val' hz.isStarProjection
-  have hzp : z.1 * p.1 * z.1 = p.1 := by
+  have hzp : z.val * p.val * z.val = p.val := by
     have h1 := congrArg Subtype.val (hpz.mul_eq_right hp hz.isStarProjection)
     have h2 := congrArg Subtype.val hpz.mul_eq
-    change z.1 * p.1 = p.1 at h1
-    change p.1 * z.1 = p.1 at h2
+    change z.val * p.val = p.val at h1
+    change p.val * z.val = p.val at h2
     rw [h1, h2]
-  have hlift : liftCornerOp z.1 (compressOp z.1 p.1) = p.1 := by
+  have hlift : liftCornerOp z.val (compressOp z.val p.val) = p.val := by
     rw [liftCornerOp_compressOp hz', hzp]
   refine ⟨Subtype.ext ?_, Subtype.ext ?_⟩
-  · apply Function.LeftInverse.injective (compressOp_liftCornerOp z.1)
-    change liftCornerOp z.1 (compressOp z.1 p.1 * compressOp z.1 p.1) =
-      liftCornerOp z.1 (compressOp z.1 p.1)
+  · apply Function.LeftInverse.injective (compressOp_liftCornerOp z.val)
+    change liftCornerOp z.val (compressOp z.val p.val * compressOp z.val p.val) =
+      liftCornerOp z.val (compressOp z.val p.val)
     rw [liftCornerOp_mul, hlift, (isStarProjection_coe_val' hp).isIdempotentElem.eq]
-  · apply Function.LeftInverse.injective (compressOp_liftCornerOp z.1)
-    change liftCornerOp z.1 (star (compressOp z.1 p.1)) = liftCornerOp z.1 (compressOp z.1 p.1)
+  · apply Function.LeftInverse.injective (compressOp_liftCornerOp z.val)
+    change liftCornerOp z.val (star (compressOp z.val p.val)) =
+        liftCornerOp z.val (compressOp z.val p.val)
     rw [liftCornerOp_star, hlift, (isStarProjection_coe_val' hp).isSelfAdjoint.star_eq]
 
 /-- **Abelian-to-MASA partial isometry theorem:** given a concrete von Neumann algebra `N` with a
@@ -1295,24 +1296,24 @@ theorem exists_partialIsometry_from_abelian_to_masa {N B₁ : VonNeumannAlgebra 
     {Φ : N →ₚ[ℂ] ℂ} (hΦ_tr : ∀ x y : N, Φ (x * y) = Φ (y * x)) (hΦ_faith : Φ.IsFaithful)
     {q₀ : N} (hq₀ : StarProjection.IsAbelianProjection q₀) (hq₀0 : q₀ ≠ 0)
     (hB₁ : IsMaximalAbelianSubalgebra N B₁) :
-    ∃ u : N, IsPartialIsometry u ∧ u ≠ 0 ∧
-      StarProjection.ProjLe (u * star u) q₀ ∧ (star u * u).1 ∈ B₁ := by
+    ∃ u : N, IsStarPartialIsometry u ∧ u ≠ 0 ∧
+      StarProjection.ProjLe (u * star u) q₀ ∧ (star u * u).val ∈ B₁ := by
   obtain ⟨z, m, e, hz, hz_le, hz0, he_ab, he_le_z, hsum_e⟩ :=
     exists_central_sum_abelian_of_abelian_proj hΦ_tr hΦ_faith hq₀ hq₀0
-  have hz' : IsStarProjection z.1 := isStarProjection_coe_val' hz.isStarProjection
-  have hzB₁ : z.1 ∈ B₁ := by
+  have hz' : IsStarProjection z.val := isStarProjection_coe_val' hz.isStarProjection
+  have hzB₁ : z.val ∈ B₁ := by
     rw [← hB₁.2, mem_relCommutant_iff]
-    refine ⟨z.2, mem_commutant_iff.mpr fun b hb ↦ ?_⟩
+    refine ⟨z.property, mem_commutant_iff.mpr fun b hb ↦ ?_⟩
     exact congrArg Subtype.val (hz.mul_comm ⟨b, hB₁.le hb⟩)
-  let Nz := cornerVonNeumannAlgebra N z.2 hz'
+  let Nz := cornerVonNeumannAlgebra N z.property hz'
   let Dz := cornerVonNeumannAlgebra B₁ hzB₁ hz'
-  have hlift_z : ∀ S : cornerSubspace z.1 →L[ℂ] cornerSubspace z.1,
-      z.1 * liftCornerOp z.1 S = liftCornerOp z.1 S ∧
-      liftCornerOp z.1 S * z.1 = liftCornerOp z.1 S := fun S ↦
+  have hlift_z : ∀ S : cornerSubspace z.val →L[ℂ] cornerSubspace z.val,
+      z.val * liftCornerOp z.val S = liftCornerOp z.val S ∧
+      liftCornerOp z.val S * z.val = liftCornerOp z.val S := fun S ↦
     ⟨Eq.trans (congrArg (· * _) (liftCornerOp_one hz').symm) (by rw [← liftCornerOp_mul, one_mul]),
      Eq.trans (congrArg (_ * ·) (liftCornerOp_one hz').symm) (by rw [← liftCornerOp_mul, mul_one])⟩
   have _ : Nontrivial Nz := ⟨⟨1, 0, fun h ↦ hz0 <| Subtype.ext <| by
-    have h1 := congrArg (fun x : Nz ↦ liftCornerOp z.1 x.1) h
+    have h1 := congrArg (fun x : Nz ↦ liftCornerOp z.val x.val) h
     simpa [liftCornerOp_one hz', liftCornerOp_zero] using h1⟩⟩
   have hDz_masa : IsMaximalAbelianSubalgebra Nz Dz := by
     have hDz_le : Dz ≤ Nz := fun S hS ↦ hB₁.le hS
@@ -1320,70 +1321,71 @@ theorem exists_partialIsometry_from_abelian_to_masa {N B₁ : VonNeumannAlgebra 
     · intro S hS
       have hSN : S ∈ Nz := (mem_relCommutant_iff.mp hS).1
       have hSC : S ∈ Dz.commutant := (mem_relCommutant_iff.mp hS).2
-      change liftCornerOp z.1 S ∈ B₁
+      change liftCornerOp z.val S ∈ B₁
       rw [← hB₁.2, mem_relCommutant_iff]
       refine ⟨hSN, mem_commutant_iff.mpr fun b hb ↦ ?_⟩
-      let bC : cornerSubspace z.1 →L[ℂ] cornerSubspace z.1 := compressOp z.1 b
+      let bC : cornerSubspace z.val →L[ℂ] cornerSubspace z.val := compressOp z.val b
       have hbC : bC ∈ Dz := compressOp_mem_cornerVonNeumannAlgebra hzB₁ hz' hb
       have hcommC : bC * S = S * bC := mem_commutant_iff.mp hSC bC hbC
-      have hliftC := congrArg (liftCornerOp z.1) hcommC
+      have hliftC := congrArg (liftCornerOp z.val) hcommC
       rw [liftCornerOp_mul, liftCornerOp_mul, liftCornerOp_compressOp hz'] at hliftC
-      have hzb : z.1 * b = b * z.1 :=
+      have hzb : z.val * b = b * z.val :=
         congrArg Subtype.val (hz.mul_comm ⟨b, hB₁.le hb⟩).symm
-      have hlhs : z.1 * b * z.1 * liftCornerOp z.1 S = b * liftCornerOp z.1 S := by
-        rw [mul_assoc (z.1 * b), (hlift_z S).1, hzb, mul_assoc, (hlift_z S).1]
-      have hrhs : liftCornerOp z.1 S * (z.1 * b * z.1) = liftCornerOp z.1 S * b := by
+      have hlhs : z.val * b * z.val * liftCornerOp z.val S = b * liftCornerOp z.val S := by
+        rw [mul_assoc (z.val * b), (hlift_z S).1, hzb, mul_assoc, (hlift_z S).1]
+      have hrhs : liftCornerOp z.val S * (z.val * b * z.val) = liftCornerOp z.val S * b := by
         rw [← mul_assoc, ← mul_assoc, (hlift_z S).2, mul_assoc, ← hzb, ← mul_assoc, (hlift_z S).2]
       rw [hlhs, hrhs] at hliftC
       exact hliftC
     · intro S hS
       rw [mem_commutant_iff]
       intro T hT
-      apply Function.LeftInverse.injective (compressOp_liftCornerOp z.1)
+      apply Function.LeftInverse.injective (compressOp_liftCornerOp z.val)
       rw [liftCornerOp_mul, liftCornerOp_mul]
       exact hB₁.isAbelian.comm hT hS
-  let liftM (S : Nz) : N := ⟨liftCornerOp z.1 S.1, S.2⟩
-  have hliftM_zero : liftM 0 = 0 := Subtype.ext (liftCornerOp_zero z.1)
+  let liftM (S : Nz) : N := ⟨liftCornerOp z.val S.val, S.property⟩
+  have hliftM_zero : liftM 0 = 0 := Subtype.ext (liftCornerOp_zero z.val)
   have hliftM_add : ∀ S₁ S₂ : Nz, liftM (S₁ + S₂) = liftM S₁ + liftM S₂ := fun S₁ S₂ ↦
-    Subtype.ext (liftCornerOp_add z.1 S₁.1 S₂.1)
+    Subtype.ext (liftCornerOp_add z.val S₁.val S₂.val)
   have hliftM_smul : ∀ (c : ℂ) (S : Nz), liftM (c • S) = c • liftM S := fun c S ↦
-    Subtype.ext (liftCornerOp_smul z.1 c S.1)
+    Subtype.ext (liftCornerOp_smul z.val c S.val)
   have hliftM_mul : ∀ S₁ S₂ : Nz, liftM (S₁ * S₂) = liftM S₁ * liftM S₂ := fun S₁ S₂ ↦
-    Subtype.ext (liftCornerOp_mul z.1 S₁.1 S₂.1)
+    Subtype.ext (liftCornerOp_mul z.val S₁.val S₂.val)
   have hliftM_star : ∀ S : Nz, liftM (star S) = star (liftM S) := fun S ↦
-    Subtype.ext (liftCornerOp_star z.1 S.1)
+    Subtype.ext (liftCornerOp_star z.val S.val)
   have hliftM_sub : ∀ S₁ S₂ : Nz, liftM (S₁ - S₂) = liftM S₁ - liftM S₂ := fun S₁ S₂ ↦
     Subtype.ext <| by
-      change liftCornerOp z.1 (S₁.1 - S₂.1) = liftCornerOp z.1 S₁.1 - liftCornerOp z.1 S₂.1
-      rw [sub_eq_add_neg, sub_eq_add_neg, liftCornerOp_add, ← neg_one_smul ℂ S₂.1,
+      change liftCornerOp z.val (S₁.val - S₂.val) =
+          liftCornerOp z.val S₁.val - liftCornerOp z.val S₂.val
+      rw [sub_eq_add_neg, sub_eq_add_neg, liftCornerOp_add, ← neg_one_smul ℂ S₂.val,
         liftCornerOp_smul, neg_one_smul]
   have hliftM_mono : Monotone liftM := fun S₁ S₂ hS ↦ by
     rw [← sub_nonneg, ← hliftM_sub]
-    have hpos : 0 ≤ S₂.1 - S₁.1 := sub_nonneg.mpr (Subtype.coe_le_coe.mpr hS)
+    have hpos : 0 ≤ S₂.val - S₁.val := sub_nonneg.mpr (Subtype.coe_le_coe.mpr hS)
     rw [← Subtype.coe_le_coe]
-    change (0 : H →L[ℂ] H) ≤ liftCornerOp z.1 (S₂.1 - S₁.1)
+    change (0 : H →L[ℂ] H) ≤ liftCornerOp z.val (S₂.val - S₁.val)
     rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff] at hpos ⊢
     refine ⟨ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp (by
       rw [isSelfAdjoint_iff, ← liftCornerOp_star]
-      exact congrArg (liftCornerOp z.1)
+      exact congrArg (liftCornerOp z.val)
         (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mpr hpos.1)),
       fun v ↦ ?_⟩
-    have hinner : ⟪liftCornerOp z.1 (S₂.1 - S₁.1) v, v⟫_ℂ =
-        ⟪(S₂.1 - S₁.1) ((cornerSubspace z.1).orthogonalProjectionOnto v),
-          (cornerSubspace z.1).orthogonalProjectionOnto v⟫_ℂ := by
-      let Pz := (cornerSubspace z.1).orthogonalProjectionOnto
+    have hinner : ⟪liftCornerOp z.val (S₂.val - S₁.val) v, v⟫_ℂ =
+        ⟪(S₂.val - S₁.val) ((cornerSubspace z.val).orthogonalProjectionOnto v),
+          (cornerSubspace z.val).orthogonalProjectionOnto v⟫_ℂ := by
+      let Pz := (cornerSubspace z.val).orthogonalProjectionOnto
       have hv_split : v = (Pz v : H) + (v - (Pz v : H)) := by abel
-      have horth_v : v - (Pz v : H) ∈ (cornerSubspace z.1)ᗮ :=
+      have horth_v : v - (Pz v : H) ∈ (cornerSubspace z.val)ᗮ :=
         Submodule.sub_starProjection_mem_orthogonal v
       rw [liftCornerOp_apply]
-      calc ⟪((S₂.1 - S₁.1) (Pz v) : H), v⟫_ℂ
-          = ⟪((S₂.1 - S₁.1) (Pz v) : H), (Pz v : H) + (v - (Pz v : H))⟫_ℂ := by
+      calc ⟪((S₂.val - S₁.val) (Pz v) : H), v⟫_ℂ
+          = ⟪((S₂.val - S₁.val) (Pz v) : H), (Pz v : H) + (v - (Pz v : H))⟫_ℂ := by
             rw [← hv_split]
-        _ = ⟪((S₂.1 - S₁.1) (Pz v) : H), (Pz v : H)⟫_ℂ +
-              ⟪((S₂.1 - S₁.1) (Pz v) : H), v - (Pz v : H)⟫_ℂ := inner_add_right _ _ _
-        _ = ⟪(S₂.1 - S₁.1) (Pz v), Pz v⟫_ℂ := by
-            rw [(Submodule.mem_orthogonal (cornerSubspace z.1) (v - (Pz v : H))).mp horth_v _
-              ((S₂.1 - S₁.1) (Pz v)).2, add_zero]; rfl
+        _ = ⟪((S₂.val - S₁.val) (Pz v) : H), (Pz v : H)⟫_ℂ +
+              ⟪((S₂.val - S₁.val) (Pz v) : H), v - (Pz v : H)⟫_ℂ := inner_add_right _ _ _
+        _ = ⟪(S₂.val - S₁.val) (Pz v), Pz v⟫_ℂ := by
+            rw [(Submodule.mem_orthogonal (cornerSubspace z.val) (v - (Pz v : H))).mp horth_v _
+              ((S₂.val - S₁.val) (Pz v)).property, add_zero]; rfl
     rw [hinner]
     exact hpos.2 _
   let Φz : Nz →ₚ[ℂ] ℂ :=
@@ -1400,27 +1402,28 @@ theorem exists_partialIsometry_from_abelian_to_masa {N B₁ : VonNeumannAlgebra 
       rwa [hliftM_mul, hliftM_star] at h0
     have h2 : liftM S = 0 := hΦ_faith (liftM S) h1
     apply Subtype.ext
-    exact Function.LeftInverse.injective (compressOp_liftCornerOp z.1) <| by
+    exact Function.LeftInverse.injective (compressOp_liftCornerOp z.val) <| by
       simpa [liftM, liftCornerOp_zero] using congrArg Subtype.val h2
   let ez : Fin m → Nz := fun i ↦
-    ⟨compressOp z.1 (e i).1, compressOp_mem_cornerVonNeumannAlgebra z.2 hz' (e i).2⟩
+    ⟨compressOp z.val (e i).val, compressOp_mem_cornerVonNeumannAlgebra z.property hz'
+        (e i).property⟩
   have hez_lift : ∀ i : Fin m, liftM (ez i) = e i := fun i ↦ Subtype.ext <| by
-    change liftCornerOp z.1 (compressOp z.1 (e i).1) = (e i).1
+    change liftCornerOp z.val (compressOp z.val (e i).val) = (e i).val
     rw [liftCornerOp_compressOp hz']
     have h1 := congrArg Subtype.val
       ((he_le_z i).mul_eq_right (he_ab i).isStarProjection hz.isStarProjection)
     have h2 := congrArg Subtype.val (he_le_z i).mul_eq
-    change z.1 * (e i).1 = (e i).1 at h1
-    change (e i).1 * z.1 = (e i).1 at h2
+    change z.val * (e i).val = (e i).val at h1
+    change (e i).val * z.val = (e i).val at h2
     rw [h1, h2]
   have hez_ab : ∀ i : Fin m, StarProjection.IsAbelianProjection (ez i) := fun i ↦ by
     refine ⟨corner_isStarProjection_of_projLe hz (he_ab i).isStarProjection (he_le_z i),
       fun x y ↦ ?_⟩
     apply Subtype.ext
-    apply Function.LeftInverse.injective (compressOp_liftCornerOp z.1)
+    apply Function.LeftInverse.injective (compressOp_liftCornerOp z.val)
     have h := (he_ab i).corner_mul_comm (liftM x) (liftM y)
     have hval := congrArg Subtype.val h
-    have hlift_e : liftCornerOp z.1 (ez i).1 = (e i).1 := congrArg Subtype.val (hez_lift i)
+    have hlift_e : liftCornerOp z.val (ez i).val = (e i).val := congrArg Subtype.val (hez_lift i)
     simpa [liftM, hlift_e, liftCornerOp_mul] using hval
   have hez_sum : ∑ i : Fin m, ez i = 1 := by
     have hlift_sum : ∀ s : Finset (Fin m), liftM (∑ i ∈ s, ez i) = ∑ i ∈ s, e i := fun s ↦ by
@@ -1429,36 +1432,38 @@ theorem exists_partialIsometry_from_abelian_to_masa {N B₁ : VonNeumannAlgebra 
       · rw [Finset.sum_insert hi, Finset.sum_insert hi, hliftM_add, hez_lift i, ih]
     have hsum1 : liftM (∑ i : Fin m, ez i) = z := (hlift_sum Finset.univ).trans hsum_e
     apply Subtype.ext
-    apply Function.LeftInverse.injective (compressOp_liftCornerOp z.1)
-    have h1 : liftCornerOp z.1 (1 : Nz).1 = z.1 := liftCornerOp_one hz'
+    apply Function.LeftInverse.injective (compressOp_liftCornerOp z.val)
+    have h1 : liftCornerOp z.val (1 : Nz).val = z.val := liftCornerOp_one hz'
     exact (congrArg Subtype.val hsum1).trans h1.symm
   obtain ⟨Pz, hPzD, hPz_ab, hPz0⟩ :=
     exists_abelian_proj_in_masa_of_abelian_sum hΦz_tr hΦz_faith ez hez_ab hez_sum hDz_masa
   let r : N := liftM Pz
-  have hrB₁ : r.1 ∈ B₁ := hPzD
+  have hrB₁ : r.val ∈ B₁ := hPzD
   have hr_ne : r ≠ 0 := fun h0 ↦ hPz0 <| Subtype.ext <|
-    Function.LeftInverse.injective (compressOp_liftCornerOp z.1) <| by
+    Function.LeftInverse.injective (compressOp_liftCornerOp z.val) <| by
       simpa [r, liftM, liftCornerOp_zero] using congrArg Subtype.val h0
   have hr_proj : IsStarProjection r :=
     ⟨by rw [IsIdempotentElem, ← hliftM_mul, hPz_ab.isStarProjection.isIdempotentElem.eq],
      by rw [IsSelfAdjoint, ← hliftM_star, hPz_ab.isStarProjection.isSelfAdjoint.star_eq]⟩
   have hr_le_z : StarProjection.ProjLe r z := by
     rw [StarProjection.projLe_iff]
-    exact Subtype.ext (hlift_z Pz.1).2
+    exact Subtype.ext (hlift_z Pz.val).2
   have hr_ab : StarProjection.IsAbelianProjection r := by
     refine ⟨hr_proj, fun x y ↦ ?_⟩
-    let xC : Nz := ⟨compressOp z.1 x.1, compressOp_mem_cornerVonNeumannAlgebra z.2 hz' x.2⟩
-    let yC : Nz := ⟨compressOp z.1 y.1, compressOp_mem_cornerVonNeumannAlgebra z.2 hz' y.2⟩
+    let xC : Nz := ⟨compressOp z.val x.val, compressOp_mem_cornerVonNeumannAlgebra z.property hz'
+        x.property⟩
+    let yC : Nz := ⟨compressOp z.val y.val, compressOp_mem_cornerVonNeumannAlgebra z.property hz'
+        y.property⟩
     have hrc (w : N) : r * w * r =
-        liftM (Pz * ⟨compressOp z.1 w.1,
-          compressOp_mem_cornerVonNeumannAlgebra z.2 hz' w.2⟩ * Pz) :=
+        liftM (Pz * ⟨compressOp z.val w.val,
+          compressOp_mem_cornerVonNeumannAlgebra z.property hz' w.property⟩ * Pz) :=
       Subtype.ext <| by
-        change liftCornerOp z.1 Pz.1 * w.1 * liftCornerOp z.1 Pz.1 =
-          liftCornerOp z.1 (Pz.1 * compressOp z.1 w.1 * Pz.1)
+        change liftCornerOp z.val Pz.val * w.val * liftCornerOp z.val Pz.val =
+          liftCornerOp z.val (Pz.val * compressOp z.val w.val * Pz.val)
         rw [liftCornerOp_mul, liftCornerOp_mul, liftCornerOp_compressOp hz',
-          ← mul_assoc (liftCornerOp z.1 Pz.1) (z.1 * w.1) z.1,
-          ← mul_assoc (liftCornerOp z.1 Pz.1) z.1 w.1, (hlift_z Pz.1).2,
-          mul_assoc (liftCornerOp z.1 Pz.1 * w.1) z.1, (hlift_z Pz.1).1]
+          ← mul_assoc (liftCornerOp z.val Pz.val) (z.val * w.val) z.val,
+          ← mul_assoc (liftCornerOp z.val Pz.val) z.val w.val, (hlift_z Pz.val).2,
+          mul_assoc (liftCornerOp z.val Pz.val * w.val) z.val, (hlift_z Pz.val).1]
     rw [hrc x, hrc y, ← hliftM_mul, ← hliftM_mul, hPz_ab.corner_mul_comm xC yC]
   have hcs_r_le : StarProjection.ProjLe (centralSupport N r) (centralSupport N q₀) := by
     have h1 : StarProjection.ProjLe (centralSupport N r) z :=
@@ -1466,8 +1471,8 @@ theorem exists_partialIsometry_from_abelian_to_masa {N B₁ : VonNeumannAlgebra 
     exact h1.trans hz_le
   obtain ⟨u, hu_src, hu_rng⟩ :=
     murrayVonNeumannEquiv_of_abelian_centralSupport N hq₀ hr_ab hcs_r_le
-  have hu_pi : IsPartialIsometry u :=
-    isPartialIsometry_of_isStarProjection_star_mul_self (hu_src ▸ hr_proj)
+  have hu_pi : IsStarPartialIsometry u :=
+    isStarPartialIsometry_iff_isStarProjection_star_mul_self.mpr (hu_src ▸ hr_proj)
   have hu_ne : u ≠ 0 := fun h0 ↦ hr_ne <| by rw [← hu_src, h0, mul_zero]
   refine ⟨u, hu_pi, hu_ne, ?_, by rwa [hu_src]⟩
   rw [hu_rng]

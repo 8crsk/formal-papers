@@ -326,12 +326,14 @@ theorem HasIntegerDecompAt.image_affineEquiv {ι κ : Type*} {f : (ι → ℝ) �
   have hlin : ∀ z : ι → ℤ, f.linear (intCast z) = f (intCast z) - f 0 := fun z ↦ by
     have h := f.toAffineMap.linear_apply_vsub (intCast z) 0
     rw [AffineEquiv.linear_toAffineMap] at h
-    simpa only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_coe, vsub_eq_sub, sub_zero] using h
+    simpa only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_toLinearMap, vsub_eq_sub,
+      sub_zero] using h
   have hlin_symm : ∀ w : κ → ℤ, f.symm.linear (intCast w) = f.symm (intCast w) - f.symm 0 :=
     fun w ↦ by
       have h := f.symm.toAffineMap.linear_apply_vsub (intCast w) 0
       rw [AffineEquiv.linear_toAffineMap] at h
-      simpa only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_coe, vsub_eq_sub, sub_zero] using h
+      simpa only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_toLinearMap, vsub_eq_sub,
+        sub_zero] using h
   have hlin_symm_int : ∀ w : κ → ℤ, ∃ z : ι → ℤ, f.symm.linear (intCast w) = intCast z :=
     fun w ↦ by
       obtain ⟨z₁, hz₁⟩ := hf.2 w
@@ -342,7 +344,7 @@ theorem HasIntegerDecompAt.image_affineEquiv {ι κ : Type*} {f : (ι → ℝ) �
   have happly_eq : ∀ x : ι → ℝ, f x = f.linear x + f 0 := fun x ↦ by
     have h := f.toAffineMap.linear_apply_vsub x 0
     rw [AffineEquiv.linear_toAffineMap] at h
-    simp only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_coe, vsub_eq_sub, sub_zero] at h
+    simp only [AffineEquiv.coe_toAffineMap, LinearEquiv.coe_toLinearMap, vsub_eq_sub, sub_zero] at h
     exact sub_eq_iff_eq_add.mp h.symm
   intro w hw
   rcases hw with ⟨y, ⟨x, hxP, rfl⟩, hky⟩
@@ -636,7 +638,7 @@ theorem card_antidiagonalTuple_succ (d m : ℕ) :
   induction d generalizing m with
   | zero => simp [Finset.Nat.antidiagonalTuple_one]
   | succ d ih =>
-    let f : (Σ uv : Finset.antidiagonal m, Finset.Nat.antidiagonalTuple (d + 1) uv.1.2) ≃
+    let f : (Σ uv : Finset.antidiagonal m, Finset.Nat.antidiagonalTuple (d + 1) uv.val.2) ≃
         Finset.Nat.antidiagonalTuple (d + 2) m :=
       { toFun := fun ⟨⟨uv, huv⟩, ⟨t, ht⟩⟩ ↦ ⟨Fin.cons uv.1 t,
           Finset.Nat.mem_antidiagonalTuple.mpr <| by
@@ -672,14 +674,14 @@ theorem card_antidiagonalTuple_succ (d m : ℕ) :
 /-- The $h^*$-vector $(h^*_0, \dots, h^*_d)$ of $P \subseteq \mathbb{R}^\iota$ as a finite
 sequence of length $d + 1$ where $d = \dim_{\mathrm{aff}}(P)$. -/
 noncomputable def hStarVec {ι : Type*} (P : Set (ι → ℝ)) : Fin (affineDim P + 1) → ℝ :=
-  fun i ↦ (hStarPoly P).coeff i.1
+  fun i ↦ (hStarPoly P).coeff i.val
 
 /-- Definitional characterization of `LatticePolytope.hStarVec`. -/
 theorem hStarVec_def {ι : Type*} (P : Set (ι → ℝ)) :
-    hStarVec P = fun i : Fin (affineDim P + 1) ↦ (hStarPoly P).coeff i.1 := by rfl
+    hStarVec P = fun i : Fin (affineDim P + 1) ↦ (hStarPoly P).coeff i.val := by rfl
 
 @[simp, grind =] lemma hStarVec_apply {ι : Type*} (P : Set (ι → ℝ)) (i : Fin (affineDim P + 1)) :
-    hStarVec P i = (hStarPoly P).coeff i.1 := by rfl
+    hStarVec P i = (hStarPoly P).coeff i.val := by rfl
 
 /-- A subset $P \subseteq \mathbb{R}^\iota$ has a **unimodal $h^*$-vector** if
 $h^*_0 \le \dots \le h^*_j \ge \dots \ge h^*_d$ for some $j \in \{0, \dots, d\}$, where
@@ -697,17 +699,17 @@ theorem hasUnimodalHStar_def {ι : Type*} (P : Set (ι → ℝ)) :
 /-- A subset $P \subseteq \mathbb{R}^\iota$ has a **log-concave $h^*$-vector** if
 $h^*_{i - 1} h^*_{i + 1} \le (h^*_i)^2$ for every $1 \le i \le \deg(h^*(P)) - 1$. -/
 def HasLogConcaveHStar {ι : Type*} (P : Set (ι → ℝ)) : Prop :=
-  IsLogConcaveFin (fun i : Fin ((hStarPoly P).natDegree + 1) ↦ (hStarPoly P).coeff i.1)
+  IsLogConcaveFin (fun i : Fin ((hStarPoly P).natDegree + 1) ↦ (hStarPoly P).coeff i.val)
 
 /-- Definitional characterization of `LatticePolytope.HasLogConcaveHStar`. -/
 theorem hasLogConcaveHStar_def {ι : Type*} (P : Set (ι → ℝ)) :
     HasLogConcaveHStar P =
-      IsLogConcaveFin (fun i : Fin ((hStarPoly P).natDegree + 1) ↦ (hStarPoly P).coeff i.1) := by
+      IsLogConcaveFin (fun i : Fin ((hStarPoly P).natDegree + 1) ↦ (hStarPoly P).coeff i.val) := by
   rfl
 
 @[simp, grind =] lemma hasLogConcaveHStar_iff {ι : Type*} {P : Set (ι → ℝ)} :
     HasLogConcaveHStar P ↔
-      IsLogConcaveFin (fun i : Fin ((hStarPoly P).natDegree + 1) ↦ (hStarPoly P).coeff i.1) :=
+      IsLogConcaveFin (fun i : Fin ((hStarPoly P).natDegree + 1) ↦ (hStarPoly P).coeff i.val) :=
   Iff.rfl
 
 /-- Coordinate reindexing preserves `HasUnimodalHStar`. -/
@@ -716,29 +718,29 @@ theorem hasUnimodalHStar_reindexPolytope_iff {ι κ : Type*} (e : ι ≃ κ) (P 
   have hdim : affineDim (reindexPolytope e P) = affineDim P := affineDim_reindexPolytope e P
   have hpoly : hStarPoly (reindexPolytope e P) = hStarPoly P := hStarPoly_reindexPolytope e P
   simp only [hasUnimodalHStar_iff, isUnimodalFin_iff]
-  refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨k.1, hdim ▸ k.isLt⟩, ?_⟩,
-    fun ⟨k, hk⟩ ↦ ⟨⟨k.1, hdim.symm ▸ k.isLt⟩, ?_⟩⟩
+  refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨k.val, hdim ▸ k.isLt⟩, ?_⟩,
+    fun ⟨k, hk⟩ ↦ ⟨⟨k.val, hdim.symm ▸ k.isLt⟩, ?_⟩⟩
   · refine ⟨fun i j hij hjk ↦ ?_, fun i j hki hij ↦ ?_⟩
-    · have hi' : i.1 < affineDim (reindexPolytope e P) + 1 := hdim.symm ▸ i.isLt
-      have hj' : j.1 < affineDim (reindexPolytope e P) + 1 := hdim.symm ▸ j.isLt
+    · have hi' : i.val < affineDim (reindexPolytope e P) + 1 := hdim.symm ▸ i.isLt
+      have hj' : j.val < affineDim (reindexPolytope e P) + 1 := hdim.symm ▸ j.isLt
       simpa [hStarVec_apply, hpoly] using
-        hk.mono_left (i := ⟨i.1, hi'⟩) (j := ⟨j.1, hj'⟩)
+        hk.mono_left (i := ⟨i.val, hi'⟩) (j := ⟨j.val, hj'⟩)
           (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij)) (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hjk))
-    · have hi' : i.1 < affineDim (reindexPolytope e P) + 1 := hdim.symm ▸ i.isLt
-      have hj' : j.1 < affineDim (reindexPolytope e P) + 1 := hdim.symm ▸ j.isLt
+    · have hi' : i.val < affineDim (reindexPolytope e P) + 1 := hdim.symm ▸ i.isLt
+      have hj' : j.val < affineDim (reindexPolytope e P) + 1 := hdim.symm ▸ j.isLt
       simpa [hStarVec_apply, hpoly] using
-        hk.anti_right (i := ⟨i.1, hi'⟩) (j := ⟨j.1, hj'⟩)
+        hk.anti_right (i := ⟨i.val, hi'⟩) (j := ⟨j.val, hj'⟩)
           (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hki)) (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij))
   · refine ⟨fun i j hij hjk ↦ ?_, fun i j hki hij ↦ ?_⟩
-    · have hi' : i.1 < affineDim P + 1 := hdim ▸ i.isLt
-      have hj' : j.1 < affineDim P + 1 := hdim ▸ j.isLt
+    · have hi' : i.val < affineDim P + 1 := hdim ▸ i.isLt
+      have hj' : j.val < affineDim P + 1 := hdim ▸ j.isLt
       simpa [hStarVec_apply, hpoly] using
-        hk.mono_left (i := ⟨i.1, hi'⟩) (j := ⟨j.1, hj'⟩)
+        hk.mono_left (i := ⟨i.val, hi'⟩) (j := ⟨j.val, hj'⟩)
           (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij)) (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hjk))
-    · have hi' : i.1 < affineDim P + 1 := hdim ▸ i.isLt
-      have hj' : j.1 < affineDim P + 1 := hdim ▸ j.isLt
+    · have hi' : i.val < affineDim P + 1 := hdim ▸ i.isLt
+      have hj' : j.val < affineDim P + 1 := hdim ▸ j.isLt
       simpa [hStarVec_apply, hpoly] using
-        hk.anti_right (i := ⟨i.1, hi'⟩) (j := ⟨j.1, hj'⟩)
+        hk.anti_right (i := ⟨i.val, hi'⟩) (j := ⟨j.val, hj'⟩)
           (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hki)) (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij))
 
 /-- Unimodular affine equivalences preserve `HasUnimodalHStar`. -/
@@ -748,29 +750,29 @@ theorem hasUnimodalHStar_image_affineEquiv_iff {ι κ : Type*} {f : (ι → ℝ)
   have hdim : affineDim (f '' P) = affineDim P := affineDim_image_affineEquiv f P
   have hpoly : hStarPoly (f '' P) = hStarPoly P := hStarPoly_image_affineEquiv hf P
   simp only [hasUnimodalHStar_iff, isUnimodalFin_iff]
-  refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨k.1, hdim ▸ k.isLt⟩, ?_⟩,
-    fun ⟨k, hk⟩ ↦ ⟨⟨k.1, hdim.symm ▸ k.isLt⟩, ?_⟩⟩
+  refine ⟨fun ⟨k, hk⟩ ↦ ⟨⟨k.val, hdim ▸ k.isLt⟩, ?_⟩,
+    fun ⟨k, hk⟩ ↦ ⟨⟨k.val, hdim.symm ▸ k.isLt⟩, ?_⟩⟩
   · refine ⟨fun i j hij hjk ↦ ?_, fun i j hki hij ↦ ?_⟩
-    · have hi' : i.1 < affineDim (f '' P) + 1 := hdim.symm ▸ i.isLt
-      have hj' : j.1 < affineDim (f '' P) + 1 := hdim.symm ▸ j.isLt
+    · have hi' : i.val < affineDim (f '' P) + 1 := hdim.symm ▸ i.isLt
+      have hj' : j.val < affineDim (f '' P) + 1 := hdim.symm ▸ j.isLt
       simpa [hStarVec_apply, hpoly] using
-        hk.mono_left (i := ⟨i.1, hi'⟩) (j := ⟨j.1, hj'⟩)
+        hk.mono_left (i := ⟨i.val, hi'⟩) (j := ⟨j.val, hj'⟩)
           (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij)) (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hjk))
-    · have hi' : i.1 < affineDim (f '' P) + 1 := hdim.symm ▸ i.isLt
-      have hj' : j.1 < affineDim (f '' P) + 1 := hdim.symm ▸ j.isLt
+    · have hi' : i.val < affineDim (f '' P) + 1 := hdim.symm ▸ i.isLt
+      have hj' : j.val < affineDim (f '' P) + 1 := hdim.symm ▸ j.isLt
       simpa [hStarVec_apply, hpoly] using
-        hk.anti_right (i := ⟨i.1, hi'⟩) (j := ⟨j.1, hj'⟩)
+        hk.anti_right (i := ⟨i.val, hi'⟩) (j := ⟨j.val, hj'⟩)
           (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hki)) (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij))
   · refine ⟨fun i j hij hjk ↦ ?_, fun i j hki hij ↦ ?_⟩
-    · have hi' : i.1 < affineDim P + 1 := hdim ▸ i.isLt
-      have hj' : j.1 < affineDim P + 1 := hdim ▸ j.isLt
+    · have hi' : i.val < affineDim P + 1 := hdim ▸ i.isLt
+      have hj' : j.val < affineDim P + 1 := hdim ▸ j.isLt
       simpa [hStarVec_apply, hpoly] using
-        hk.mono_left (i := ⟨i.1, hi'⟩) (j := ⟨j.1, hj'⟩)
+        hk.mono_left (i := ⟨i.val, hi'⟩) (j := ⟨j.val, hj'⟩)
           (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij)) (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hjk))
-    · have hi' : i.1 < affineDim P + 1 := hdim ▸ i.isLt
-      have hj' : j.1 < affineDim P + 1 := hdim ▸ j.isLt
+    · have hi' : i.val < affineDim P + 1 := hdim ▸ i.isLt
+      have hj' : j.val < affineDim P + 1 := hdim ▸ j.isLt
       simpa [hStarVec_apply, hpoly] using
-        hk.anti_right (i := ⟨i.1, hi'⟩) (j := ⟨j.1, hj'⟩)
+        hk.anti_right (i := ⟨i.val, hi'⟩) (j := ⟨j.val, hj'⟩)
           (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hki)) (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij))
 
 /-- Coordinate reindexing preserves `HasLogConcaveHStar`. -/
@@ -789,30 +791,30 @@ theorem hasLogConcaveHStar_image_affineEquiv_iff {ι κ : Type*} {f : (ι → �
 theorem HasLogConcaveHStar.hasUnimodalHStar {ι : Type*} {P : Set (ι → ℝ)}
     (hlc : HasLogConcaveHStar P) (hnonneg : ∀ j : ℕ, 0 ≤ (hStarPoly P).coeff j)
     (hnoz : HasNoInternalZerosFin
-      (fun i : Fin ((hStarPoly P).natDegree + 1) ↦ (hStarPoly P).coeff i.1)) :
+      (fun i : Fin ((hStarPoly P).natDegree + 1) ↦ (hStarPoly P).coeff i.val)) :
     HasUnimodalHStar P := by
   set s := (hStarPoly P).natDegree
   set d := affineDim P
   have hsd : s ≤ d := natDegree_hStarPoly_le P
-  obtain ⟨k₀, hk₀⟩ := (hlc.isUnimodalFin (Nat.succ_pos s) (fun i ↦ hnonneg i.1) hnoz)
-  refine ⟨⟨k₀.1, Nat.lt_of_lt_of_le k₀.isLt (Nat.succ_le_succ hsd)⟩, ?_, ?_⟩
+  obtain ⟨k₀, hk₀⟩ := (hlc.isUnimodalFin (Nat.succ_pos s) (fun i ↦ hnonneg i.val) hnoz)
+  refine ⟨⟨k₀.val, Nat.lt_of_lt_of_le k₀.isLt (Nat.succ_le_succ hsd)⟩, ?_, ?_⟩
   · intro i j hij hjk
-    have hj_le : j.1 ≤ s := Nat.le_of_lt_succ (lt_of_le_of_lt (Fin.mk_le_mk.mp hjk) k₀.isLt)
-    have hi_le : i.1 ≤ s := (Fin.mk_le_mk.mp hij).trans hj_le
-    exact hk₀.mono_left (i := ⟨i.1, Nat.lt_succ_of_le hi_le⟩)
-      (j := ⟨j.1, Nat.lt_succ_of_le hj_le⟩)
+    have hj_le : j.val ≤ s := Nat.le_of_lt_succ (lt_of_le_of_lt (Fin.mk_le_mk.mp hjk) k₀.isLt)
+    have hi_le : i.val ≤ s := (Fin.mk_le_mk.mp hij).trans hj_le
+    exact hk₀.mono_left (i := ⟨i.val, Nat.lt_succ_of_le hi_le⟩)
+      (j := ⟨j.val, Nat.lt_succ_of_le hj_le⟩)
       (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij))
       (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hjk))
   · intro i j hki hij
-    by_cases hj : j.1 ≤ s
-    · have hi_le : i.1 ≤ s := (Fin.mk_le_mk.mp hij).trans hj
-      exact hk₀.anti_right (i := ⟨i.1, Nat.lt_succ_of_le hi_le⟩)
-        (j := ⟨j.1, Nat.lt_succ_of_le hj⟩)
+    by_cases hj : j.val ≤ s
+    · have hi_le : i.val ≤ s := (Fin.mk_le_mk.mp hij).trans hj
+      exact hk₀.anti_right (i := ⟨i.val, Nat.lt_succ_of_le hi_le⟩)
+        (j := ⟨j.val, Nat.lt_succ_of_le hj⟩)
         (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hki))
         (Fin.mk_le_mk.mpr (Fin.mk_le_mk.mp hij))
-    · have hj_gt : s < j.1 := Nat.lt_of_not_ge hj
+    · have hj_gt : s < j.val := Nat.lt_of_not_ge hj
       simp only [hStarVec_apply, Polynomial.coeff_eq_zero_of_natDegree_lt hj_gt]
-      exact hnonneg i.1
+      exact hnonneg i.val
 
 end EhrhartAndHStar
 
@@ -913,17 +915,17 @@ private lemma unitSquare2D_eq_latticePolytope :
       else if v = v01 then (1 - x 0) * x 1
       else x 0 * x 1
     have hne01 : v00 ≠ v10 := fun h ↦
-      (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![1, 0]) (congrArg (·.1) h)
+      (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![1, 0]) (congrArg (·.val) h)
     have hne02 : v00 ≠ v01 := fun h ↦
-      (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![0, 1]) (congrArg (·.1) h)
+      (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![0, 1]) (congrArg (·.val) h)
     have hne03 : v00 ≠ v11 := fun h ↦
-      (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![1, 1]) (congrArg (·.1) h)
+      (by decide : (![0, 0] : Fin 2 → ℤ) ≠ ![1, 1]) (congrArg (·.val) h)
     have hne12 : v10 ≠ v01 := fun h ↦
-      (by decide : (![1, 0] : Fin 2 → ℤ) ≠ ![0, 1]) (congrArg (·.1) h)
+      (by decide : (![1, 0] : Fin 2 → ℤ) ≠ ![0, 1]) (congrArg (·.val) h)
     have hne13 : v10 ≠ v11 := fun h ↦
-      (by decide : (![1, 0] : Fin 2 → ℤ) ≠ ![1, 1]) (congrArg (·.1) h)
+      (by decide : (![1, 0] : Fin 2 → ℤ) ≠ ![1, 1]) (congrArg (·.val) h)
     have hne23 : v01 ≠ v11 := fun h ↦
-      (by decide : (![0, 1] : Fin 2 → ℤ) ≠ ![1, 1]) (congrArg (·.1) h)
+      (by decide : (![0, 1] : Fin 2 → ℤ) ≠ ![1, 1]) (congrArg (·.val) h)
     refine ⟨w, fun v ↦ ?_, ?_, funext fun i ↦ ?_⟩
     · dsimp only [w]
       split_ifs <;> nlinarith
@@ -941,11 +943,11 @@ private lemma unitSquare2D_eq_latticePolytope :
       fin_cases i <;> simp <;> ring
   · rintro ⟨c, hc0, hcsum, rfl⟩ i
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, intCast_apply]
-    have hbd : ∀ v : unitSquare2DVerts, 0 ≤ (v.1 i : ℝ) ∧ (v.1 i : ℝ) ≤ 1 := fun ⟨v, hv⟩ ↦ by
+    have hbd : ∀ v : unitSquare2DVerts, 0 ≤ (v.val i : ℝ) ∧ (v.val i : ℝ) ≤ 1 := fun ⟨v, hv⟩ ↦ by
       simp only [unitSquare2DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
       rcases hv with rfl | rfl | rfl | rfl <;> fin_cases i <;> norm_num
     refine ⟨Finset.sum_nonneg fun v _ ↦ mul_nonneg (hc0 v) (hbd v).1, ?_⟩
-    calc ∑ v : unitSquare2DVerts, c v * (v.1 i : ℝ)
+    calc ∑ v : unitSquare2DVerts, c v * (v.val i : ℝ)
         ≤ ∑ v : unitSquare2DVerts, c v * 1 :=
           Finset.sum_le_sum fun v _ ↦ mul_le_mul_of_nonneg_left (hbd v).2 (hc0 v)
       _ = 1 := by simpa using hcsum
@@ -964,20 +966,20 @@ theorem unitSquare2D_hasIDP : HasIDP unitSquare2D := by
     have hhi : (z i : ℝ) ≤ (k : ℝ) :=
       hi ▸ (mul_le_of_le_one_right (Nat.cast_nonneg k) (hx i).2)
     exact ⟨by exact_mod_cast hlo, by exact_mod_cast hhi⟩
-  let g : ℤ → Fin k → ℤ := fun m j ↦ if (j.1 : ℤ) < m then 1 else 0
+  let g : ℤ → Fin k → ℤ := fun m j ↦ if (j.val : ℤ) < m then 1 else 0
   have hg_mem : ∀ (m : ℤ) (j : Fin k), g m j = 0 ∨ g m j = 1 := fun m j ↦ by
     dsimp only [g]; split_ifs <;> [exact Or.inr rfl; exact Or.inl rfl]
   have hg_sum : ∀ m : ℤ, 0 ≤ m → m ≤ (k : ℤ) → ∑ j : Fin k, g m j = m := fun m hm0 hmk ↦ by
     let mNat : ℕ := m.toNat
     have hmNat : (mNat : ℤ) = m := Int.toNat_of_nonneg hm0
     have hmle : mNat ≤ k := by omega
-    have hcond : ∀ j : Fin k, ((j.1 : ℤ) < m ↔ j.1 < mNat) := fun j ↦ by
+    have hcond : ∀ j : Fin k, ((j.val : ℤ) < m ↔ j.val < mNat) := fun j ↦ by
       rw [← hmNat, Int.ofNat_lt]
     have heq :
-        (∑ j : Fin k, g m j) = ((Finset.univ.filter (fun j : Fin k ↦ j.1 < mNat)).card : ℤ) := by
+        (∑ j : Fin k, g m j) = ((Finset.univ.filter (fun j : Fin k ↦ j.val < mNat)).card : ℤ) := by
       simp only [g, Finset.sum_boole, hcond]
-    have hcard : (Finset.univ.filter (fun j : Fin k ↦ j.1 < mNat)).card = mNat := by
-      have hbi : (Finset.univ.filter (fun j : Fin k ↦ j.1 < mNat)) =
+    have hcard : (Finset.univ.filter (fun j : Fin k ↦ j.val < mNat)).card = mNat := by
+      have hbi : (Finset.univ.filter (fun j : Fin k ↦ j.val < mNat)) =
           (Finset.attachFin (Finset.range mNat) (fun x hx ↦
             (Finset.mem_range.mp hx).trans_le hmle)) := by
         ext ⟨j, hj⟩; simp
@@ -1026,12 +1028,12 @@ theorem hStarPoly_unitSquare2D : hStarPoly unitSquare2D = 1 + Polynomial.X := by
             funext fun i ↦ mul_div_cancel₀ _ hqpos.ne'⟩
     have heq : latticeSet unitSquare2D q ≃ Fin (q + 1) × Fin (q + 1) :=
       { toFun := fun z ↦
-          ⟨⟨(z.1 0).toNat, by have := (Set.ext_iff.mp hset z.1).mp z.2 0; omega⟩,
-           ⟨(z.1 1).toNat, by have := (Set.ext_iff.mp hset z.1).mp z.2 1; omega⟩⟩
-        invFun := fun p ↦ ⟨fun i ↦ if i = 0 then (p.1.1 : ℤ) else (p.2.1 : ℤ),
+          ⟨⟨(z.val 0).toNat, by have := (Set.ext_iff.mp hset z.val).mp z.property 0; omega⟩,
+           ⟨(z.val 1).toNat, by have := (Set.ext_iff.mp hset z.val).mp z.property 1; omega⟩⟩
+        invFun := fun p ↦ ⟨fun i ↦ if i = 0 then (p.1.val : ℤ) else (p.2.val : ℤ),
           (Set.ext_iff.mp hset _).mpr fun i ↦ by fin_cases i <;> simp <;> omega⟩
         left_inv := fun z ↦ by
-          have hz := (Set.ext_iff.mp hset z.1).mp z.2
+          have hz := (Set.ext_iff.mp hset z.val).mp z.property
           ext i; fin_cases i
           · exact Int.toNat_of_nonneg (hz 0).1
           · exact Int.toNat_of_nonneg (hz 1).1
@@ -1100,7 +1102,7 @@ theorem unitSquare2D_hasUnimodalHStar : HasUnimodalHStar unitSquare2D := by
     · simp [Polynomial.coeff_one, Polynomial.coeff_X]
     · omega
   refine unitSquare2D_hasLogConcaveHStar.hasUnimodalHStar (fun j ↦ ?_)
-    fun _ j _ _ _ _ _ ↦ hpos j.1 (Nat.le_of_lt_succ j.isLt)
+    fun _ j _ _ _ _ _ ↦ hpos j.val (Nat.le_of_lt_succ j.isLt)
   rw [hStarPoly_unitSquare2D]
   rcases j with _ | _ | _ <;> simp [Polynomial.coeff_one, Polynomial.coeff_X]
 
@@ -1178,17 +1180,17 @@ theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
         simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hz
         rcases hz with rfl | rfl | rfl | rfl <;> simp [v0, v1, v2, v3]
       have hne01 : v0 ≠ v1 := fun h ↦ (by decide : (![0, 0, 0] : Fin 3 → ℤ) ≠ ![1, 1, 0])
-        (congrArg (·.1) h)
+        (congrArg (·.val) h)
       have hne02 : v0 ≠ v2 := fun h ↦ (by decide : (![0, 0, 0] : Fin 3 → ℤ) ≠ ![1, 0, 1])
-        (congrArg (·.1) h)
+        (congrArg (·.val) h)
       have hne03 : v0 ≠ v3 := fun h ↦ (by decide : (![0, 0, 0] : Fin 3 → ℤ) ≠ ![0, 1, 1])
-        (congrArg (·.1) h)
+        (congrArg (·.val) h)
       have hne12 : v1 ≠ v2 := fun h ↦ (by decide : (![1, 1, 0] : Fin 3 → ℤ) ≠ ![1, 0, 1])
-        (congrArg (·.1) h)
+        (congrArg (·.val) h)
       have hne13 : v1 ≠ v3 := fun h ↦ (by decide : (![1, 1, 0] : Fin 3 → ℤ) ≠ ![0, 1, 1])
-        (congrArg (·.1) h)
+        (congrArg (·.val) h)
       have hne23 : v2 ≠ v3 := fun h ↦ (by decide : (![1, 0, 1] : Fin 3 → ℤ) ≠ ![0, 1, 1])
-        (congrArg (·.1) h)
+        (congrArg (·.val) h)
       let c : paritySimplex3DVerts → ℝ := fun v ↦
         if v = v0 then 1 - 3 / (2 * (k : ℝ)) else 1 / (2 * (k : ℝ))
       refine ⟨c, fun v ↦ ?_, ?_, funext fun i ↦ ?_⟩
@@ -1214,7 +1216,7 @@ theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
     rw [mem_latticeSet_one_iff, paritySimplex3D_def, mem_latticePolytope_iff_exists_weights] at hz
     rcases hz with ⟨c, hc0, hcsum, hzeq⟩
     have hz_ge0 : ∀ i : Fin 3, 0 ≤ z i := fun i ↦ by
-      have hi : (z i : ℝ) = ∑ v : paritySimplex3DVerts, c v * (v.1 i : ℝ) := by
+      have hi : (z i : ℝ) = ∑ v : paritySimplex3DVerts, c v * (v.val i : ℝ) := by
         simpa [intCast_apply] using congrFun hzeq i
       have hnn : (0 : ℝ) ≤ (z i : ℝ) := hi ▸ Finset.sum_nonneg fun ⟨v, hv⟩ _ ↦ by
         refine mul_nonneg (hc0 ⟨v, hv⟩) ?_
@@ -1223,7 +1225,7 @@ theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
       exact_mod_cast hnn
     have hz_sum_le : z 0 + z 1 + z 2 ≤ 2 := by
       have hstep : ∀ v : paritySimplex3DVerts,
-          (v.1 0 : ℝ) + (v.1 1 : ℝ) + (v.1 2 : ℝ) ≤ 2 := fun ⟨v, hv⟩ ↦ by
+          (v.val 0 : ℝ) + (v.val 1 : ℝ) + (v.val 2 : ℝ) ≤ 2 := fun ⟨v, hv⟩ ↦ by
         simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
         rcases hv with rfl | rfl | rfl | rfl <;> norm_num
       have hreal : (z 0 : ℝ) + (z 1 : ℝ) + (z 2 : ℝ) ≤ 2 := by
@@ -1231,7 +1233,7 @@ theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
         simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0 h1 h2
         calc (z 0 : ℝ) + (z 1 : ℝ) + (z 2 : ℝ)
             = ∑ v : paritySimplex3DVerts,
-                c v * ((v.1 0 : ℝ) + (v.1 1 : ℝ) + (v.1 2 : ℝ)) := by
+                c v * ((v.val 0 : ℝ) + (v.val 1 : ℝ) + (v.val 2 : ℝ)) := by
               rw [h0, h1, h2, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
               exact Finset.sum_congr rfl fun v _ ↦ by ring
           _ ≤ ∑ v : paritySimplex3DVerts, c v * 2 :=
@@ -1240,7 +1242,7 @@ theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
       exact_mod_cast hreal
     have htri0 : 0 ≤ z 1 + z 2 - z 0 := by
       have hstep : ∀ v : paritySimplex3DVerts,
-          (0 : ℝ) ≤ (v.1 1 : ℝ) + (v.1 2 : ℝ) - (v.1 0 : ℝ) := fun ⟨v, hv⟩ ↦ by
+          (0 : ℝ) ≤ (v.val 1 : ℝ) + (v.val 2 : ℝ) - (v.val 0 : ℝ) := fun ⟨v, hv⟩ ↦ by
         simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
         rcases hv with rfl | rfl | rfl | rfl <;> norm_num
       have hreal : (0 : ℝ) ≤ (z 1 : ℝ) + (z 2 : ℝ) - (z 0 : ℝ) := by
@@ -1248,13 +1250,13 @@ theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
         simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0 h1 h2
         rw [h0, h1, h2, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
         exact Finset.sum_nonneg fun v _ ↦ by
-          rw [show c v * (v.1 1 : ℝ) + c v * (v.1 2 : ℝ) - c v * (v.1 0 : ℝ) =
-            c v * ((v.1 1 : ℝ) + (v.1 2 : ℝ) - (v.1 0 : ℝ)) by ring]
+          rw [show c v * (v.val 1 : ℝ) + c v * (v.val 2 : ℝ) - c v * (v.val 0 : ℝ) =
+            c v * ((v.val 1 : ℝ) + (v.val 2 : ℝ) - (v.val 0 : ℝ)) by ring]
           exact mul_nonneg (hc0 v) (hstep v)
       exact_mod_cast hreal
     have htri1 : 0 ≤ z 0 + z 2 - z 1 := by
       have hstep : ∀ v : paritySimplex3DVerts,
-          (0 : ℝ) ≤ (v.1 0 : ℝ) + (v.1 2 : ℝ) - (v.1 1 : ℝ) := fun ⟨v, hv⟩ ↦ by
+          (0 : ℝ) ≤ (v.val 0 : ℝ) + (v.val 2 : ℝ) - (v.val 1 : ℝ) := fun ⟨v, hv⟩ ↦ by
         simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
         rcases hv with rfl | rfl | rfl | rfl <;> norm_num
       have hreal : (0 : ℝ) ≤ (z 0 : ℝ) + (z 2 : ℝ) - (z 1 : ℝ) := by
@@ -1262,13 +1264,13 @@ theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
         simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0 h1 h2
         rw [h0, h1, h2, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
         exact Finset.sum_nonneg fun v _ ↦ by
-          rw [show c v * (v.1 0 : ℝ) + c v * (v.1 2 : ℝ) - c v * (v.1 1 : ℝ) =
-            c v * ((v.1 0 : ℝ) + (v.1 2 : ℝ) - (v.1 1 : ℝ)) by ring]
+          rw [show c v * (v.val 0 : ℝ) + c v * (v.val 2 : ℝ) - c v * (v.val 1 : ℝ) =
+            c v * ((v.val 0 : ℝ) + (v.val 2 : ℝ) - (v.val 1 : ℝ)) by ring]
           exact mul_nonneg (hc0 v) (hstep v)
       exact_mod_cast hreal
     have htri2 : 0 ≤ z 0 + z 1 - z 2 := by
       have hstep : ∀ v : paritySimplex3DVerts,
-          (0 : ℝ) ≤ (v.1 0 : ℝ) + (v.1 1 : ℝ) - (v.1 2 : ℝ) := fun ⟨v, hv⟩ ↦ by
+          (0 : ℝ) ≤ (v.val 0 : ℝ) + (v.val 1 : ℝ) - (v.val 2 : ℝ) := fun ⟨v, hv⟩ ↦ by
         simp only [paritySimplex3DVerts, Finset.mem_insert, Finset.mem_singleton] at hv
         rcases hv with rfl | rfl | rfl | rfl <;> norm_num
       have hreal : (0 : ℝ) ≤ (z 0 : ℝ) + (z 1 : ℝ) - (z 2 : ℝ) := by
@@ -1276,8 +1278,8 @@ theorem paritySimplex3D_not_hasIntegerDecompAt {k : ℕ} (hk : 2 ≤ k) :
         simp only [intCast_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at h0 h1 h2
         rw [h0, h1, h2, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
         exact Finset.sum_nonneg fun v _ ↦ by
-          rw [show c v * (v.1 0 : ℝ) + c v * (v.1 1 : ℝ) - c v * (v.1 2 : ℝ) =
-            c v * ((v.1 0 : ℝ) + (v.1 1 : ℝ) - (v.1 2 : ℝ)) by ring]
+          rw [show c v * (v.val 0 : ℝ) + c v * (v.val 1 : ℝ) - c v * (v.val 2 : ℝ) =
+            c v * ((v.val 0 : ℝ) + (v.val 1 : ℝ) - (v.val 2 : ℝ)) by ring]
           exact mul_nonneg (hc0 v) (hstep v)
       exact_mod_cast hreal
     have hz0 := hz_ge0 0; have hz1 := hz_ge0 1; have hz2 := hz_ge0 2

@@ -6,7 +6,6 @@ Authors: Chunqing Liu, Chuyu Liu
 module
 
 public import PaperLib.NumberTheory.DiophantineApproximation.Inhomogeneous.UniformRotation
-import CslibFrontier.Tactic.ENNRealToReal
 
 /-!
 # Uniform approximation by an irrational rotation
@@ -218,8 +217,8 @@ theorem eventually_two_mul_rpow_lt_distInt (ha : Irrational α)
   have hf := (hst.trans ENNReal.ofReal_lt_top).ne
   have hp := ENNReal.toReal_pos (ne_of_gt (bot_le.trans_lt hs)) hf
   have hl : s.toReal < τ := by
-    ennreal_to_real at hst
-    exact hst
+    have := (ENNReal.toReal_lt_toReal hf ENNReal.ofReal_ne_top).mpr hst
+    simpa [ENNReal.toReal_ofReal ht.le] using this
   rw [← ENNReal.ofReal_toReal hf] at hs
   obtain ⟨N, hN⟩ := eventually_atTop.mp (eventually_rpow_lt_distInt hs)
   have hr : Tendsto (fun Q : ℕ ↦ 2 * (Q : ℝ) ^ (-τ)) atTop (𝓝 0) := by

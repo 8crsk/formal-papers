@@ -2,7 +2,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 
-import TauCeti.AlgebraicGeometry.Scheme.StalkSpecializes
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
 /-!
 # The regular locus of commutative rings and schemes
@@ -221,7 +221,7 @@ theorem mem_regularLocus_iff_primeIdealOf_mem {X : Scheme.{u}} {U : X.Opens} (hU
     {x : X} (hx : x ∈ U) :
     x ∈ X.regularLocus ↔
       hU.primeIdealOf ⟨x, hx⟩ ∈ TauCeti.Excellence.regularLocus Γ(X, U) := by
-  change (⟨x, hx⟩ : U).1 ∈ X.regularLocus ↔ _
+  change (⟨x, hx⟩ : U).val ∈ X.regularLocus ↔ _
   rw [← hU.fromSpec_primeIdealOf ⟨x, hx⟩]
   exact Set.ext_iff.mp (preimage_fromSpec_regularLocus hU) (hU.primeIdealOf ⟨x, hx⟩)
 
@@ -266,7 +266,7 @@ theorem isRegular_opens_iff_subset_regularLocus (U : X.Opens) :
         (mem_regularLocus.mp (h ⟨x, hx⟩))
     rw [Scheme.Opens.ι_apply] at hU
     exact mem_regularLocus.mpr hU
-  · have hx : U.ι x ∈ X.regularLocus := (Scheme.Opens.ι_apply U x).symm ▸ h x.2
+  · have hx : U.ι x ∈ X.regularLocus := (Scheme.Opens.ι_apply U x).symm ▸ h x.property
     exact mem_regularLocus.mpr
       ((TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_iff_of_isOpenImmersion U.ι x).mp
         (mem_regularLocus.mp hx))

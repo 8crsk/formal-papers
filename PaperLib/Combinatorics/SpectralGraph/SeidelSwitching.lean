@@ -40,6 +40,11 @@ Seidel switching across equitable two-partitions:
 - `SimpleGraph.seidelSwitch_bot_singleton_fin_two`,
   `SimpleGraph.seidelMatrix_bot_fin_two_ne_zero`,
   `SimpleGraph.seidelSwitch_bot_empty_fin_two_ne_top`.
+
+## References
+
+* Gary Greaves, Jose Yip, *Graphs with three eigenvalues from group divisible designs*,
+  arXiv:2610.21724 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -281,7 +286,7 @@ theorem charpoly_seidelSwitch_mul_quotient [Fintype V] [DecidableEq V] {G : Simp
     have hconj : eS.conj M.mulVecLin = (H.adjMatrix ℝ).mulVecLin.restrict hS := by
       apply LinearMap.ext; rintro ⟨_, v, rfl⟩; apply Subtype.ext
       have hsymm : eS.symm ⟨lift v, ⟨v, rfl⟩⟩ = v := eS.symm_apply_apply v
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.restrict_apply, Matrix.mulVecLin_apply, hsymm]
       exact (hM.mulVec_comp v).symm
     refine ⟨hT, ?_⟩
@@ -292,13 +297,14 @@ theorem charpoly_seidelSwitch_mul_quotient [Fintype V] [DecidableEq V] {G : Simp
   obtain ⟨hT₂, hfac₂⟩ := hfactor (G.seidelSwitch (U : Set V)) (seidelSwitchQuotient U Q)
     (isEquitablePartition_seidelSwitch heq)
   let sgn : V → ℝ := fun x ↦ if x ∈ U then 1 else -1
-  have hsgn_mem : ∀ w : T, (fun x ↦ sgn x * w.1 x) ∈ T := fun w ↦ ⟨by
-    rw [Finset.sum_congr rfl fun x hx ↦ show sgn x * w.1 x = w.1 x by simp [sgn, hx]]; exact w.2.1,
-    by rw [Finset.sum_congr rfl fun x hx ↦ show sgn x * w.1 x = -w.1 x by
-        simp [sgn, Finset.mem_compl.mp hx], Finset.sum_neg_distrib, w.2.2, neg_zero]⟩
+  have hsgn_mem : ∀ w : T, (fun x ↦ sgn x * w.val x) ∈ T := fun w ↦ ⟨by
+    rw [Finset.sum_congr rfl fun x hx ↦ show sgn x * w.val x =
+        w.val x by simp [sgn, hx]]; exact w.property.1,
+    by rw [Finset.sum_congr rfl fun x hx ↦ show sgn x * w.val x = -w.val x by
+        simp [sgn, Finset.mem_compl.mp hx], Finset.sum_neg_distrib, w.property.2, neg_zero]⟩
   let φ : T ≃ₗ[ℝ] T :=
-    { toFun := fun w ↦ ⟨fun x ↦ sgn x * w.1 x, hsgn_mem w⟩
-      invFun := fun w ↦ ⟨fun x ↦ sgn x * w.1 x, hsgn_mem w⟩
+    { toFun := fun w ↦ ⟨fun x ↦ sgn x * w.val x, hsgn_mem w⟩
+      invFun := fun w ↦ ⟨fun x ↦ sgn x * w.val x, hsgn_mem w⟩
       map_add' := fun _ _ ↦ Subtype.ext (funext fun x ↦ by simp [mul_add])
       map_smul' := fun _ _ ↦ Subtype.ext (funext fun x ↦ by simp [mul_left_comm])
       left_inv := fun w ↦ Subtype.ext (funext fun x ↦ by by_cases hx : x ∈ U <;> simp [sgn, hx])
@@ -306,15 +312,15 @@ theorem charpoly_seidelSwitch_mul_quotient [Fintype V] [DecidableEq V] {G : Simp
   have hconj_T : φ.conj ((G.adjMatrix ℝ).mulVecLin.restrict hT₁) =
       ((G.seidelSwitch (U : Set V)).adjMatrix ℝ).mulVecLin.restrict hT₂ := by
     apply LinearMap.ext; intro w; apply Subtype.ext; ext x
-    change sgn x * ∑ y : V, G.adjMatrix ℝ x y * (sgn y * w.1 y) =
-      ∑ y : V, (G.seidelSwitch (U : Set V)).adjMatrix ℝ x y * w.1 y
+    change sgn x * ∑ y : V, G.adjMatrix ℝ x y * (sgn y * w.val y) =
+      ∑ y : V, (G.seidelSwitch (U : Set V)).adjMatrix ℝ x y * w.val y
     rw [Finset.mul_sum, ← Finset.sum_add_sum_compl U, ← Finset.sum_add_sum_compl U]
-    have hdiff_sum : ∀ (S₀ : Finset V), ∑ y ∈ S₀, w.1 y = 0 →
+    have hdiff_sum : ∀ (S₀ : Finset V), ∑ y ∈ S₀, w.val y = 0 →
         (∀ y ∈ S₀, ¬ (x ∈ U ↔ y ∈ U)) →
-        ∑ y ∈ S₀, sgn x * (G.adjMatrix ℝ x y * (sgn y * w.1 y)) =
-          ∑ y ∈ S₀, (G.seidelSwitch (U : Set V)).adjMatrix ℝ x y * w.1 y := fun S₀ h0 hne ↦ by
-      have hR : ∑ y ∈ S₀, (G.seidelSwitch (U : Set V)).adjMatrix ℝ x y * w.1 y =
-          ∑ y ∈ S₀, (1 - G.adjMatrix ℝ x y) * w.1 y :=
+        ∑ y ∈ S₀, sgn x * (G.adjMatrix ℝ x y * (sgn y * w.val y)) =
+          ∑ y ∈ S₀, (G.seidelSwitch (U : Set V)).adjMatrix ℝ x y * w.val y := fun S₀ h0 hne ↦ by
+      have hR : ∑ y ∈ S₀, (G.seidelSwitch (U : Set V)).adjMatrix ℝ x y * w.val y =
+          ∑ y ∈ S₀, (1 - G.adjMatrix ℝ x y) * w.val y :=
         Finset.sum_congr rfl fun y hy ↦ by rw [adjMatrix_seidelSwitch_diff (hne y hy)]
       rw [hR]
       simp_rw [sub_mul, one_mul, Finset.sum_sub_distrib, h0, zero_sub, ← Finset.sum_neg_distrib]
@@ -325,16 +331,16 @@ theorem charpoly_seidelSwitch_mul_quotient [Fintype V] [DecidableEq V] {G : Simp
           · simp [sgn, hx, hy']
           · simp [sgn, hx, hy']
           · exact absurd (by simp [hx, hy']) (hne y hy)
-        calc sgn x * (G.adjMatrix ℝ x y * (sgn y * w.1 y))
-            = (sgn x * sgn y) * (G.adjMatrix ℝ x y * w.1 y) := by ring
-          _ = -(G.adjMatrix ℝ x y * w.1 y) := by rw [hxy]; ring
+        calc sgn x * (G.adjMatrix ℝ x y * (sgn y * w.val y))
+            = (sgn x * sgn y) * (G.adjMatrix ℝ x y * w.val y) := by ring
+          _ = -(G.adjMatrix ℝ x y * w.val y) := by rw [hxy]; ring
     by_cases hx : x ∈ U
     · congr 1
       · exact Finset.sum_congr rfl fun y hy ↦ by
           rw [adjMatrix_seidelSwitch_same (by simp [hx, hy])]; simp [sgn, hx, hy]
-      · exact hdiff_sum Uᶜ w.2.2 fun y hy ↦ by simp [hx, Finset.mem_compl.mp hy]
+      · exact hdiff_sum Uᶜ w.property.2 fun y hy ↦ by simp [hx, Finset.mem_compl.mp hy]
     · congr 1
-      · exact hdiff_sum U w.2.1 fun y hy ↦ by simp [hx, hy]
+      · exact hdiff_sum U w.property.1 fun y hy ↦ by simp [hx, hy]
       · exact Finset.sum_congr rfl fun y hy ↦ by
           rw [adjMatrix_seidelSwitch_same (by simp [hx, Finset.mem_compl.mp hy])]
           simp only [sgn, hx, Finset.mem_compl.mp hy, ↓reduceIte]; ring

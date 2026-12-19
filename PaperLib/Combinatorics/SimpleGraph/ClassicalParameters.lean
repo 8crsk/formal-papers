@@ -61,15 +61,15 @@ their tridiagonal intersection spectra, following Brouwer, Cohen, and Neumaier
 
 Following Brouwer, Cohen, and Neumaier,
 *Distance-Regular Graphs*, Springer, 1989:
-- `\label{def:sg_classical_parameters}`: `gaussianBinomOne`, `classicalIntersectionB`,
+- `gaussianBinomOne`, `classicalIntersectionB`,
   `classicalIntersectionC`, `IsClassicalParameterArray`, `HasClassicalParameters`,
   `classicalAdjEigenvalue`, `intersectionTridiag`.
-- `\label{prop:sg_bcn_621}`: `IsDistanceRegular.bVal_pos`, `IsDistanceRegular.cVal_pos`,
+- `IsDistanceRegular.bVal_pos`, `IsDistanceRegular.cVal_pos`,
   `HasClassicalParameters.b_ne_zero_of_two_le`,
   `HasClassicalParameters.b_ne_neg_one_of_two_le`,
   `HasClassicalParameters.exists_int_b_of_three_le`,
   `HasClassicalParameters.one_le_or_le_neg_two_of_three_le`.
-- `\label{thm:sg_bcn_842}`: `classicalAdjEigenvalue_eq_sub`,
+- `classicalAdjEigenvalue_eq_sub`,
   `IsDistanceRegular.distMatrix_zero_mul_adjMatrix`,
   `IsDistanceRegular.distMatrix_mul_adjMatrix_of_pos`,
   `IsDistanceRegular.subset_roots_charpoly_intersectionTridiag`,
@@ -77,8 +77,14 @@ Following Brouwer, Cohen, and Neumaier,
   `IsDistanceRegular.adjSpectrum_eq_roots_intersectionTridiag`,
   `HasClassicalParameters.adjSpectrum_eq_image`,
   `HasClassicalParameters.adjSpectrum_eq_image_of_two_le`.
-- `\label{prop:sg_classical_witnesses}`: `hasClassicalParameters_cubeThreeGraph`,
+- `hasClassicalParameters_cubeThreeGraph`,
   `not_hasClassicalParameters_cycleGraph_six`.
+
+## References
+
+* Shiping Liu, Heng Zhang, *Monotonic normalized heat diffusion for distance-regular graphs with
+  classical parameters of diameter $3$*, arXiv:2505.04314 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

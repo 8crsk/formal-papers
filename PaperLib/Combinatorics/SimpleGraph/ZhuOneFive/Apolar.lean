@@ -81,17 +81,19 @@ noncomputable def weightedPair (w : (σ →₀ ℕ) → α) :
       rw [sum_support_subset w support_add, sum_support_subset w (f := f₁) subset_union_left,
         sum_support_subset w (f := f₂) subset_union_right, ← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun _ _ ↦ by
-        simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply]; ring)
+        simp only [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply]; ring)
     (fun c f g ↦ by
       rw [sum_support_subset w support_smul, smul_eq_mul, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun _ _ ↦ by rw [coeff_smul, smul_eq_mul]; ring)
+      exact Finset.sum_congr rfl fun _ _ ↦ by
+        rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]; ring)
     (fun f g₁ g₂ ↦ by
       rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl fun _ _ ↦ by
-        simp only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply]; ring)
+        simp only [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply]; ring)
     (fun c f g ↦ by
       rw [smul_eq_mul, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun _ _ ↦ by rw [coeff_smul, smul_eq_mul]; ring)
+      exact Finset.sum_congr rfl fun _ _ ↦ by
+        rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]; ring)
 
 theorem weightedPair_apply (w : (σ →₀ ℕ) → α) (f g : MvPolynomial σ α) :
     weightedPair w f g = ∑ m ∈ f.support, w m * f.coeff m * g.coeff m := by

@@ -8,6 +8,7 @@ public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.Distributions.Wishart.Inverse.Basic
 
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!
@@ -79,14 +80,14 @@ def normalInverseWishartGaussianKernel (μ₀ : EuclideanSpace ℝ (Fin p)) (τ 
   toFun S := multivariateGaussian μ₀ (τ⁻¹ • (S : Matrix (Fin p) (Fin p) ℝ))
   measurable' :=
     measurable_multivariateGaussian.comp
-      (measurable_const.prodMk (measurable_subtype_coe.const_smul τ⁻¹))
+      (measurable_const.prodMk (measurable_subtypeVal.const_smul τ⁻¹))
 
 /-- Definitional unfolding for `ProbabilityTheory.normalInverseWishartGaussianKernel`. -/
 theorem normalInverseWishartGaussianKernel_def (μ₀ : EuclideanSpace ℝ (Fin p)) (τ : ℝ) :
     normalInverseWishartGaussianKernel μ₀ τ =
       ⟨fun S ↦ multivariateGaussian μ₀ (τ⁻¹ • (S : Matrix (Fin p) (Fin p) ℝ)),
         measurable_multivariateGaussian.comp
-          (measurable_const.prodMk (measurable_subtype_coe.const_smul τ⁻¹))⟩ := rfl
+          (measurable_const.prodMk (measurable_subtypeVal.const_smul τ⁻¹))⟩ := rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.normalInverseWishartGaussianKernel`. -/
 @[simp, grind =]
@@ -264,7 +265,7 @@ private lemma measurable_multivariateGaussianPDFReal_smul (p : ℕ)
       multivariateGaussianPDFReal μ₀ (τ⁻¹ • (q.1 : Matrix (Fin p) (Fin p) ℝ)) q.2 := by
   have hsm : Continuous fun S : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ↦
       τ⁻¹ • (S : Matrix (Fin p) (Fin p) ℝ) :=
-    continuous_subtype_val.const_smul τ⁻¹
+    continuous_subtypeVal.const_smul τ⁻¹
   have hinv : Measurable fun q : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ×
       EuclideanSpace ℝ (Fin p) ↦
       (τ⁻¹ • (q.1 : Matrix (Fin p) (Fin p) ℝ))⁻¹ := by
@@ -493,9 +494,9 @@ theorem hasPDF_of_hasLaw_normalInverseWishartMeasure {Ω : Type*} [MeasurableSpa
     {Λ : Matrix (Fin p) (Fin p) ℝ} (hΛ : Λ.PosDef)
     (hX : HasLaw X (normalInverseWishartMeasure μ₀ τ m Λ) P) :
     HasPDF X P ((volume : Measure (EuclideanSpace ℝ (Fin p))).prod (symmetricLebesgue p)) :=
-  Probability.hasPDF_of_hasLaw_withDensity
+  MeasureTheory.hasPDF_of_map_eq_withDensity hX.aemeasurable _
     (measurable_normalInverseWishartPDF μ₀ τ m Λ).aemeasurable
-    (by rwa [← normalInverseWishartMeasure_eq_withDensity μ₀ hτ hm hΛ])
+    (by rw [hX.map_eq, normalInverseWishartMeasure_eq_withDensity μ₀ hτ hm hΛ])
 
 /-- The Radon--Nikodym derivative of `normalInverseWishartMeasure` against
 `volume.prod (symmetricLebesgue p)` equals `normalInverseWishartPDF` almost everywhere. -/

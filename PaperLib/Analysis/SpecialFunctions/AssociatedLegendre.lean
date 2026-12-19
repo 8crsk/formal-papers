@@ -34,6 +34,11 @@ and Stegun, *Handbook of Mathematical Functions*, 1972, Chapter 8).
 * `Complex.associatedLegendreP`, `Complex.olverLegendreQ`, `Complex.associatedLegendreQ`:
   associated Legendre functions of the first and second kind, their `₂F₁` and Pfaff representations,
   `{z : ℂ | 1 < z.re}` holomorphicity, `(1, ∞)` smoothness, Legendre ODEs, and special values.
+
+## References
+
+* Howard S. Cohl, Ernie G. Kalnins, *Fundamental solution of the Laplacian in the hyperboloid
+  model of hyperbolic geometry*, arXiv:1201.4406 (2012) (source licensed under CC-PDDC).
 -/
 
 public section

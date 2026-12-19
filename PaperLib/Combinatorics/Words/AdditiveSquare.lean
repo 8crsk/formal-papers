@@ -72,6 +72,11 @@ length bound, and the two equivalent forms of the Brown–Freedman conjecture, w
   `Nat.AdditiveSquareConjecture`, `Nat.BrownFreedmanConjecture`,
   `Nat.additiveSquareConjecture_iff_brownFreedmanConjecture`,
   `Nat.not_hasDoubleThreeAP_pow_two`.
+
+## References
+
+* Tom Brown, Veselin Jungić, Andrew Poelstra, *On Double 3-Term Arithmetic Progressions*,
+  arXiv:1304.1829 (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -331,22 +336,22 @@ theorem AdditiveSquareFree.of_suffix {u w : List M} (hw : AdditiveSquareFree w) 
 theorem hasAdditivePowerFactor_iff_exists_slice {m : ℕ} {w : List M} :
     HasAdditivePowerFactor m w ↔
       1 ≤ m ∧ ∃ (i L : ℕ) (s : M), 1 ≤ L ∧ i + m * L ≤ w.length ∧
-        ∀ r : Fin m, ((w.drop (i + r.1 * L)).take L).sum = s := by
+        ∀ r : Fin m, ((w.drop (i + r.val * L)).take L).sum = s := by
   constructor
   · rintro ⟨u, ⟨l, r, hlr⟩, hm, L, s, hL, hu_len, hsum⟩
     refine ⟨hm, l.length, L, s, hL, ?_, fun k ↦ ?_⟩
     · have htot := congrArg List.length hlr
       simp only [length_append, hu_len] at htot
       omega
-    · have hdrop : w.drop (l.length + k.1 * L) = u.drop (k.1 * L) ++ r := by
+    · have hdrop : w.drop (l.length + k.val * L) = u.drop (k.val * L) ++ r := by
         rw [← hlr, ← drop_drop, append_assoc, drop_left, drop_append]
-        have hk : k.1 * L ≤ u.length := by
+        have hk : k.val * L ≤ u.length := by
           rw [hu_len]
           exact Nat.mul_le_mul_right L k.isLt.le
         rw [Nat.sub_eq_zero_of_le hk, drop_zero]
-      have htake_u : (u.drop (k.1 * L)).length ≥ L := by
+      have htake_u : (u.drop (k.val * L)).length ≥ L := by
         rw [length_drop, hu_len]
-        have hk : (k.1 + 1) * L ≤ m * L := Nat.mul_le_mul_right L k.isLt
+        have hk : (k.val + 1) * L ≤ m * L := Nat.mul_le_mul_right L k.isLt
         rw [Nat.add_mul, Nat.one_mul] at hk
         omega
       rw [hdrop, take_append_of_le_length htake_u]
@@ -365,13 +370,13 @@ theorem hasAdditivePowerFactor_iff_exists_slice {m : ℕ} {w : List M} :
     · rw [length_take, length_drop]
       omega
     · intro k
-      have hk_len : k.1 * L + L ≤ m * L := by
-        have hk1 : k.1 + 1 ≤ m := k.isLt
+      have hk_len : k.val * L + L ≤ m * L := by
+        have hk1 : k.val + 1 ≤ m := k.isLt
         calc
-          k.1 * L + L = (k.1 + 1) * L := by rw [Nat.add_mul, Nat.one_mul]
+          k.val * L + L = (k.val + 1) * L := by rw [Nat.add_mul, Nat.one_mul]
           _ ≤ m * L := Nat.mul_le_mul_right L hk1
       have hwb : PaperLib.List.wordBlock ((w.drop i).take (m * L)) L k =
-          (w.drop (i + k.1 * L)).take L := by
+          (w.drop (i + k.val * L)).take L := by
         rw [PaperLib.List.wordBlock_def, drop_take, take_take, min_eq_left (by omega),
           drop_drop, Nat.add_comm]
       rw [hwb, hsum k]
@@ -493,14 +498,14 @@ private lemma fin3_perm_factor_of_w0_0_w1_1 (w : Fin 8 → Fin 3) (h0 : w 0 = 0)
 with `u.Perm v`. -/
 theorem exists_perm_factor_of_length_eight_fin3 {w : List (Fin 3)} (hlen : w.length = 8) :
     ∃ u v : List (Fin 3), u ≠ [] ∧ u.Perm v ∧ u ++ v <:+: w := by
-  let f : Fin 8 → Fin 3 := fun i ↦ w[i.1]'(by omega)
+  let f : Fin 8 → Fin 3 := fun i ↦ w[i.val]'(by omega)
   have hw : w = List.ofFn f := List.ext_getElem (by simp [hlen]) fun i hi _ ↦ by
     simp only [List.getElem_ofFn, f]
   rw [hw]
   by_cases h01 : f 0 = f 1
   · refine ⟨[f 0], [f 1], List.cons_ne_nil _ _, ?_, ?_⟩
     · rw [h01]
-    · refine ⟨[], List.ofFn fun t : Fin 6 ↦ f ⟨t.1 + 2, by omega⟩, ?_⟩
+    · refine ⟨[], List.ofFn fun t : Fin 6 ↦ f ⟨t.val + 2, by omega⟩, ?_⟩
       refine List.ext_getElem (by simp) fun idx h1 h2 ↦ ?_
       rcases idx with _ | _ | idx
       · simp
@@ -531,7 +536,7 @@ theorem hasAdditiveSquareFactor_of_three {M : Type*} [AddCommMonoid M] (a b c : 
     hw x (List.mem_of_mem_take hx)
   classical
   let pick : M → Fin 3 := fun x ↦ if x = a then 0 else if x = b then 1 else 2
-  let eval : Fin 3 → M := fun i ↦ if i.1 = 0 then a else if i.1 = 1 then b else c
+  let eval : Fin 3 → M := fun i ↦ if i.val = 0 then a else if i.val = 1 then b else c
   have heval_pick : ∀ x ∈ w.take 8, eval (pick x) = x := by
     intro x hx
     by_cases hxa : x = a
@@ -607,19 +612,19 @@ theorem hasAdditivePower_def (m : ℕ) (w : ℕ → M) :
 theorem hasAdditivePower_iff_exists_slice {m : ℕ} {w : ℕ → M} :
     HasAdditivePower m w ↔
       1 ≤ m ∧ ∃ (i L : ℕ) (s : M), 1 ≤ L ∧
-        ∀ r : Fin m, (List.infSlice w (i + r.1 * L) L).sum = s := by
+        ∀ r : Fin m, (List.infSlice w (i + r.val * L) L).sum = s := by
   constructor
   · rintro ⟨u, ⟨i, hi⟩, hpow⟩
     rw [List.isAdditivePower_iff_exists_ofFn] at hpow
     rcases hpow with ⟨hm, L, s, f, hL, hlen, hsum, hu⟩
     refine ⟨hm, i, L, s, hL, fun r ↦ ?_⟩
-    have hwb : PaperLib.List.wordBlock u L r = List.infSlice w (i + r.1 * L) L := by
+    have hwb : PaperLib.List.wordBlock u L r = List.infSlice w (i + r.val * L) L := by
       have hu_len : u.length = m * L :=
         hu ▸ PaperLib.List.length_flatten_ofFn_of_length_eq hlen
-      have hr_le : (r.1 + 1) * L ≤ u.length := by
+      have hr_le : (r.val + 1) * L ≤ u.length := by
         rw [hu_len]
         exact Nat.mul_le_mul_right L r.isLt
-      have hle_rem : L ≤ u.length - r.1 * L := by
+      have hle_rem : L ≤ u.length - r.val * L := by
         rw [Nat.add_mul, Nat.one_mul] at hr_le
         omega
       conv_lhs => rw [← hi]
@@ -629,12 +634,12 @@ theorem hasAdditivePower_iff_exists_slice {m : ℕ} {w : ℕ → M} :
   · rintro ⟨hm, i, L, s, hL, hsum⟩
     refine ⟨List.infSlice w i (m * L), List.isFactorOfInf_infSlice w i (m * L), ?_⟩
     refine ⟨hm, L, s, hL, List.length_infSlice w i (m * L), fun r ↦ ?_⟩
-    have hr_le : (r.1 + 1) * L ≤ m * L := Nat.mul_le_mul_right L r.isLt
-    have hle_rem : L ≤ m * L - r.1 * L := by
+    have hr_le : (r.val + 1) * L ≤ m * L := Nat.mul_le_mul_right L r.isLt
+    have hle_rem : L ≤ m * L - r.val * L := by
       rw [Nat.add_mul, Nat.one_mul] at hr_le
       omega
     have hwb : PaperLib.List.wordBlock (List.infSlice w i (m * L)) L r =
-        List.infSlice w (i + r.1 * L) L := by
+        List.infSlice w (i + r.val * L) L := by
       rw [PaperLib.List.wordBlock_def, List.infSlice_drop, List.infSlice_take,
         Nat.min_eq_left hle_rem]
     rw [hwb, hsum r]
@@ -650,7 +655,7 @@ private lemma sum_infSlice_eq_sum_range (w : ℕ → M) (k L : ℕ) :
 theorem hasAdditivePower_iff_exists_finset_sum {m : ℕ} {w : ℕ → M} :
     HasAdditivePower m w ↔
       1 ≤ m ∧ ∃ (i L : ℕ) (s : M), 1 ≤ L ∧
-        ∀ r : Fin m, ∑ t ∈ Finset.range L, w (i + r.1 * L + t) = s := by
+        ∀ r : Fin m, ∑ t ∈ Finset.range L, w (i + r.val * L + t) = s := by
   rw [hasAdditivePower_iff_exists_slice]
   refine and_congr_right fun _ ↦ exists_congr fun i ↦ exists_congr fun L ↦ exists_congr fun s ↦
     and_congr_right fun _ ↦ forall_congr' fun r ↦ ?_
@@ -841,17 +846,17 @@ theorem hasAdditivePower_diff_iff_hasDoubleArithProg {m : ℕ} (hm : 1 ≤ m) {a
       rw [heq_idx, heq_val, hstep, ih']
   · rintro ⟨p₀, L, a₀, Δ, hL, hΔ, hap⟩
     refine ⟨hm, p₀, L, Δ, hL, fun r ↦ ?_⟩
-    have hdiff := sum_range_diff_eq ha.monotone (p₀ + r.1 * L) (p₀ + r.1 * L + L) (by omega)
+    have hdiff := sum_range_diff_eq ha.monotone (p₀ + r.val * L) (p₀ + r.val * L + L) (by omega)
     simp only [Nat.add_sub_cancel_left] at hdiff
-    have h1 := hap r.1 (by omega)
-    have h2 : a (p₀ + r.1 * L + L) = a₀ + (r.1 + 1) * Δ := by
-      have hr1 : p₀ + r.1 * L + L = p₀ + (r.1 + 1) * L := by ring
+    have h1 := hap r.val (by omega)
+    have h2 : a (p₀ + r.val * L + L) = a₀ + (r.val + 1) * Δ := by
+      have hr1 : p₀ + r.val * L + L = p₀ + (r.val + 1) * L := by ring
       rw [hr1]
-      exact hap (r.1 + 1) (by omega)
+      exact hap (r.val + 1) (by omega)
     have hsum_val :
-        ∑ t ∈ Finset.range L, (a (p₀ + r.1 * L + t + 1) - a (p₀ + r.1 * L + t)) = Δ := by
+        ∑ t ∈ Finset.range L, (a (p₀ + r.val * L + t + 1) - a (p₀ + r.val * L + t)) = Δ := by
       rw [hdiff, h1, h2]
-      have hmul : (r.1 + 1) * Δ = r.1 * Δ + Δ := by ring
+      have hmul : (r.val + 1) * Δ = r.val * Δ + Δ := by ring
       omega
     simpa [Nat.add_assoc] using hsum_val
 

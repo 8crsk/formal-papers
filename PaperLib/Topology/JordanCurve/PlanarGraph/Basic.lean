@@ -50,6 +50,11 @@ topological minors.
   `SimpleGraph.IsTopologicalMinorModel.isTopologicallyPlanar`,
   `SimpleGraph.IsTopologicalMinor.isTopologicallyPlanar`: permanence under planar homeomorphisms,
   subgraphs, graph isomorphisms, and topological minors.
+
+## References
+
+* Guofei Zhou, *Some New Methods for Constructing 4-critical Planar Graphs*, arXiv:1508.07526
+  (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

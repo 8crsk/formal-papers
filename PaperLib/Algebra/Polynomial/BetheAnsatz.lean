@@ -26,6 +26,11 @@ hold over arbitrary fields and are proved under standard Lean axioms.
 * `Polynomial.secondOrderBetheResidue`, `Polynomial.secondOrderBethePoly`,
   `Polynomial.secondOrderBethe_poly_eq`, `Polynomial.secondOrderBethe_eq_zero_iff`: Zhang's 2012
   second-order Bethe ansatz criterion and rational exact-solution / sharpness witnesses.
+
+## References
+
+* L. M. Nieto, S. Zarrinkamar, *Hidden $sl(2)-$Symmetry of the Generalized Landau-Zener Vibronic
+  Model*, arXiv:2502.21145 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

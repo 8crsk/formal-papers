@@ -42,6 +42,11 @@ Algebraic and dynamical theory of trivial planar polynomial isochronous centers 
   `Dynamics.even_planarHamiltonianSystemDegree_not_isTrivialIsochronousCenter`.
 - `MvPolynomial.IsPlanarLinearlyEquivalent`, `MvPolynomial.transport_pderiv_zero_conj`,
   `MvPolynomial.homogeneous_planarJacobian_degeneracy`, and non-degenerate witnesses.
+
+## References
+
+* J. A. Vera, *Trivial Isochronous Centers in Odd Degrees: a Two--Branch Picture*,
+  arXiv:2510.25795 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -684,13 +689,15 @@ theorem IsTrivialIsochronousCenterPoly.isPlanarIsochronousCenter
   let T_inv : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
     ((-d) • ContinuousLinearMap.fst ℝ ℝ ℝ + b • ContinuousLinearMap.snd ℝ ℝ ℝ).prod
       (c • ContinuousLinearMap.fst ℝ ℝ ℝ + (-a) • ContinuousLinearMap.snd ℝ ℝ ℝ)
-  let L : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ) := ContinuousLinearEquiv.equivOfInverse T T_inv
-    (fun v ↦ by
-      rw [clm_prod_linear_apply, clm_prod_linear_apply]
-      ext <;> simp only <;> [linear_combination -v.1 * hdet; linear_combination -v.2 * hdet])
-    (fun w ↦ by
-      rw [clm_prod_linear_apply, clm_prod_linear_apply]
+  let L : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ) := ContinuousLinearEquiv.ofContinuousLinearMap T T_inv
+    (ContinuousLinearMap.ext fun w ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        clm_prod_linear_apply, clm_prod_linear_apply]
       ext <;> simp only <;> [linear_combination -w.1 * hdet; linear_combination -w.2 * hdet])
+    (ContinuousLinearMap.ext fun v ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        clm_prod_linear_apply, clm_prod_linear_apply]
+      ext <;> simp only <;> [linear_combination -v.1 * hdet; linear_combination -v.2 * hdet])
   obtain ⟨Θ, hΘ, h0_src, _, hG_src_an, hΘ_symm_an⟩ :=
     hG_an.exists_openPartialHomeomorph (L := L) hG_fd.fderiv Filter.univ_mem
   exact isPlanarIsochronousCenter_of_conj_rotational_one h0_src (subset_univ _)
@@ -962,17 +969,17 @@ via `A, B : Matrix.GeneralLinearGroup (Fin 2) R`. -/
 def IsPlanarLinearlyEquivalent (f₁ f₂ g₁ g₂ : MvPolynomial (Fin 2) R) : Prop :=
   ∃ A B : Matrix.GeneralLinearGroup (Fin 2) R,
     let σ : MvPolynomial (Fin 2) R →ₐ[R] MvPolynomial (Fin 2) R :=
-      aeval (fun i ↦ ∑ j : Fin 2, C (B.1 i j) * X j)
-    g₁ = C (A.1 0 0) * σ f₁ + C (A.1 0 1) * σ f₂ ∧
-      g₂ = C (A.1 1 0) * σ f₁ + C (A.1 1 1) * σ f₂
+      aeval (fun i ↦ ∑ j : Fin 2, C (B.val i j) * X j)
+    g₁ = C (A.val 0 0) * σ f₁ + C (A.val 0 1) * σ f₂ ∧
+      g₂ = C (A.val 1 0) * σ f₁ + C (A.val 1 1) * σ f₂
 
 private lemma isPlanarLinearlyEquivalent_aux (f₁ f₂ g₁ g₂ : MvPolynomial (Fin 2) R) :
     IsPlanarLinearlyEquivalent f₁ f₂ g₁ g₂ ↔
       ∃ A B : Matrix.GeneralLinearGroup (Fin 2) R,
         let σ : MvPolynomial (Fin 2) R →ₐ[R] MvPolynomial (Fin 2) R :=
-          aeval (fun i ↦ ∑ j : Fin 2, C (B.1 i j) * X j)
-        g₁ = C (A.1 0 0) * σ f₁ + C (A.1 0 1) * σ f₂ ∧
-          g₂ = C (A.1 1 0) * σ f₁ + C (A.1 1 1) * σ f₂ :=
+          aeval (fun i ↦ ∑ j : Fin 2, C (B.val i j) * X j)
+        g₁ = C (A.val 0 0) * σ f₁ + C (A.val 0 1) * σ f₂ ∧
+          g₂ = C (A.val 1 0) * σ f₁ + C (A.val 1 1) * σ f₂ :=
   Iff.rfl
 
 /-- Definitional equality for `MvPolynomial.IsPlanarLinearlyEquivalent`. -/
@@ -980,9 +987,9 @@ theorem isPlanarLinearlyEquivalent_def (f₁ f₂ g₁ g₂ : MvPolynomial (Fin 
     IsPlanarLinearlyEquivalent f₁ f₂ g₁ g₂ =
       ∃ A B : Matrix.GeneralLinearGroup (Fin 2) R,
         let σ : MvPolynomial (Fin 2) R →ₐ[R] MvPolynomial (Fin 2) R :=
-          aeval (fun i ↦ ∑ j : Fin 2, C (B.1 i j) * X j)
-        g₁ = C (A.1 0 0) * σ f₁ + C (A.1 0 1) * σ f₂ ∧
-          g₂ = C (A.1 1 0) * σ f₁ + C (A.1 1 1) * σ f₂ :=
+          aeval (fun i ↦ ∑ j : Fin 2, C (B.val i j) * X j)
+        g₁ = C (A.val 0 0) * σ f₁ + C (A.val 0 1) * σ f₂ ∧
+          g₂ = C (A.val 1 0) * σ f₁ + C (A.val 1 1) * σ f₂ :=
   propext (isPlanarLinearlyEquivalent_aux f₁ f₂ g₁ g₂)
 
 @[simp, grind =] theorem isPlanarLinearlyEquivalent_iff
@@ -990,9 +997,9 @@ theorem isPlanarLinearlyEquivalent_def (f₁ f₂ g₁ g₂ : MvPolynomial (Fin 
     IsPlanarLinearlyEquivalent f₁ f₂ g₁ g₂ ↔
       ∃ A B : Matrix.GeneralLinearGroup (Fin 2) R,
         let σ : MvPolynomial (Fin 2) R →ₐ[R] MvPolynomial (Fin 2) R :=
-          aeval (fun i ↦ ∑ j : Fin 2, C (B.1 i j) * X j)
-        g₁ = C (A.1 0 0) * σ f₁ + C (A.1 0 1) * σ f₂ ∧
-          g₂ = C (A.1 1 0) * σ f₁ + C (A.1 1 1) * σ f₂ :=
+          aeval (fun i ↦ ∑ j : Fin 2, C (B.val i j) * X j)
+        g₁ = C (A.val 0 0) * σ f₁ + C (A.val 0 1) * σ f₂ ∧
+          g₂ = C (A.val 1 0) * σ f₁ + C (A.val 1 1) * σ f₂ :=
   isPlanarLinearlyEquivalent_aux f₁ f₂ g₁ g₂
 
 /-- Reflexivity of `MvPolynomial.IsPlanarLinearlyEquivalent`. -/
@@ -1015,34 +1022,37 @@ theorem IsPlanarLinearlyEquivalent.symm {f₁ f₂ g₁ g₂ : MvPolynomial (Fin
     IsPlanarLinearlyEquivalent g₁ g₂ f₁ f₂ := by
   obtain ⟨A, B, hg₁, hg₂⟩ := isPlanarLinearlyEquivalent_iff.mp h
   refine isPlanarLinearlyEquivalent_iff.mpr ⟨A⁻¹, B⁻¹, ?_⟩
-  change f₁ = C ((A⁻¹).1 0 0) * planarLinAlgHom (B⁻¹).1 g₁ +
-      C ((A⁻¹).1 0 1) * planarLinAlgHom (B⁻¹).1 g₂ ∧
-    f₂ = C ((A⁻¹).1 1 0) * planarLinAlgHom (B⁻¹).1 g₁ +
-      C ((A⁻¹).1 1 1) * planarLinAlgHom (B⁻¹).1 g₂
-  have hB : planarLinAlgHom (B⁻¹).1 (planarLinAlgHom B.1 f₁) = f₁ ∧
-      planarLinAlgHom (B⁻¹).1 (planarLinAlgHom B.1 f₂) = f₂ := by
-    have hcomp := planarLinAlgHom_comp B.1 (B⁻¹).1
-    rw [show B.1 * (B⁻¹).1 = (1 : Matrix (Fin 2) (Fin 2) R) from Units.mul_inv B,
+  change f₁ = C ((A⁻¹).val 0 0) * planarLinAlgHom (B⁻¹).val g₁ +
+      C ((A⁻¹).val 0 1) * planarLinAlgHom (B⁻¹).val g₂ ∧
+    f₂ = C ((A⁻¹).val 1 0) * planarLinAlgHom (B⁻¹).val g₁ +
+      C ((A⁻¹).val 1 1) * planarLinAlgHom (B⁻¹).val g₂
+  have hB : planarLinAlgHom (B⁻¹).val (planarLinAlgHom B.val f₁) = f₁ ∧
+      planarLinAlgHom (B⁻¹).val (planarLinAlgHom B.val f₂) = f₂ := by
+    have hcomp := planarLinAlgHom_comp B.val (B⁻¹).val
+    rw [show B.val * (B⁻¹).val = (1 : Matrix (Fin 2) (Fin 2) R) from Units.mul_inv B,
       planarLinAlgHom_one] at hcomp
     exact ⟨AlgHom.congr_fun hcomp f₁, AlgHom.congr_fun hcomp f₂⟩
-  have hA00 : (A⁻¹).1 0 0 * A.1 0 0 + (A⁻¹).1 0 1 * A.1 1 0 = 1 := by
+  have hA00 : (A⁻¹).val 0 0 * A.val 0 0 + (A⁻¹).val 0 1 * A.val 1 0 = 1 := by
     simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun (Units.inv_mul A) 0) 0
-  have hA01 : (A⁻¹).1 0 0 * A.1 0 1 + (A⁻¹).1 0 1 * A.1 1 1 = 0 := by
+  have hA01 : (A⁻¹).val 0 0 * A.val 0 1 + (A⁻¹).val 0 1 * A.val 1 1 = 0 := by
     simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun (Units.inv_mul A) 0) 1
-  have hA10 : (A⁻¹).1 1 0 * A.1 0 0 + (A⁻¹).1 1 1 * A.1 1 0 = 0 := by
+  have hA10 : (A⁻¹).val 1 0 * A.val 0 0 + (A⁻¹).val 1 1 * A.val 1 0 = 0 := by
     simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun (Units.inv_mul A) 1) 0
-  have hA11 : (A⁻¹).1 1 0 * A.1 0 1 + (A⁻¹).1 1 1 * A.1 1 1 = 1 := by
+  have hA11 : (A⁻¹).val 1 0 * A.val 0 1 + (A⁻¹).val 1 1 * A.val 1 1 = 1 := by
     simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun (Units.inv_mul A) 1) 1
-  rw [show g₁ = C (A.1 0 0) * planarLinAlgHom B.1 f₁ +
-    C (A.1 0 1) * planarLinAlgHom B.1 f₂ from hg₁,
-    show g₂ = C (A.1 1 0) * planarLinAlgHom B.1 f₁ + C (A.1 1 1) * planarLinAlgHom B.1 f₂ from hg₂]
+  rw [show g₁ = C (A.val 0 0) * planarLinAlgHom B.val f₁ +
+    C (A.val 0 1) * planarLinAlgHom B.val f₂ from hg₁,
+    show g₂ = C (A.val 1 0) * planarLinAlgHom B.val f₁ +
+        C (A.val 1 1) * planarLinAlgHom B.val f₂ from hg₂]
   simp only [map_add, map_mul, planarLinAlgHom_C, hB.1, hB.2]
   constructor
-  · calc f₁ = C ((A⁻¹).1 0 0 * A.1 0 0 + (A⁻¹).1 0 1 * A.1 1 0) * f₁ +
-            C ((A⁻¹).1 0 0 * A.1 0 1 + (A⁻¹).1 0 1 * A.1 1 1) * f₂ := by rw [hA00, hA01]; simp
+  · calc f₁ = C ((A⁻¹).val 0 0 * A.val 0 0 + (A⁻¹).val 0 1 * A.val 1 0) * f₁ +
+            C ((A⁻¹).val 0 0 * A.val 0 1 + (A⁻¹).val 0 1 * A.val 1 1) * f₂ := by
+                rw [hA00, hA01]; simp
       _ = _ := by simp only [map_add, map_mul]; ring
-  · calc f₂ = C ((A⁻¹).1 1 0 * A.1 0 0 + (A⁻¹).1 1 1 * A.1 1 0) * f₁ +
-            C ((A⁻¹).1 1 0 * A.1 0 1 + (A⁻¹).1 1 1 * A.1 1 1) * f₂ := by rw [hA10, hA11]; simp
+  · calc f₂ = C ((A⁻¹).val 1 0 * A.val 0 0 + (A⁻¹).val 1 1 * A.val 1 0) * f₁ +
+            C ((A⁻¹).val 1 0 * A.val 0 1 + (A⁻¹).val 1 1 * A.val 1 1) * f₂ := by
+                rw [hA10, hA11]; simp
       _ = _ := by simp only [map_add, map_mul]; ring
 
 /-- Transitivity of `MvPolynomial.IsPlanarLinearlyEquivalent`. -/
@@ -1053,22 +1063,22 @@ theorem IsPlanarLinearlyEquivalent.trans {f₁ f₂ g₁ g₂ h₁ h₂ : MvPoly
   obtain ⟨A₁, B₁, hg₁, hg₂⟩ := isPlanarLinearlyEquivalent_iff.mp hfg
   obtain ⟨A₂, B₂, hh₁, hh₂⟩ := isPlanarLinearlyEquivalent_iff.mp hgh
   refine isPlanarLinearlyEquivalent_iff.mpr ⟨A₂ * A₁, B₁ * B₂, ?_⟩
-  change h₁ = C ((A₂ * A₁).1 0 0) * planarLinAlgHom (B₁ * B₂).1 f₁ +
-      C ((A₂ * A₁).1 0 1) * planarLinAlgHom (B₁ * B₂).1 f₂ ∧
-    h₂ = C ((A₂ * A₁).1 1 0) * planarLinAlgHom (B₁ * B₂).1 f₁ +
-      C ((A₂ * A₁).1 1 1) * planarLinAlgHom (B₁ * B₂).1 f₂
-  have hB : planarLinAlgHom (B₁ * B₂).1 f₁ = planarLinAlgHom B₂.1 (planarLinAlgHom B₁.1 f₁) ∧
-      planarLinAlgHom (B₁ * B₂).1 f₂ = planarLinAlgHom B₂.1 (planarLinAlgHom B₁.1 f₂) :=
-    ⟨AlgHom.congr_fun (planarLinAlgHom_comp B₁.1 B₂.1).symm f₁,
-      AlgHom.congr_fun (planarLinAlgHom_comp B₁.1 B₂.1).symm f₂⟩
-  rw [show h₁ = C (A₂.1 0 0) * planarLinAlgHom B₂.1 g₁ +
-    C (A₂.1 0 1) * planarLinAlgHom B₂.1 g₂ from hh₁,
-    show h₂ = C (A₂.1 1 0) * planarLinAlgHom B₂.1 g₁ +
-      C (A₂.1 1 1) * planarLinAlgHom B₂.1 g₂ from hh₂,
-    show g₁ = C (A₁.1 0 0) * planarLinAlgHom B₁.1 f₁ +
-      C (A₁.1 0 1) * planarLinAlgHom B₁.1 f₂ from hg₁,
-    show g₂ = C (A₁.1 1 0) * planarLinAlgHom B₁.1 f₁ +
-      C (A₁.1 1 1) * planarLinAlgHom B₁.1 f₂ from hg₂,
+  change h₁ = C ((A₂ * A₁).val 0 0) * planarLinAlgHom (B₁ * B₂).val f₁ +
+      C ((A₂ * A₁).val 0 1) * planarLinAlgHom (B₁ * B₂).val f₂ ∧
+    h₂ = C ((A₂ * A₁).val 1 0) * planarLinAlgHom (B₁ * B₂).val f₁ +
+      C ((A₂ * A₁).val 1 1) * planarLinAlgHom (B₁ * B₂).val f₂
+  have hB : planarLinAlgHom (B₁ * B₂).val f₁ = planarLinAlgHom B₂.val (planarLinAlgHom B₁.val f₁) ∧
+      planarLinAlgHom (B₁ * B₂).val f₂ = planarLinAlgHom B₂.val (planarLinAlgHom B₁.val f₂) :=
+    ⟨AlgHom.congr_fun (planarLinAlgHom_comp B₁.val B₂.val).symm f₁,
+      AlgHom.congr_fun (planarLinAlgHom_comp B₁.val B₂.val).symm f₂⟩
+  rw [show h₁ = C (A₂.val 0 0) * planarLinAlgHom B₂.val g₁ +
+    C (A₂.val 0 1) * planarLinAlgHom B₂.val g₂ from hh₁,
+    show h₂ = C (A₂.val 1 0) * planarLinAlgHom B₂.val g₁ +
+      C (A₂.val 1 1) * planarLinAlgHom B₂.val g₂ from hh₂,
+    show g₁ = C (A₁.val 0 0) * planarLinAlgHom B₁.val f₁ +
+      C (A₁.val 0 1) * planarLinAlgHom B₁.val f₂ from hg₁,
+    show g₂ = C (A₁.val 1 0) * planarLinAlgHom B₁.val f₁ +
+      C (A₁.val 1 1) * planarLinAlgHom B₁.val f₂ from hg₂,
     hB.1, hB.2]
   simp only [map_add, map_mul, planarLinAlgHom_C, Units.val_mul, Matrix.mul_apply,
     Fin.sum_univ_two]

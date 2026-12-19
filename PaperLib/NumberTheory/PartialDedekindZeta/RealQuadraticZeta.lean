@@ -7,9 +7,12 @@ public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import TauCeti.NumberTheory.NumberField.Quadratic.Model
 
 import Mathlib.Algebra.Group.Subgroup.Pointwise
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.NumberTheory.FundamentalDiscriminant
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import PaperLib.NumberTheory.ZetaValue.PartialZetaShintani
@@ -32,13 +35,13 @@ import TauCeti.NumberTheory.NumberField.WorkedExamples.Sqrt2.Units
 This module defines H. Lang's rational partial-zeta expression `NumberField.langPartialZetaFormula`
 and the Siegel–Zagier divisor sum `NumberField.siegelZagierZetaFormula` for real quadratic number
 fields at $s = -1$, proves their unconditional symmetries, $\mathbb{Q}(\sqrt{2})$ evaluation, and
-normalization-sharpness counterexample under standard Lean axioms, proves H. Lang's (1968) partial
-zeta theorem `NumberField.partialDedekindZetaC_neg_one_eq_lang` and its direct-class, rationality,
-and class-number-one consequences unconditionally under standard Lean axioms via unimodular Shintani
-cone cycles and the weight-$4$ $\mathrm{GL}_2(\mathbb{Z})$ Eisenstein $1$-cocycle, and proves the
-Siegel–Zagier divisor-sum formula `NumberField.dedekindZetaC_neg_one_eq_siegel_zagier` and its
-rational, class-sum, and even-discriminant consequences directly under standard Lean axioms via
-Zagier's reduced-form Shintani cone zeta decomposition.
+normalization-sharpness counterexample under standard Lean axioms, proves the Siegel–Zagier
+divisor-sum formula `NumberField.dedekindZetaC_neg_one_eq_siegel_zagier` and its rational,
+class-sum, and even-discriminant consequences directly under standard Lean axioms via Zagier's
+reduced-form Shintani cone zeta decomposition, and proves H. Lang's (1968) partial zeta theorem
+`NumberField.partialDedekindZetaC_neg_one_eq_lang` and its direct-class, rationality, and
+class-number-one consequences unconditionally under standard Lean axioms via unimodular Shintani
+cone cycles and the weight-$4$ $\mathrm{GL}_2(\mathbb{Z})$ Eisenstein $1$-cocycle.
 
 ## Main declarations
 
@@ -79,25 +82,27 @@ Zagier's reduced-form Shintani cone zeta decomposition.
 
 ## References
 
-- H. Lang, *Über eine Gattung elementar-arithmetischer Klasseninvarianten reell-quadratischer
+* H. Lang, *Über eine Gattung elementar-arithmetischer Klasseninvarianten reell-quadratischer
   Zahlkörper*, Journal für die reine und angewandte Mathematik **233** (1968), 123–175,
   DOI: `10.1515/crll.1968.233.123`.
-- C. L. Siegel, *Berechnung von Zetafunktionen an ganzzahligen Stellen*, Nachr. Akad. Wiss.
+* C. L. Siegel, *Berechnung von Zetafunktionen an ganzzahligen Stellen*, Nachr. Akad. Wiss.
   Göttingen Math.-Phys. Kl. II **10** (1969), 87–102; reprinted in *Gesammelte Abhandlungen*,
   Vol. IV, Springer, Berlin, 1979, pp. 82–97, DOI: `10.1007/978-3-642-61867-3_7`.
-- H. Cohen, *Sums involving the values at negative integers of $L$-functions of quadratic
+* H. Cohen, *Sums involving the values at negative integers of $L$-functions of quadratic
   characters*, Mathematische Annalen **217** (1975), 271–285, DOI: `10.1007/bf01436180`.
-- D. Zagier, *A Kronecker limit formula for real quadratic fields*, Mathematische Annalen
+* D. Zagier, *A Kronecker limit formula for real quadratic fields*, Mathematische Annalen
   **213** (1975), 153–184, DOI: `10.1007/bf01343950`.
-- D. Zagier, *On the values at negative integers of the zeta-function of a real quadratic field*,
+* D. Zagier, *On the values at negative integers of the zeta-function of a real quadratic field*,
   L'Enseignement Mathématique (2) **22** (1976), 55–95, DOI: `10.5169/seals-48175`,
   zbMATH: `0334.12021`.
-- T. Shintani, *On evaluation of zeta functions of totally real algebraic number fields at
+* T. Shintani, *On evaluation of zeta functions of totally real algebraic number fields at
   non-positive integers*, J. Fac. Sci. Univ. Tokyo Sect. IA Math. **23** (1976), 393–417,
   DOI: `10.15083/00039702`, zbMATH: `0349.12007`.
-- D. Zagier, *Zetafunktionen und quadratische Körper: Eine Einführung in die höhere Zahlentheorie*,
+* D. Zagier, *Zetafunktionen und quadratische Körper: Eine Einführung in die höhere Zahlentheorie*,
   Hochschultext, Springer-Verlag, Berlin–Heidelberg–New York, 1981,
   DOI: `10.1007/978-3-642-61829-1`, ISBN: `978-3-540-10603-6`.
+* Kalyan Chakraborty, Azizul Hoque, *Fields with small class group in the family
+  $\mathbb{Q}(\sqrt{9m^2+2m})$*, arXiv:2504.02319 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,14 +213,14 @@ $\mathcal{Z}(D) = \frac{1}{60} \sum_{|b| < \sqrt{D},\, b^2 \equiv D \pmod{4}}
 @[expose] noncomputable def siegelZagierZetaFormula (D : ℤ) : ℚ :=
   (1 / 60 : ℚ) *
     ∑ᶠ b : {b : ℤ // |(b : ℝ)| < Real.sqrt (D : ℝ) ∧ b ^ 2 ≡ D [ZMOD 4]},
-      (ArithmeticFunction.sigma 1 ((D - b.1 ^ 2) / 4).toNat : ℚ)
+      (ArithmeticFunction.sigma 1 ((D - b.val ^ 2) / 4).toNat : ℚ)
 
 /-- Definitional unfolding of `NumberField.siegelZagierZetaFormula`. -/
 theorem siegelZagierZetaFormula_def (D : ℤ) :
     siegelZagierZetaFormula D =
       (1 / 60 : ℚ) *
         ∑ᶠ b : {b : ℤ // |(b : ℝ)| < Real.sqrt (D : ℝ) ∧ b ^ 2 ≡ D [ZMOD 4]},
-          (ArithmeticFunction.sigma 1 ((D - b.1 ^ 2) / 4).toNat : ℚ) := rfl
+          (ArithmeticFunction.sigma 1 ((D - b.val ^ 2) / 4).toNat : ℚ) := rfl
 
 private lemma abs_cast_lt_sqrt_iff {b D : ℤ} :
     |(b : ℝ)| < Real.sqrt (D : ℝ) ↔ b ^ 2 < D := by
@@ -241,9 +246,9 @@ private lemma finite_siegelZagierSubtype (D : ℤ) :
       (fun b : ℤ ↦ b ^ 2 < D ∧ b ^ 2 ≡ D [ZMOD 4])
   refine Finite.of_injective
     (fun b : {b : ℤ // |(b : ℝ)| < Real.sqrt (D : ℝ) ∧ b ^ 2 ≡ D [ZMOD 4]} ↦
-      (⟨b.1, Finset.mem_filter.mpr
-        ⟨mem_Icc_natAbs_of_sq_lt (abs_cast_lt_sqrt_iff.mp b.2.1),
-          abs_cast_lt_sqrt_iff.mp b.2.1, b.2.2⟩⟩ : S)) ?_
+      (⟨b.val, Finset.mem_filter.mpr
+        ⟨mem_Icc_natAbs_of_sq_lt (abs_cast_lt_sqrt_iff.mp b.property.1),
+          abs_cast_lt_sqrt_iff.mp b.property.1, b.property.2⟩⟩ : S)) ?_
   rintro ⟨a, ha⟩ ⟨b, hb⟩ h
   cases h
   rfl
@@ -262,9 +267,9 @@ private lemma finite_evenDiscrSubtype (d : ℤ) :
   let S : Finset ℤ := (Finset.Icc (-d) d).filter (fun ℓ : ℤ ↦ ℓ ^ 2 < d)
   refine Finite.of_injective
     (fun ℓ : {ℓ : ℤ // |(ℓ : ℝ)| < Real.sqrt (d : ℝ)} ↦
-      (⟨ℓ.1, Finset.mem_filter.mpr
-        ⟨mem_Icc_of_sq_lt (abs_cast_lt_sqrt_iff.mp ℓ.2),
-          abs_cast_lt_sqrt_iff.mp ℓ.2⟩⟩ : S)) ?_
+      (⟨ℓ.val, Finset.mem_filter.mpr
+        ⟨mem_Icc_of_sq_lt (abs_cast_lt_sqrt_iff.mp ℓ.property),
+          abs_cast_lt_sqrt_iff.mp ℓ.property⟩⟩ : S)) ?_
   rintro ⟨a, ha⟩ ⟨b, hb⟩ h
   cases h
   rfl
@@ -283,9 +288,9 @@ theorem siegelZagierZetaFormula_eq_sum_Icc (D : ℤ) :
     Fintype.ofFinite _
   rw [siegelZagierZetaFormula_def, finsum_eq_sum_of_fintype]
   congr 1
-  refine Finset.sum_nbij (fun b ↦ b.1) (fun b _ ↦ Finset.mem_filter.mpr
-      ⟨mem_Icc_natAbs_of_sq_lt (abs_cast_lt_sqrt_iff.mp b.2.1),
-        abs_cast_lt_sqrt_iff.mp b.2.1, b.2.2⟩)
+  refine Finset.sum_nbij (fun b ↦ b.val) (fun b _ ↦ Finset.mem_filter.mpr
+      ⟨mem_Icc_natAbs_of_sq_lt (abs_cast_lt_sqrt_iff.mp b.property.1),
+        abs_cast_lt_sqrt_iff.mp b.property.1, b.property.2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun b hb ↦ ⟨⟨b, abs_cast_lt_sqrt_iff.mpr (Finset.mem_filter.mp hb).2.1,
       (Finset.mem_filter.mp hb).2.2⟩, Finset.mem_univ _, rfl⟩)
@@ -298,7 +303,7 @@ theorem siegelZagierZetaFormula_four_mul {d : ℤ} (hd : 0 < d) :
     siegelZagierZetaFormula (4 * d) =
       (1 / 60 : ℚ) *
         ∑ᶠ ℓ : {ℓ : ℤ // |(ℓ : ℝ)| < Real.sqrt (d : ℝ)},
-          (ArithmeticFunction.sigma 1 (d - ℓ.1 ^ 2).toNat : ℚ) := by
+          (ArithmeticFunction.sigma 1 (d - ℓ.val ^ 2).toNat : ℚ) := by
   have hd_pos : 0 < 4 * d := by omega
   have h2dvd : ∀ {b : ℤ}, b ^ 2 ≡ 4 * d [ZMOD 4] → 2 ∣ b := by
     intro b hb
@@ -327,30 +332,30 @@ theorem siegelZagierZetaFormula_four_mul {d : ℤ} (hd : 0 < d) :
   let e : {ℓ : ℤ // |(ℓ : ℝ)| < Real.sqrt (d : ℝ)} ≃
       {b : ℤ // |(b : ℝ)| < Real.sqrt ((4 * d : ℤ) : ℝ) ∧ b ^ 2 ≡ 4 * d [ZMOD 4]} :=
     { toFun := fun ℓ ↦
-        ⟨2 * ℓ.1, by
+        ⟨2 * ℓ.val, by
           rw [hsqrt4, Int.cast_mul, Int.cast_ofNat, abs_mul, abs_of_pos (by norm_num)]
-          exact mul_lt_mul_of_pos_left ℓ.2 (by norm_num),
-          Int.modEq_iff_dvd.mpr ⟨d - ℓ.1 ^ 2, by ring⟩⟩
+          exact mul_lt_mul_of_pos_left ℓ.property (by norm_num),
+          Int.modEq_iff_dvd.mpr ⟨d - ℓ.val ^ 2, by ring⟩⟩
       invFun := fun b ↦
-        ⟨b.1 / 2, by
-          have hb_pos : |(b.1 : ℝ)| < 2 * Real.sqrt (d : ℝ) := hsqrt4 ▸ b.2.1
-          obtain ⟨ℓ, hℓ⟩ := h2dvd b.2.2
+        ⟨b.val / 2, by
+          have hb_pos : |(b.val : ℝ)| < 2 * Real.sqrt (d : ℝ) := hsqrt4 ▸ b.property.1
+          obtain ⟨ℓ, hℓ⟩ := h2dvd b.property.2
           rw [hℓ, Int.mul_ediv_cancel_left _ (by decide)]
           rw [hℓ, Int.cast_mul, Int.cast_ofNat, abs_mul, abs_of_pos (by norm_num)] at hb_pos
           linarith [Real.sqrt_pos.mpr (show (0 : ℝ) < (d : ℝ) by exact_mod_cast hd),
             Real.sqrt_pos.mpr (show (0 : ℝ) < ((4 * d : ℤ) : ℝ) by exact_mod_cast hd_pos)]⟩
       left_inv := fun ℓ ↦ Subtype.ext (Int.mul_ediv_cancel_left _ (by decide))
       right_inv := fun b ↦ by
-        obtain ⟨ℓ, hℓ⟩ := h2dvd b.2.2
+        obtain ⟨ℓ, hℓ⟩ := h2dvd b.property.2
         refine Subtype.ext ?_
-        change 2 * (b.1 / 2) = b.1
+        change 2 * (b.val / 2) = b.val
         rw [hℓ, Int.mul_ediv_cancel_left _ (by decide)] }
   rw [siegelZagierZetaFormula_def, ← finsum_comp_equiv e.symm]
   congr 1
   refine finsum_congr fun b ↦ ?_
-  have hb_eq : (e.symm b).1 = b.1 / 2 := rfl
-  obtain ⟨ℓ, hℓ⟩ := h2dvd b.2.2
-  have hdiv : b.1 / 2 = ℓ := by rw [hℓ, Int.mul_ediv_cancel_left _ (by decide)]
+  have hb_eq : (e.symm b).val = b.val / 2 := rfl
+  obtain ⟨ℓ, hℓ⟩ := h2dvd b.property.2
+  have hdiv : b.val / 2 = ℓ := by rw [hℓ, Int.mul_ediv_cancel_left _ (by decide)]
   rw [hb_eq, hdiv, hℓ]
   have hsimp : (4 * d - (2 * ℓ) ^ 2) / 4 = d - ℓ ^ 2 := by
     rw [show 4 * d - (2 * ℓ) ^ 2 = 4 * (d - ℓ ^ 2) by ring]
@@ -369,9 +374,9 @@ theorem siegelZagierZetaFormula_four_mul_eq_sum_Icc {d : ℤ} (hd : 0 < d) :
   let _ : Fintype {ℓ : ℤ // |(ℓ : ℝ)| < Real.sqrt (d : ℝ)} := Fintype.ofFinite _
   rw [siegelZagierZetaFormula_four_mul hd, finsum_eq_sum_of_fintype]
   congr 1
-  refine Finset.sum_nbij (fun ℓ ↦ ℓ.1) (fun ℓ _ ↦ Finset.mem_filter.mpr
-      ⟨mem_Icc_of_sq_lt (abs_cast_lt_sqrt_iff.mp ℓ.2),
-        abs_cast_lt_sqrt_iff.mp ℓ.2⟩)
+  refine Finset.sum_nbij (fun ℓ ↦ ℓ.val) (fun ℓ _ ↦ Finset.mem_filter.mpr
+      ⟨mem_Icc_of_sq_lt (abs_cast_lt_sqrt_iff.mp ℓ.property),
+        abs_cast_lt_sqrt_iff.mp ℓ.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun ℓ hℓ ↦ ⟨⟨ℓ, abs_cast_lt_sqrt_iff.mpr (Finset.mem_filter.mp hℓ).2⟩,
       Finset.mem_univ _, rfl⟩)
@@ -792,7 +797,8 @@ theorem langPartialZetaFormula_sqrt_two_eq_one_div_twelve :
 /-- **Sharpness of $|\iota(\varepsilon)| > 1$ in Lang's formula** (under standard Lean axioms):
 on `K = QuadraticAlgebra ℚ 2 0`, both `ε₁ = 1 + √2` and `ε₂ = ε₁⁻¹ = -1 + √2` generate
 `(𝓞 K)ˣ` modulo `NumberField.Units.torsion K`, yet `langPartialZetaFormula` evaluates to `1 / 12`
-at `ε₁` and `-1 / 12` at `ε₂`, so `partialDedekindZetaC K 1 (-1)` cannot equal
+at `ε₁` and `-1 / 12` at `ε₂`, so
+`TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K) 1 (-1)` cannot equal
 `(langPartialZetaFormula K ι ε 𝔞 b : ℂ)` for every generator modulo torsion without the
 normalization `1 < |ι ε|`. -/
 theorem not_forall_eq_langPartialZetaFormula_without_abs_gt_one :
@@ -807,7 +813,8 @@ theorem not_forall_eq_langPartialZetaFormula_without_abs_gt_one :
       ¬ (∀ ε : (𝓞 (QuadraticAlgebra ℚ (2 : ℚ) 0))ˣ,
           Subgroup.closure {ε} ⊔
             NumberField.Units.torsion (QuadraticAlgebra ℚ (2 : ℚ) 0) = ⊤ →
-          partialDedekindZetaC (QuadraticAlgebra ℚ (2 : ℚ) 0) 1 (-1) =
+          TauCeti.LFunctions.partialZeta
+              (TauCeti.GlobalNumberFields.Modulus.one (QuadraticAlgebra ℚ (2 : ℚ) 0)) 1 (-1) =
             (langPartialZetaFormula (QuadraticAlgebra ℚ (2 : ℚ) 0) ι ε 𝔞 b : ℂ)) := by
   have hgen1 : Subgroup.closure {sqrtTwoFundUnit} ⊔
       NumberField.Units.torsion (QuadraticAlgebra ℚ (2 : ℚ) 0) = ⊤ :=
@@ -854,7 +861,9 @@ theorem partialDedekindZetaC_neg_one_eq_lang
     (A : ClassGroup (𝓞 K)) (𝔞 : (Ideal (𝓞 K))⁰)
     (h𝔞 : ClassGroup.mk0 𝔞 = A⁻¹)
     (b : Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K))) :
-    partialDedekindZetaC K A (-1) = (langPartialZetaFormula K ι ε 𝔞 b : ℂ) := by
+    TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (-1) =
+      (langPartialZetaFormula K ι ε 𝔞 b : ℂ) := by
   rw [PaperLib.NumberTheory.partialDedekindZetaC_neg_one_eq_cocycle K hK ι ε hε hε_gt A 𝔞 h𝔞 b]
   congr 1
   set M := PaperLib.NumberTheory.unitBasisGL b ε
@@ -869,9 +878,7 @@ theorem partialDedekindZetaC_neg_one_eq_lang
     exact (one_lt_pow₀ hε_gt hn.ne').ne' habs
   have hc0 : unitBasisMatrix b (ε : 𝓞 K) 1 0 ≠ 0 :=
     right_ne_zero_of_mul (mul_offDiag_unitBasisMatrix_ne_zero b hnt)
-  have hc : M 1 0 ≠ 0 := by
-    rw [PaperLib.NumberTheory.val_unitBasisGL]
-    exact hc0
+  have hc : M 1 0 ≠ 0 := by rw [PaperLib.NumberTheory.val_unitBasisGL]; exact hc0
   have heig : M • Q = ((M.det : ℤ) : ℚ) • Q := by
     rw [PaperLib.NumberTheory.det_unitBasisGL]
     exact PaperLib.NumberTheory.quadFormAct_unitBasisGL hK 𝔞 b ε
@@ -885,12 +892,12 @@ theorem partialDedekindZetaC_neg_one_eq_lang
     rcases Int.isUnit_iff.mp (ε.isUnit.map (Algebra.norm ℤ)) with h | h <;> simp [h]
   have hcQ : (unitBasisMatrix b (ε : 𝓞 K) 1 0 : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hc0
   have hN_ne : (Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr (mt Ideal.absNorm_eq_zero_iff.mp (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.2))
+    Nat.cast_ne_zero.mpr
+      (mt Ideal.absNorm_eq_zero_iff.mp (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.property))
   rw [hcol, hsgn]
   simp only [M, Q, PaperLib.NumberTheory.det_unitBasisGL, PaperLib.NumberTheory.idealBasisForm_c,
     PaperLib.NumberTheory.val_unitBasisGL]
-  dsimp only [langPartialZetaFormula]
-  field_simp [hdet_ne, hcQ, hN_ne]
+  dsimp only [langPartialZetaFormula]; field_simp [hdet_ne, hcQ, hN_ne]
 
 /-- **Direct-class form of Lang's partial zeta formula at $s = -1$**: when $\mathfrak{a} \in A$
 directly (instead of $A^{-1}$), quadratic class-inversion symmetry
@@ -905,8 +912,11 @@ theorem partialDedekindZetaC_neg_one_of_mk0_eq
     (A : ClassGroup (𝓞 K)) (𝔞 : (Ideal (𝓞 K))⁰)
     (h𝔞 : ClassGroup.mk0 𝔞 = A)
     (b : Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K))) :
-    partialDedekindZetaC K A (-1) = (langPartialZetaFormula K ι ε 𝔞 b : ℂ) := by
-  rw [← partialDedekindZetaC_inv_of_finrank_eq_two hK A (-1)]
+    TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (-1) =
+      (langPartialZetaFormula K ι ε 𝔞 b : ℂ) := by
+  rw [← partialZeta_one_inv_of_finrank_eq_two hK
+    (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (-1), ← map_inv]
   exact partialDedekindZetaC_neg_one_eq_lang K hK ι ε hε hε_gt A⁻¹ 𝔞 (by simpa using h𝔞) b
 
 /-- **Rationality of real quadratic partial Dedekind zeta values at $s = -1$**: for every real
@@ -915,7 +925,8 @@ $\zeta_K(-1, A) \in \mathbb{Q}$. -/
 theorem exists_rat_partialDedekindZetaC_neg_one
     (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
     (hK : Module.finrank ℚ K = 2) (A : ClassGroup (𝓞 K)) :
-    ∃ q : ℚ, partialDedekindZetaC K A (-1) = (q : ℂ) := by
+    ∃ q : ℚ, TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (-1) = (q : ℂ) := by
   obtain ⟨w⟩ := (inferInstance : Nonempty (NumberField.InfinitePlace K))
   have hw : w.IsReal := IsTotallyReal.isReal w
   let ι : K →+* ℝ := NumberField.InfinitePlace.embedding_of_isReal hw
@@ -956,7 +967,7 @@ theorem exists_rat_partialDedekindZetaC_neg_one
   let b₁ : Module.Basis (Fin 2) ℤ (𝓞 K) :=
     (NumberField.RingOfIntegers.basis K).reindex (Fintype.equivFinOfCardEq hcard)
   let b : Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K)) :=
-    Ideal.selfBasis b₁ (𝔞 : Ideal (𝓞 K)) (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.2)
+    Ideal.selfBasis b₁ (𝔞 : Ideal (𝓞 K)) (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.property)
   exact ⟨langPartialZetaFormula K ι ε 𝔞 b,
     partialDedekindZetaC_neg_one_eq_lang K hK ι ε hε hε_gt A 𝔞 h𝔞 b⟩
 
@@ -975,7 +986,7 @@ private lemma realQuad_discr_props
     (NumberField.InfinitePlace.even_nrComplexPlaces_iff_zero_lt_discr K).mp
       (by rw [IsTotallyReal.nrComplexPlaces_eq_zero K]; exact Even.zero)
   have hD_fund : Int.IsFundamentalDiscr (NumberField.discr K) :=
-    TauCeti.Multiquadratic.isFundamentalDiscr_discr hK
+    @NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩
   have hD_nsq : ¬ IsSquare (NumberField.discr K) := by
     rintro ⟨m, hm⟩
     have hgt : 2 < |NumberField.discr K| := NumberField.abs_discr_gt_two (by omega)
@@ -1027,21 +1038,35 @@ private lemma shintaniConeZeta_neg_one_reducedForm {D a b c : ℤ} (hD_pos : 0 <
     (a : ℂ) * PaperLib.NumberTheory.shintaniConeZeta
         (((b : ℝ) + Real.sqrt (D : ℝ)) / (2 * (a : ℝ)))
         (((b : ℝ) - Real.sqrt (D : ℝ)) / (2 * (a : ℝ))) (-1) =
-      (PaperLib.NumberTheory.shintaniNegOne (a : ℚ) (b : ℚ) (c : ℚ) : ℂ) := by
+      ((((b : ℚ) ^ 3 - 6 * (a : ℚ) * (b : ℚ) * (c : ℚ)) / (1440 * (a : ℚ) ^ 2) +
+        ((b : ℚ) ^ 3 - 6 * (a : ℚ) * (b : ℚ) * (c : ℚ)) / (1440 * (c : ℚ) ^ 2) +
+        (b : ℚ) / 144 : ℚ) : ℂ) := by
   obtain ⟨hα, hβ⟩ := reducedForm_roots_pos hD_pos hf
   obtain ⟨ha, _, hc, hdisc, _, _⟩ := (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp hf
+  rw [PaperLib.NumberTheory.shintaniConeZeta_neg_one hα hβ]
   have haR : (a : ℝ) ≠ 0 := Int.cast_ne_zero.mpr ha.ne'
+  have hcR : (c : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hc.ne'
   have hdiscR : (b : ℝ) ^ 2 - 4 * (a : ℝ) * (c : ℝ) = (D : ℝ) := by exact_mod_cast hdisc
   have hsq : Real.sqrt (D : ℝ) ^ 2 = (D : ℝ) := Real.sq_sqrt (by exact_mod_cast hD_pos.le)
-  have hsum : ((b : ℝ) + Real.sqrt (D : ℝ)) / (2 * (a : ℝ)) +
-      ((b : ℝ) - Real.sqrt (D : ℝ)) / (2 * (a : ℝ)) = ((b : ℚ) : ℝ) / ((a : ℚ) : ℝ) := by
-    push_cast; ring
-  have hprod : ((b : ℝ) + Real.sqrt (D : ℝ)) / (2 * (a : ℝ)) *
-      (((b : ℝ) - Real.sqrt (D : ℝ)) / (2 * (a : ℝ))) = ((c : ℚ) : ℝ) / ((a : ℚ) : ℝ) := by
-    push_cast; field_simp [haR]; linear_combination hdiscR - hsq
-  simpa only [Rat.cast_intCast] using
-    PaperLib.NumberTheory.shintaniConeZeta_neg_one_of_sum_mul hα hβ
-      (Int.cast_ne_zero.mpr ha.ne') (Int.cast_ne_zero.mpr hc.ne') hsum hprod
+  set αf := ((b : ℝ) + Real.sqrt (D : ℝ)) / (2 * (a : ℝ))
+  set βf := ((b : ℝ) - Real.sqrt (D : ℝ)) / (2 * (a : ℝ))
+  have hsum : αf + βf = (b : ℝ) / (a : ℝ) := by dsimp only [αf, βf]; ring
+  have hprod : αf * βf = (c : ℝ) / (a : ℝ) := by
+    dsimp only [αf, βf]; field_simp [haR]; linear_combination hdiscR - hsq
+  have hreal :
+      (a : ℝ) * (((αf + βf) ^ 3 - 6 * (αf + βf) * αf * βf) / 1440 +
+        ((αf + βf) ^ 3 - 6 * (αf + βf) * αf * βf) / (1440 * αf ^ 2 * βf ^ 2) +
+        (αf + βf) / 144) =
+      (((b : ℝ) ^ 3 - 6 * (a : ℝ) * (b : ℝ) * (c : ℝ)) / (1440 * (a : ℝ) ^ 2) +
+        ((b : ℝ) ^ 3 - 6 * (a : ℝ) * (b : ℝ) * (c : ℝ)) / (1440 * (c : ℝ) ^ 2) +
+        (b : ℝ) / 144) := by
+    rw [show 6 * (αf + βf) * αf * βf = 6 * (αf + βf) * (αf * βf) by ring,
+      show 1440 * αf ^ 2 * βf ^ 2 = 1440 * (αf * βf) ^ 2 by ring, hsum, hprod]
+    field_simp [haR, hcR]
+  have hcast : ((a : ℂ)) = ((a : ℝ) : ℂ) := by norm_cast
+  rw [hcast, ← Complex.ofReal_mul, hreal]
+  push_cast
+  rfl
 
 private lemma dedekindZetaC_eq_shintani_of_real_gt_one
     (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
@@ -1132,20 +1157,20 @@ private lemma dedekindZetaC_eq_shintani_of_real_gt_one
       rw [h1, Int.toNat_of_nonneg hnn]; push_cast; ring
     rw [hcastR, ← reducedForm_cone_eval hD_pos hf p q,
       Real.mul_rpow (by exact_mod_cast ha.le) (by positivity)]
-  let g : (↑S × (ℕ × ℕ)) → ℕ := fun x ↦ Q x.1.1 x.2.1 x.2.2
+  let g : (↑S × (ℕ × ℕ)) → ℕ := fun x ↦ Q x.1.val x.2.1 x.2.2
   have henn_eq :
       (∑' n : ℕ, ENNReal.ofReal (lhsTerm n)) =
         ∑ f ∈ S, ENNReal.ofReal ((f.1 : ℝ) ^ (-σ)) *
           ∑' p : ℕ, ∑' q : ℕ, ENNReal.ofReal (term f p q) := by
     have hfib := tsum_fiberwise (fun x : ↑S × (ℕ × ℕ) ↦ ENNReal.ofReal ((g x : ℝ) ^ (-σ))) g
     have hlhs_fib :
-        ∑' n : ℕ, ∑' x : {x : ↑S × (ℕ × ℕ) // g x = n}, ENNReal.ofReal ((g x.1 : ℝ) ^ (-σ)) =
+        ∑' n : ℕ, ∑' x : {x : ↑S × (ℕ × ℕ) // g x = n}, ENNReal.ofReal ((g x.val : ℝ) ^ (-σ)) =
         ∑' n : ℕ, ENNReal.ofReal (lhsTerm n) := by
       refine tsum_congr fun n ↦ ?_
       by_cases hn : n = 0
       · subst hn
         let _ : IsEmpty {x : ↑S × (ℕ × ℕ) // g x = 0} :=
-          ⟨fun x ↦ (hQ_pos x.1.1.1 x.1.1.2 x.1.2.1 x.1.2.2).ne' x.2⟩
+          ⟨fun x ↦ (hQ_pos x.val.1.val x.val.1.property x.val.2.1 x.val.2.2).ne' x.property⟩
         simp [lhsTerm]
       · have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
         let F := S.sigma fun f ↦ (Finset.Icc 1 n ×ˢ Finset.range (n + 1)).filter fun pq ↦
@@ -1160,7 +1185,7 @@ private lemma dedekindZetaC_eq_shintani_of_real_gt_one
               hD_pos hD_fund hD_nsq hn_pos).symm
         let e : {x : ↑S × (ℕ × ℕ) // g x = n} ≃ ↑F :=
           { toFun := fun x ↦
-              ⟨⟨x.1.1.1, (x.1.2.1 + 1, x.1.2.2)⟩, by
+              ⟨⟨x.val.1.val, (x.val.2.1 + 1, x.val.2.2)⟩, by
                 rcases x with ⟨⟨⟨f, hf⟩, ⟨p, q⟩⟩, hgx⟩
                 obtain ⟨ha, hb, hc, _, _, _⟩ :=
                   (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp hf
@@ -1188,8 +1213,8 @@ private lemma dedekindZetaC_eq_shintani_of_real_gt_one
                 dsimp only
                 exact ⟨hf, ⟨⟨by omega, by omega⟩, by omega⟩, hrep⟩⟩
             invFun := fun y ↦
-              ⟨⟨⟨y.1.1, (Finset.mem_sigma.mp y.2).1⟩, (y.1.2.1 - 1, y.1.2.2)⟩, by
-                have hy := y.2
+              ⟨⟨⟨y.val.1, (Finset.mem_sigma.mp y.property).1⟩, (y.val.2.1 - 1, y.val.2.2)⟩, by
+                have hy := y.property
                 rw [Finset.mem_sigma, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc,
                   Finset.mem_range] at hy
                 dsimp only [g, Q]
@@ -1206,9 +1231,9 @@ private lemma dedekindZetaC_eq_shintani_of_real_gt_one
               apply Subtype.ext
               exact Sigma.ext rfl (heq_of_eq (Prod.ext (Nat.sub_add_cancel hp1) rfl)) }
         have hconst :
-            ∑' x : {x : ↑S × (ℕ × ℕ) // g x = n}, ENNReal.ofReal ((g x.1 : ℝ) ^ (-σ)) =
+            ∑' x : {x : ↑S × (ℕ × ℕ) // g x = n}, ENNReal.ofReal ((g x.val : ℝ) ^ (-σ)) =
             ∑' _ : ↑F, ENNReal.ofReal ((n : ℝ) ^ (-σ)) := by
-          rw [← e.tsum_eq]; exact tsum_congr fun x ↦ by rw [x.2]
+          rw [← e.tsum_eq]; exact tsum_congr fun x ↦ by rw [x.property]
         rw [hconst, tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_coe, hF_card,
           nsmul_eq_mul]
         simp only [lhsTerm, hn, ↓reduceIte]
@@ -1223,19 +1248,62 @@ private lemma dedekindZetaC_eq_shintani_of_real_gt_one
       refine tsum_congr fun p ↦ ?_
       rw [← ENNReal.tsum_mul_left]
       refine tsum_congr fun q ↦ ?_
-      obtain ⟨ha, _, _, _, _, _⟩ := (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp f.2
+      obtain ⟨ha, _, _, _, _, _⟩ :=
+        (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp f.property
       dsimp only [g]
-      rw [hQ_rpow f.1 f.2 p q,
+      rw [hQ_rpow f.val f.property p q,
         ENNReal.ofReal_mul (Real.rpow_nonneg (by exact_mod_cast ha.le) _)]
     exact hlhs_fib.symm.trans (hfib.trans hrhs_fib)
-  exact PaperLib.NumberTheory.tsum_eq_sum_double_tsum_of_ennreal S hlhs_nn hlhs_sum
-    (fun f hf ↦ by
+  have hlhs_enn :
+      ENNReal.ofReal (∑' n : ℕ, lhsTerm n) = ∑' n : ℕ, ENNReal.ofReal (lhsTerm n) :=
+    ENNReal.ofReal_tsum_of_nonneg hlhs_nn hlhs_sum
+  have hrhs_ne_top :
+      ∑ f ∈ S, ENNReal.ofReal ((f.1 : ℝ) ^ (-σ)) *
+        ∑' p : ℕ, ∑' q : ℕ, ENNReal.ofReal (term f p q) ≠ ⊤ := by
+    rw [← henn_eq, ← hlhs_enn]; exact ENNReal.ofReal_ne_top
+  have hterm_nn : ∀ f ∈ S, ∀ p q : ℕ, 0 ≤ term f p q := fun f hf p q ↦ by
+    obtain ⟨hα, hβ⟩ := reducedForm_roots_pos hD_pos hf
+    exact Real.rpow_nonneg (by positivity) _
+  have hrhs_enn :
+      ENNReal.ofReal (∑ f ∈ S, (f.1 : ℝ) ^ (-σ) * ∑' p : ℕ, ∑' q : ℕ, term f p q) =
+      ∑ f ∈ S, ENNReal.ofReal ((f.1 : ℝ) ^ (-σ)) *
+        ∑' p : ℕ, ∑' q : ℕ, ENNReal.ofReal (term f p q) := by
+    have hf_ne_top : ∀ f ∈ S,
+        ∑' p : ℕ, ∑' q : ℕ, ENNReal.ofReal (term f p q) ≠ ⊤ := fun f hf htop ↦ by
+      have hmul_ne := ne_top_of_le_ne_top hrhs_ne_top
+        (Finset.single_le_sum (fun _ _ ↦ zero_le) hf)
       obtain ⟨ha, _, _, _, _, _⟩ := (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp hf
-      exact Real.rpow_pos_of_pos (by exact_mod_cast ha) _)
-    (fun f hf p q ↦ by
-      obtain ⟨hα, hβ⟩ := reducedForm_roots_pos hD_pos hf
-      exact Real.rpow_nonneg (by positivity) _)
-    henn_eq
+      have ha_pos : (0 : ℝ) < (f.1 : ℝ) ^ (-σ) := Real.rpow_pos_of_pos (by exact_mod_cast ha) _
+      rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr ha_pos).ne'] at hmul_ne
+      exact hmul_ne rfl
+    rw [ENNReal.ofReal_sum_of_nonneg (s := S) (fun f hf ↦ by
+      obtain ⟨ha, _, _, _, _, _⟩ := (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp hf
+      exact mul_nonneg (Real.rpow_nonneg (by exact_mod_cast ha.le) _)
+        (tsum_nonneg fun p ↦ tsum_nonneg fun q ↦ hterm_nn f hf p q))]
+    refine Finset.sum_congr rfl fun f hf ↦ ?_
+    obtain ⟨ha, _, _, _, _, _⟩ := (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp hf
+    rw [ENNReal.ofReal_mul (Real.rpow_nonneg (by exact_mod_cast ha.le) _)]
+    congr 1
+    have hq_enn : ∀ p : ℕ,
+        ENNReal.ofReal (∑' q : ℕ, term f p q) = ∑' q : ℕ, ENNReal.ofReal (term f p q) := fun p ↦ by
+      have hp_ne : ∑' q : ℕ, ENNReal.ofReal (term f p q) ≠ ⊤ :=
+        ne_top_of_le_ne_top (hf_ne_top f hf)
+          (le_tsum (fun p' ↦ ∑' q : ℕ, ENNReal.ofReal (term f p' q)) p)
+      have hsum_q : Summable (term f p) :=
+        (ENNReal.summable_toReal hp_ne).congr fun q ↦ ENNReal.toReal_ofReal (hterm_nn f hf p q)
+      exact ENNReal.ofReal_tsum_of_nonneg (hterm_nn f hf p) hsum_q
+    have hp_ne2 : ∑' p : ℕ, ENNReal.ofReal (∑' q : ℕ, term f p q) ≠ ⊤ := by
+      simpa only [hq_enn] using hf_ne_top f hf
+    have hsum_p : Summable fun p : ℕ ↦ ∑' q : ℕ, term f p q :=
+      (ENNReal.summable_toReal hp_ne2).congr fun p ↦
+        ENNReal.toReal_ofReal (tsum_nonneg fun q ↦ hterm_nn f hf p q)
+    rw [ENNReal.ofReal_tsum_of_nonneg (fun p ↦ tsum_nonneg fun q ↦ hterm_nn f hf p q) hsum_p]
+    exact tsum_congr hq_enn
+  exact (ENNReal.ofReal_eq_ofReal_iff (tsum_nonneg hlhs_nn) (Finset.sum_nonneg fun f hf ↦ by
+    obtain ⟨ha, _, _, _, _, _⟩ := (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp hf
+    exact mul_nonneg (Real.rpow_nonneg (by exact_mod_cast ha.le) _)
+      (tsum_nonneg fun p ↦ tsum_nonneg fun q ↦ hterm_nn f hf p q))).mp
+    (hlhs_enn.trans (henn_eq.trans hrhs_enn.symm))
 
 /-- **Siegel–Zagier divisor-sum formula for $\zeta_K(-1)$** (C. L. Siegel, *Nachr. Akad. Wiss.
 Göttingen Math.-Phys. Kl. II* **10** (1969), pp. 87–102; D. Zagier, *L'Enseignement Mathématique*
@@ -1251,13 +1319,26 @@ theorem dedekindZetaC_neg_one_eq_siegel_zagier
       (1 / 60 : ℂ) *
         ∑ᶠ b : {b : ℤ // |(b : ℝ)| < Real.sqrt (NumberField.discr K : ℝ) ∧
             b ^ 2 ≡ NumberField.discr K [ZMOD 4]},
-          (ArithmeticFunction.sigma 1 ((NumberField.discr K - b.1 ^ 2) / 4).toNat : ℂ) := by
+          (ArithmeticFunction.sigma 1 ((NumberField.discr K - b.val ^ 2) / 4).toNat : ℂ) := by
   classical
   set D := NumberField.discr K
   set S := PaperLib.NumberTheory.reducedFormFinset D
   obtain ⟨hD_pos, hD_fund, hD_nsq⟩ := realQuad_discr_props K hK
-  have hζ_diff : DifferentiableOn ℂ (TauCeti.LFunctions.dedekindZetaC K)
-      {s : ℂ | -(3 / 2 : ℝ) < s.re ∧ s ≠ 1 ∧ s ≠ 1 / 2 ∧ s ≠ -(1 / 2)} := by
+  let Ω : Set ℂ := {s : ℂ | -(3 / 2 : ℝ) < s.re ∧ s ≠ 1 ∧ s ≠ 1 / 2 ∧ s ≠ -(1 / 2)}
+  let F : ℂ → ℂ := fun s ↦
+    ∑ f ∈ S, (f.1 : ℂ) ^ (-s) *
+      PaperLib.NumberTheory.shintaniConeZeta
+        (((f.2.1 : ℝ) + Real.sqrt (D : ℝ)) / (2 * (f.1 : ℝ)))
+        (((f.2.1 : ℝ) - Real.sqrt (D : ℝ)) / (2 * (f.1 : ℝ))) s
+  have hΩ_open : IsOpen Ω := by
+    have h1 : IsOpen {s : ℂ | -(3 / 2 : ℝ) < s.re} :=
+      isOpen_lt continuous_const Complex.continuous_re
+    have h2 : IsOpen ({(1 : ℂ), (1 / 2 : ℂ), -(1 / 2 : ℂ)}ᶜ) :=
+      (isClosed_singleton.union (isClosed_singleton.union isClosed_singleton)).isOpen_compl
+    convert h1.inter h2 using 1
+    ext s; simp [Ω, not_or]
+  have hζ_an : AnalyticOnNhd ℂ (TauCeti.LFunctions.dedekindZetaC K) Ω := by
+    rw [Complex.analyticOnNhd_iff_differentiableOn hΩ_open]
     intro s hs
     let χ : DirichletCharacter ℂ (NumberField.discr K).natAbs :=
       (TauCeti.Multiquadratic.fundamentalDiscriminantChar (NumberField.discr K)
@@ -1269,33 +1350,50 @@ theorem dedekindZetaC_neg_one_eq_siegel_zagier
       filter_upwards [isOpen_ne.mem_nhds hs.2.1] with z hz
       exact (TauCeti.LFunctions.dedekindZetaC_eq_riemannZeta_mul_LFunction hK hz).symm
     exact (hdiff_prod.congr_of_eventuallyEq hev.symm).differentiableWithinAt
-  have heq_neg1 := PaperLib.NumberTheory.eq_sum_shintaniConeZeta_neg_one S
-    (a := fun f ↦ (f.1 : ℝ))
-    (α := fun f ↦ ((f.2.1 : ℝ) + Real.sqrt (D : ℝ)) / (2 * (f.1 : ℝ)))
-    (β := fun f ↦ ((f.2.1 : ℝ) - Real.sqrt (D : ℝ)) / (2 * (f.1 : ℝ)))
-    (fun f hf ↦ by
-      obtain ⟨ha, _, _, _, _, _⟩ := (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp hf
-      exact_mod_cast ha)
-    (fun f hf ↦ (reducedForm_roots_pos hD_pos hf).1)
-    (fun f hf ↦ (reducedForm_roots_pos hD_pos hf).2)
-    hζ_diff
-    (fun σ hσ ↦ by
-      simpa only [Complex.ofReal_intCast] using dedekindZetaC_eq_shintani_of_real_gt_one K hK hσ)
+  have hF_an : AnalyticOnNhd ℂ F Ω := by
+    refine Finset.analyticOnNhd_fun_sum S fun f hf ↦ ?_
+    obtain ⟨hα, hβ⟩ := reducedForm_roots_pos hD_pos hf
+    obtain ⟨ha, _, _, _, _, _⟩ := (PaperLib.NumberTheory.mem_reducedFormFinset hD_pos).mp hf
+    have haC : (f.1 : ℂ) ≠ 0 := Int.cast_ne_zero.mpr ha.ne'
+    have hpow_an : AnalyticOnNhd ℂ (fun s : ℂ ↦ (f.1 : ℂ) ^ (-s)) Ω := by
+      have heq : (fun s : ℂ ↦ (f.1 : ℂ) ^ (-s)) =
+          fun s : ℂ ↦ Complex.exp (Complex.log (f.1 : ℂ) * (-s)) := by
+        ext s; exact Complex.cpow_def_of_ne_zero haC (-s)
+      rw [heq]; intro s _; exact (analyticAt_const.mul analyticAt_id.neg).cexp
+    exact hpow_an.mul (PaperLib.NumberTheory.analyticOnNhd_shintaniConeZeta hα hβ)
+  have hfreq : ∃ᶠ z in nhdsWithin (2 : ℂ) {(2 : ℂ)}ᶜ,
+      TauCeti.LFunctions.dedekindZetaC K z = F z := by
+    rw [Filter.frequently_iff]
+    intro U hU
+    obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.mp hU
+    let σ : ℝ := 2 + ε / 2
+    have hmem : (σ : ℂ) ∈ U := hball ⟨by
+      rw [Metric.mem_ball, Complex.dist_eq]
+      have hsub : (σ : ℂ) - 2 = ((ε / 2 : ℝ) : ℂ) := by push_cast [σ]; ring
+      rw [hsub, Complex.norm_of_nonneg (by linarith : (0 : ℝ) ≤ ε / 2)]
+      linarith, fun h ↦ by
+      have := congrArg Complex.re h; simp [σ] at this; linarith⟩
+    exact ⟨(σ : ℂ), hmem,
+      dedekindZetaC_eq_shintani_of_real_gt_one K hK (by dsimp only [σ]; linarith)⟩
+  have heq_neg1 : TauCeti.LFunctions.dedekindZetaC K (-1) = F (-1) :=
+    hζ_an.eqOn_of_preconnected_of_frequently_eq hF_an
+      PaperLib.NumberTheory.isPreconnected_shintaniDomain
+      ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩ hfreq
+      ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩
   rw [heq_neg1]
-  have hF_eval :
-      (∑ f ∈ S, ((f.1 : ℝ) : ℂ) * PaperLib.NumberTheory.shintaniConeZeta
-          (((f.2.1 : ℝ) + Real.sqrt (D : ℝ)) / (2 * (f.1 : ℝ)))
-          (((f.2.1 : ℝ) - Real.sqrt (D : ℝ)) / (2 * (f.1 : ℝ))) (-1)) =
+  -- Evaluate F (-1) via shintaniConeZeta_neg_one and Zagier telescoping
+  have hF_eval : F (-1) =
       ((∑ f ∈ S,
           (((f.2.1 : ℚ) ^ 3 - 6 * (f.1 : ℚ) * (f.2.1 : ℚ) * (f.2.2 : ℚ)) /
               (1440 * (f.1 : ℚ) ^ 2) +
             ((f.2.1 : ℚ) ^ 3 - 6 * (f.1 : ℚ) * (f.2.1 : ℚ) * (f.2.2 : ℚ)) /
               (1440 * (f.2.2 : ℚ) ^ 2) +
             (f.2.1 : ℚ) / 144) : ℚ) : ℂ) := by
+    dsimp only [F]
     rw [Rat.cast_sum]
     refine Finset.sum_congr rfl fun f hf ↦ ?_
-    rw [Complex.ofReal_intCast, shintaniConeZeta_neg_one_reducedForm hD_pos hf,
-      PaperLib.NumberTheory.shintaniNegOne_def]
+    rw [neg_neg, Complex.cpow_one]
+    exact shintaniConeZeta_neg_one_reducedForm hD_pos hf
   rw [hF_eval, PaperLib.NumberTheory.sum_reducedForm_shintaniNegOne_eq_siegelZagier hD_pos hD_nsq]
   have hSZ :
       (1 / 60 : ℚ) *
@@ -1334,15 +1432,25 @@ theorem dedekindZetaC_neg_one_eq_siegelZagierZetaFormula
   norm_num
 
 /-- **Class-group sum identity at $s = -1$**: summing the partial Dedekind zeta values
-`NumberField.partialDedekindZetaC K A (-1)` over all $A \in \mathrm{Cl}(\mathcal{O}_K)$ recovers
+`TauCeti.LFunctions.partialZeta (Modulus.one K) (oneEquivClassGroup.symm A) (-1)` over all
+$A \in \mathrm{Cl}(\mathcal{O}_K)$ recovers
 `NumberField.siegelZagierZetaFormula (NumberField.discr K)`. -/
 theorem sum_partialDedekindZetaC_neg_one_eq_siegel_zagier
     (K : Type*) [Field K] [NumberField K] [IsTotallyReal K]
     (hK : Module.finrank ℚ K = 2) :
-    ∑ A : ClassGroup (𝓞 K), partialDedekindZetaC K A (-1) =
+    ∑ A : ClassGroup (𝓞 K),
+      TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (-1) =
       (siegelZagierZetaFormula (NumberField.discr K) : ℂ) := by
-  rw [sum_partialDedekindZetaC_eq_dedekindZetaC (by norm_num : (-1 : ℂ) ≠ 1)]
-  exact dedekindZetaC_neg_one_eq_siegelZagierZetaFormula K hK
+  let _ : Fintype (TauCeti.GlobalNumberFields.RayClassGroup
+      (TauCeti.GlobalNumberFields.Modulus.one K)) :=
+    Fintype.ofEquiv (ClassGroup (𝓞 K))
+      TauCeti.GlobalNumberFields.oneEquivClassGroup.symm.toEquiv
+  exact (Fintype.sum_equiv TauCeti.GlobalNumberFields.oneEquivClassGroup.symm.toEquiv _
+      (fun c ↦ TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K) c (-1))
+      fun _ ↦ rfl).trans <|
+    (TauCeti.LFunctions.sum_partialZeta_of_modulus_one (by norm_num : (-1 : ℂ) ≠ 1)).trans
+      (dedekindZetaC_neg_one_eq_siegelZagierZetaFormula K hK)
 
 /-- **Even-discriminant Siegel–Zagier formula at $s = -1$**: when a real quadratic number field $K$
 has discriminant $D = 4d$ with $0 < d$,
@@ -1354,7 +1462,7 @@ theorem dedekindZetaC_neg_one_of_discr_eq_four_mul
     TauCeti.LFunctions.dedekindZetaC K (-1) =
       (1 / 60 : ℂ) *
         ∑ᶠ ℓ : {ℓ : ℤ // |(ℓ : ℝ)| < Real.sqrt (d : ℝ)},
-          (ArithmeticFunction.sigma 1 (d - ℓ.1 ^ 2).toNat : ℂ) := by
+          (ArithmeticFunction.sigma 1 (d - ℓ.val ^ 2).toNat : ℂ) := by
   classical
   let _ : Finite {ℓ : ℤ // |(ℓ : ℝ)| < Real.sqrt (d : ℝ)} := finite_evenDiscrSubtype d
   let _ : Fintype {ℓ : ℤ // |(ℓ : ℝ)| < Real.sqrt (d : ℝ)} := Fintype.ofFinite _
@@ -1380,7 +1488,7 @@ theorem langPartialZetaFormula_eq_siegelZagierZetaFormula_of_subsingleton
   apply Rat.cast_injective (α := ℂ)
   rw [← partialDedekindZetaC_neg_one_eq_lang K hK ι ε hε hε_gt (ClassGroup.mk0 𝔞)⁻¹ 𝔞
       (inv_inv _).symm b,
-    partialDedekindZetaC_of_subsingleton _ (by norm_num),
+    partialZeta_one_of_subsingleton _ (by norm_num),
     dedekindZetaC_neg_one_eq_siegelZagierZetaFormula K hK]
 
 end SiegelZagierTheorem

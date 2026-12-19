@@ -301,7 +301,7 @@ private theorem isoSet_eq_empty_of_minIso (hE : Nice E) {J₀ : Finset V}
       (isoSet E J₀).card ≤ (isoSet E J).card) :
     isoSet E J₀ = ∅ := by
   by_contra h
-  obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr h
+  obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.mp h
   obtain ⟨hiJ, j, hij, hji⟩ := mem_isoSet.mp hi
   have hj : j ∈ J₀ := (mem_nJ.mp (hij ▸ mem_singleton_self j)).left
   have hind := isIndep_swap hE hJ₀ hij
@@ -524,7 +524,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     intro e he
     obtain ⟨heE, hin⟩ := mem_edgesJ4.mp he
     induction e using Sym2.ind with
-    | h a b =>
+    | mk a b =>
     have ha := hin a (Sym2.mem_mk_left a b)
     have hb := hin b (Sym2.mem_mk_right a b)
     rw [mem_union] at ha hb
@@ -556,7 +556,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
   · -- `J` meets an edge
     obtain ⟨e, he⟩ := hne
     induction e using Sym2.ind with
-    | h a b =>
+    | mk a b =>
     by_cases ha : a ∈ J₀
     · exact ⟨_, he, a, Sym2.mem_mk_left a b, hJ₀J ha⟩
     · obtain ⟨k, hk⟩ := hP1 a (hW he).left ha
@@ -566,7 +566,7 @@ theorem exists_isGood (hE : Nice E) (hne : E.Nonempty) : ∃ J, IsGood E J := by
     intro j _
     by_cases h : privN E J j = ∅
     · simp [h]
-    obtain ⟨i, hi⟩ := nonempty_iff_ne_empty.mpr h
+    obtain ⟨i, hi⟩ := ne_empty_iff_nonempty.mp h
     obtain ⟨-, -, hc⟩ := hH j i hi
     exact (card_le_card fun x hx ↦ (hH j x hx).right.left).trans hc
   · exact tri_union hne hSJ₀ hP3 hS1 hH hE4 hmatch

@@ -36,6 +36,11 @@ and computes `Ap(⟨a, b⟩, a)` together with Sylvester's genus formula.
   series formula for `K_p(S)` and explicit evaluation `K_0(S) = G_0(S) + (∑ d_i - 1) / 2`.
 - `AddSubmonoid.aperySet_closure_pair`, `AddSubmonoid.gapPowerSum_zero_closure_pair`,
   `AddSubmonoid.numericalGenus_closure_pair`: `Ap(⟨a, b⟩, a)` and Sylvester's genus formula.
+
+## References
+
+* Feihu Liu, *On quotients of numerical semigroups for almost arithmetic progressions*,
+  arXiv:2312.06096 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,27 +115,27 @@ theorem aperySet_union_add_image {S : AddSubmonoid ℕ} {d : ℕ} (hd : d ∈ S)
 /-- Explicit bijection `s ↦ s + d` from `S` onto `(· + d) '' S`. -/
 def addShiftEquiv (S : AddSubmonoid ℕ) (d : ℕ) :
     (S : Set ℕ) ≃ ((· + d) '' (S : Set ℕ)) where
-  toFun s := ⟨s.1 + d, ⟨s.1, s.2, rfl⟩⟩
-  invFun t := ⟨t.1 - d, by
-    rcases t.2 with ⟨s, hs_mem, hs_eq⟩
+  toFun s := ⟨s.val + d, ⟨s.val, s.property, rfl⟩⟩
+  invFun t := ⟨t.val - d, by
+    rcases t.property with ⟨s, hs_mem, hs_eq⟩
     dsimp only at hs_eq
     rwa [← hs_eq, Nat.add_sub_cancel]⟩
   left_inv s := by ext; simp
   right_inv t := by
     ext
-    rcases t.2 with ⟨s, _, hs_eq⟩
+    rcases t.property with ⟨s, _, hs_eq⟩
     dsimp only at *
     rw [← hs_eq, Nat.add_sub_cancel]
 
 /-- Forward evaluation of `AddSubmonoid.addShiftEquiv`. -/
 @[grind =]
 theorem addShiftEquiv_apply (S : AddSubmonoid ℕ) (d : ℕ) (s : (S : Set ℕ)) :
-    (S.addShiftEquiv d s : ℕ) = s.1 + d := rfl
+    (S.addShiftEquiv d s : ℕ) = s.val + d := rfl
 
 /-- Inverse evaluation of `AddSubmonoid.addShiftEquiv`. -/
 @[grind =]
 theorem addShiftEquiv_symm_apply (S : AddSubmonoid ℕ) (d : ℕ) (t : ((· + d) '' (S : Set ℕ))) :
-    ((S.addShiftEquiv d).symm t : ℕ) = t.1 - d := rfl
+    ((S.addShiftEquiv d).symm t : ℕ) = t.val - d := rfl
 
 /-- For a numerical semigroup `S` and `0 < d`, every residue class modulo `d` contains an
 element of `S`. -/
@@ -243,32 +248,32 @@ semigroup, `d ∈ S`, and `0 < d`. -/
 noncomputable def IsNumericalSemigroup.aperySetEquivFin {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) :
     S.aperySet d ≃ Fin d where
-  toFun s := ⟨s.1 % d, Nat.mod_lt _ hd_pos⟩
-  invFun r := ⟨sInf {s ∈ S | s ≡ r.1 [MOD d]}, by
-    obtain ⟨w, ⟨hw_ap, hw_mod⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos r.1
+  toFun s := ⟨s.val % d, Nat.mod_lt _ hd_pos⟩
+  invFun r := ⟨sInf {s ∈ S | s ≡ r.val [MOD d]}, by
+    obtain ⟨w, ⟨hw_ap, hw_mod⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos r.val
     rwa [(isLeast_of_mem_aperySet_modEq hd hd_pos hw_ap hw_mod).csInf_eq]⟩
   left_inv s := by
     ext
-    exact (isLeast_of_mem_aperySet_modEq hd hd_pos s.2 (Nat.mod_modEq s.1 d).symm).csInf_eq
+    exact (isLeast_of_mem_aperySet_modEq hd hd_pos s.property (Nat.mod_modEq s.val d).symm).csInf_eq
   right_inv r := by
     ext
-    obtain ⟨w, ⟨hw_ap, hw_mod⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos r.1
+    obtain ⟨w, ⟨hw_ap, hw_mod⟩, _⟩ := existsUnique_aperySet_mem_modEq hS hd hd_pos r.val
     dsimp only
     rw [(isLeast_of_mem_aperySet_modEq hd hd_pos hw_ap hw_mod).csInf_eq]
-    rw [Nat.ModEq, Nat.mod_eq_of_lt r.2] at hw_mod
+    rw [Nat.ModEq, Nat.mod_eq_of_lt r.isLt] at hw_mod
     exact hw_mod
 
 /-- Forward evaluation of `IsNumericalSemigroup.aperySetEquivFin`. -/
 @[simp, grind =]
 theorem IsNumericalSemigroup.aperySetEquivFin_apply {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) (s : S.aperySet d) :
-    hS.aperySetEquivFin hd hd_pos s = ⟨s.1 % d, Nat.mod_lt _ hd_pos⟩ := rfl
+    hS.aperySetEquivFin hd hd_pos s = ⟨s.val % d, Nat.mod_lt _ hd_pos⟩ := rfl
 
 /-- Inverse evaluation of `IsNumericalSemigroup.aperySetEquivFin`. -/
 @[simp, grind =]
 theorem IsNumericalSemigroup.aperySetEquivFin_symm_apply {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) (r : Fin d) :
-    ((hS.aperySetEquivFin hd hd_pos).symm r : ℕ) = sInf {s ∈ S | s ≡ r.1 [MOD d]} := rfl
+    ((hS.aperySetEquivFin hd hd_pos).symm r : ℕ) = sInf {s ∈ S | s ≡ r.val [MOD d]} := rfl
 
 /-- The minimal Apéry-set element in residue class `0 mod d` is `0` (`w_0 = 0`). -/
 theorem IsNumericalSemigroup.aperySetEquivFin_symm_zero {S : AddSubmonoid ℕ}
@@ -289,7 +294,7 @@ noncomputable def IsNumericalSemigroup.aperySetEquivZMod {S : AddSubmonoid ℕ}
 @[simp, grind =]
 theorem IsNumericalSemigroup.aperySetEquivZMod_apply {S : AddSubmonoid ℕ}
     (hS : S.IsNumericalSemigroup) {d : ℕ} (hd : d ∈ S) (hd_pos : 0 < d) (s : S.aperySet d) :
-    hS.aperySetEquivZMod hd hd_pos s = (s.1 : ZMod d) := by
+    hS.aperySetEquivZMod hd hd_pos s = (s.val : ZMod d) := by
   rcases d with _ | d
   · exact absurd hd_pos (Nat.lt_irrefl 0)
   · apply ZMod.val_injective

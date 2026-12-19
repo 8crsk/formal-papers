@@ -296,11 +296,11 @@ instance instModuleCoe (L : RieszSublattice E) : Module ℝ ↥L := SubmoduleCla
 
 /-- Binary supremum on `↥L` induced from `E`. -/
 instance instSupCoe (L : RieszSublattice E) : Max ↥L where
-  max a b := ⟨(a : E) ⊔ (b : E), L.sup_mem a.2 b.2⟩
+  max a b := ⟨(a : E) ⊔ (b : E), L.sup_mem a.property b.property⟩
 
 /-- Binary infimum on `↥L` induced from `E`. -/
 instance instInfCoe (L : RieszSublattice E) : Min ↥L where
-  min a b := ⟨(a : E) ⊓ (b : E), L.inf_mem a.2 b.2⟩
+  min a b := ⟨(a : E) ⊓ (b : E), L.inf_mem a.property b.property⟩
 
 /-- Canonical `Lattice` structure on `↥L` sharing `Subtype.instPartialOrder` definitionally. -/
 instance instLatticeCoe (L : RieszSublattice E) : Lattice ↥L :=
@@ -429,7 +429,7 @@ theorem IsOrderIdeal.isRegularSublattice {I : Submodule ℝ E} (hI : IsOrderIdea
   refine isRegularSublattice_iff_isGLB_zero.mpr fun B ⟨b₀, hb₀⟩ hglb ↦
     ⟨by rintro _ ⟨b, hb, rfl⟩; exact hglb.1 hb, fun w hw ↦ ?_⟩
   have hw_le : ∀ b ∈ B, w⁺ ≤ (b : E) := fun b hb ↦ sup_le (hw ⟨b, hb, rfl⟩) (hglb.1 hb)
-  have hw_mem : w⁺ ∈ I := hI.mem_of_nonneg_of_le (posPart_nonneg w) (hw_le b₀ hb₀) b₀.2
+  have hw_mem : w⁺ ∈ I := hI.mem_of_nonneg_of_le (posPart_nonneg w) (hw_le b₀ hb₀) b₀.property
   have hw_le_zero : (⟨w⁺, hw_mem⟩ : ↥(RieszSublattice.ofIsOrderIdeal I hI)) ≤ 0 :=
     hglb.2 fun b hb ↦ hw_le b hb
   exact (le_posPart w).trans hw_le_zero
@@ -524,7 +524,7 @@ theorem exists_not_isRegularSublattice :
     fun u hu ↦ by
       have hu1 : ∀ n : ℕ, (1 : ℝ) ≤ (u : (ℕ → ℝ) × ℝ).1 n := fun n ↦ by
         simpa [seq] using (hu ⟨n + 1, rfl⟩).1 n
-      obtain ⟨N, hN⟩ := u.2; exact ⟨hu1, hN N le_rfl ▸ hu1 N⟩⟩
+      obtain ⟨N, hN⟩ := u.property; exact ⟨hu1, hN N le_rfl ▸ hu1 N⟩⟩
   have hE := hL (Set.range_nonempty seq) hy
   have hub : ((fun _ : ℕ ↦ (1 : ℝ), (0 : ℝ)) : (ℕ → ℝ) × ℝ) ∈
       upperBounds ((Subtype.val : ↥L → (ℕ → ℝ) × ℝ) '' Set.range seq) := by
@@ -784,7 +784,7 @@ theorem exists_uoTendsto_and_not_orderTendsto :
   let e : ℕ → ↥L := fun n ↦
     ⟨fun k ↦ if k = n then 1 else 0, n + 1, fun k hk ↦ by simp [Nat.ne_of_gt hk]⟩
   refine ⟨L, e, fun u hu ↦ ?_, fun ho ↦ ?_⟩
-  · obtain ⟨N, hN⟩ := u.2
+  · obtain ⟨N, hN⟩ := u.property
     refine orderTendsto_iff.mpr ⟨{0}, Set.singleton_nonempty 0, directedOn_singleton 0,
       isGLB_singleton, ?_⟩
     rintro _ rfl
@@ -800,7 +800,7 @@ theorem exists_uoTendsto_and_not_orderTendsto :
         simp [hkn, min_eq_left huk]
     rw [hzero, sub_zero, abs_zero]
   · obtain ⟨N, b, _, hb⟩ := ho.eventually_bdd
-    obtain ⟨M, hM⟩ := b.2
+    obtain ⟨M, hM⟩ := b.property
     let m : ℕ := max N M
     have hle : (1 : ℝ) ≤ (b : ℕ → ℝ) m := by
       have hm := (hb m (le_max_left N M)) m

@@ -11,6 +11,7 @@ import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import Mathlib.RingTheory.Polynomial.Content
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.MvPolynomial.Dominant
 
@@ -61,6 +62,11 @@ characteristic.
   `MvPolynomial.not_planeJacobianConjectureFor_zmod_prime`,
   `MvPolynomial.not_jacobianConjecture_zmod_prime`: unconditional base cases, nonlinear shear
   witness over `ℚ`, and positive-characteristic sharpness counterexamples.
+
+## References
+
+* Lázaro O. Rodríguez Díaz, *On the origin of the Jacobian conjecture*, arXiv:2512.23614 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +146,8 @@ private lemma algebraMap_mem_intermediateField_of_X {k σ L : Type*} [Field k] [
     (F : IntermediateField k L) (hX : ∀ i : σ, algebraMap (MvPolynomial σ k) L (X i) ∈ F)
     (f : MvPolynomial σ k) :
     algebraMap (MvPolynomial σ k) L f ∈ F := by
-  simpa using algebraMap_aeval_mem_intermediateField F X hX f
+  have h := algebraMap_aeval_mem_intermediateField F X hX f
+  rwa [aeval_X_left_apply] at h
 
 private lemma mem_adjoin_singleton_iff_exists_comp {κ : Type*} [Field κ] (w p : κ[X]) :
     p ∈ Algebra.adjoin κ ({w} : Set κ[X]) ↔ ∃ Q : κ[X], Q.comp w = p := by
@@ -511,11 +518,11 @@ private lemma formanek_adjoin_fin_succ_zero_eq_top {k : Type*} [Field k] [CharZe
         have hzero_cons : (0 : Fin n →₀ ℕ).cons 0 = 0 := by
           ext l; refine Fin.cases ?_ (fun j ↦ ?_) l <;> simp
         rw [hzero_cons, coeff_C, coeff_C]; rfl
-      · have hne_cons : (0 : Fin (n + 1) →₀ ℕ) ≠ m.cons 0 := fun h ↦ hm <| by
-          ext j; simpa using (congrArg (fun g : Fin (n + 1) →₀ ℕ ↦ g j.succ) h).symm
-        simp [coeff_C, hne_cons, Ne.symm hm]
+      · have hne_cons : m.cons 0 ≠ 0 := fun h ↦ hm <| by
+          ext j; simpa using congrArg (fun g : Fin (n + 1) →₀ ℕ ↦ g j.succ) h
+        simp [coeff_C, hne_cons, hm]
     · have hd := hcoeff_rel (d + 1) m
-      have hne_cons : (0 : Fin (n + 1) →₀ ℕ) ≠ m.cons (d + 1) := fun h ↦ by
+      have hne_cons : m.cons (d + 1) ≠ 0 := fun h ↦ by
         have h0 := congrArg (fun g : Fin (n + 1) →₀ ℕ ↦ g 0) h; simp at h0
       simp only [coeff_C, hne_cons, ↓reduceIte] at hd
       have hzero := (mul_eq_zero.mp hd).resolve_right (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _))
@@ -736,16 +743,16 @@ theorem isBirationalPolyMap_iff_exists_mul_eq {k σ : Type*} [Field k]
 private lemma pderiv_eval₂_subvars {k σ : Type*} [Field k] [DecidableEq σ] {S : Finset σ}
     (Q : Polynomial (MvPolynomial S k)) (u l : σ) :
     pderiv l (Polynomial.eval₂
-        (aeval (fun s : S ↦ (X s.1 : MvPolynomial σ k))).toRingHom (X u) Q) =
+        (aeval (fun s : S ↦ (X s.val : MvPolynomial σ k))).toRingHom (X u) Q) =
       (∑ s : S, (Q.sum fun m c ↦
-          aeval (fun t : S ↦ (X t.1 : MvPolynomial σ k)) (pderiv s c) * X u ^ m) *
-          pderiv l (X s.1 : MvPolynomial σ k)) +
+          aeval (fun t : S ↦ (X t.val : MvPolynomial σ k)) (pderiv s c) * X u ^ m) *
+          pderiv l (X s.val : MvPolynomial σ k)) +
         (if l = u then
-          Polynomial.eval₂ (aeval (fun s : S ↦ (X s.1 : MvPolynomial σ k))).toRingHom
+          Polynomial.eval₂ (aeval (fun s : S ↦ (X s.val : MvPolynomial σ k))).toRingHom
             (X u) Q.derivative
         else 0) := by
   classical
-  let g : S → MvPolynomial σ k := fun s ↦ X s.1
+  let g : S → MvPolynomial σ k := fun s ↦ X s.val
   induction Q using Polynomial.induction_on' with
   | add P₁ P₂ ih₁ ih₂ =>
     rw [Polynomial.eval₂_add, map_add, ih₁, ih₂, Polynomial.derivative_add, Polynomial.eval₂_add]
@@ -763,7 +770,7 @@ private lemma pderiv_eval₂_subvars {k σ : Type*} [Field k] [DecidableEq σ] {
     simp only [g] at hsum ⊢
     simp only [hsum]
     change pderiv l (aeval g c * X u ^ m) = _
-    rw [pderiv_mul, pderiv_aeval_eq_sum, Derivation.leibniz_pow, pderiv_X, Finset.sum_mul]
+    rw [pderiv_mul, pderiv_aeval, Derivation.leibniz_pow, pderiv_X, Finset.sum_mul]
     by_cases hlu : l = u
     · subst hlu
       simp only [↓reduceIte, Pi.single_eq_same, smul_eq_mul, nsmul_eq_mul, mul_one,
@@ -775,18 +782,18 @@ private lemma pderiv_eval₂_subvars {k σ : Type*} [Field k] [DecidableEq σ] {
 
 private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ : Type*}
     [Field k] [CharZero k] [DecidableEq σ] {q : Ideal (MvPolynomial σ k)}
-    {S : Finset σ} (hS_ind : AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.1)))
+    {S : Finset σ} (hS_ind : AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.val)))
     {u : σ} (hu : u ∉ S)
-    (h_dep : ¬ AlgebraicIndependent k (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.1))) :
+    (h_dep : ¬ AlgebraicIndependent k (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.val))) :
     ∃ H ∈ q, Ideal.Quotient.mk q (pderiv u H) ≠ 0 ∧ ∀ v, v ∉ insert u S → pderiv v H = 0 := by
   classical
   let B := MvPolynomial σ k
-  let g_S : S → B := fun s ↦ X s.1
+  let g_S : S → B := fun s ↦ X s.val
   let liftQ : Polynomial (MvPolynomial S k) → B :=
     fun Q ↦ Polynomial.eval₂ (aeval g_S).toRingHom (X u) Q
   have hmk_liftQ : ∀ Q : Polynomial (MvPolynomial S k),
       Ideal.Quotient.mk q (liftQ Q) =
-        Polynomial.eval₂ (aeval (fun s : S ↦ Ideal.Quotient.mk q (X s.1))).toRingHom
+        Polynomial.eval₂ (aeval (fun s : S ↦ Ideal.Quotient.mk q (X s.val))).toRingHom
           (Ideal.Quotient.mk q (X u)) Q := fun Q ↦ by
     rw [Polynomial.hom_eval₂]
     congr 1
@@ -801,17 +808,17 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
   obtain ⟨P₀, hP₀_ev, hP₀_ne⟩ := h_dep
   let e_opt : Option S ≃ ↥(insert u S) :=
     { toFun := Option.elim' ⟨u, Finset.mem_insert_self u S⟩
-        (fun s ↦ ⟨s.1, Finset.mem_insert_of_mem s.2⟩)
-      invFun := fun x ↦ if hx : x.1 = u then none else
-        some ⟨x.1, (Finset.mem_insert.mp x.2).resolve_left hx⟩
+        (fun s ↦ ⟨s.val, Finset.mem_insert_of_mem s.property⟩)
+      invFun := fun x ↦ if hx : x.val = u then none else
+        some ⟨x.val, (Finset.mem_insert.mp x.property).resolve_left hx⟩
       left_inv := fun o ↦ by
         cases o with
         | none => simp
         | some s =>
-          have hne : s.1 ≠ u := fun h ↦ hu (h ▸ s.2)
+          have hne : s.val ≠ u := fun h ↦ hu (h ▸ s.property)
           simp [hne]
       right_inv := fun x ↦ by
-        by_cases hx : x.1 = u <;> (apply Subtype.ext; simp [hx]) }
+        by_cases hx : x.val = u <;> (apply Subtype.ext; simp [hx]) }
   let eqv_poly : MvPolynomial ↥(insert u S) k ≃ₐ[k] Polynomial (MvPolynomial S k) :=
     (renameEquiv k e_opt.symm).trans (optionEquivLeft k S)
   let Q₀ : Polynomial (MvPolynomial S k) := eqv_poly P₀
@@ -819,9 +826,9 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
   have hQ₀_mem : liftQ Q₀ ∈ q := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, hmk_liftQ]
     have hhom : (Polynomial.eval₂RingHom
-        (aeval (fun s : S ↦ Ideal.Quotient.mk q (X s.1))).toRingHom
+        (aeval (fun s : S ↦ Ideal.Quotient.mk q (X s.val))).toRingHom
         (Ideal.Quotient.mk q (X u))).comp eqv_poly.toRingHom =
-        (aeval (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.1))).toRingHom := by
+        (aeval (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.val))).toRingHom := by
       apply MvPolynomial.ringHom_ext
       · intro r
         change Polynomial.eval₂ _ _ (eqv_poly (C r)) = aeval _ (C r)
@@ -832,12 +839,12 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
       · intro j
         change Polynomial.eval₂ _ _ (optionEquivLeft k S (rename e_opt.symm (X j))) = _
         rw [rename_X]
-        by_cases hj : j.1 = u
+        by_cases hj : j.val = u
         · have hj_eq : e_opt.symm j = none := by simp [e_opt, hj]
           rw [hj_eq, optionEquivLeft_X_none, Polynomial.eval₂_X, AlgHom.toRingHom_eq_coe,
             RingHom.coe_coe, aeval_X, hj]
-        · have hs_mem : j.1 ∈ S := (Finset.mem_insert.mp j.2).resolve_left hj
-          have hj_eq : e_opt.symm j = some ⟨j.1, hs_mem⟩ := by simp [e_opt, hj]
+        · have hs_mem : j.val ∈ S := (Finset.mem_insert.mp j.property).resolve_left hj
+          have hj_eq : e_opt.symm j = some ⟨j.val, hs_mem⟩ := by simp [e_opt, hj]
           rw [hj_eq, optionEquivLeft_X_some, Polynomial.eval₂_C]
           simp
     simpa [Q₀] using (RingHom.congr_fun hhom P₀).trans hP₀_ev
@@ -868,10 +875,10 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
       change pderiv u (Polynomial.eval₂ (aeval g_S).toRingHom (X u) Q) = _
       rw [pderiv_eval₂_subvars]
       have hsum0 : (∑ s : S, (Q.sum fun m c ↦
-          aeval (fun t : S ↦ (X t.1 : B)) (pderiv s c) * X u ^ m) *
-          pderiv u (X s.1 : B)) = 0 :=
+          aeval (fun t : S ↦ (X t.val : B)) (pderiv s c) * X u ^ m) *
+          pderiv u (X s.val : B)) = 0 :=
         Finset.sum_eq_zero fun s _ ↦ by
-          have hsu : s.1 ≠ u := fun h ↦ hu (h ▸ s.2)
+          have hsu : s.val ≠ u := fun h ↦ hu (h ▸ s.property)
           rw [pderiv_X_of_ne hsu, mul_zero]
       rw [hsum0, zero_add, ite_eq_left_iff.mpr fun h ↦ (h rfl).elim]
     rw [hp_u]
@@ -880,10 +887,10 @@ private lemma exists_mem_prime_pderiv_ne_zero_of_not_algebraicIndependent {k σ 
     rw [pderiv_eval₂_subvars]
     have hvu : v ≠ u := fun h ↦ hv (h ▸ Finset.mem_insert_self u S)
     have hsum0 : (∑ s : S, (Q.sum fun m c ↦
-        aeval (fun t : S ↦ (X t.1 : B)) (pderiv s c) * X u ^ m) *
-        pderiv v (X s.1 : B)) = 0 :=
+        aeval (fun t : S ↦ (X t.val : B)) (pderiv s c) * X u ^ m) *
+        pderiv v (X s.val : B)) = 0 :=
       Finset.sum_eq_zero fun s _ ↦ by
-        have hsv : s.1 ≠ v := fun h ↦ hv (Finset.mem_insert_of_mem (h ▸ s.2))
+        have hsv : s.val ≠ v := fun h ↦ hv (Finset.mem_insert_of_mem (h ▸ s.property))
         rw [pderiv_X_of_ne hsv, mul_zero]
     rw [hsum0, zero_add, ite_eq_right_iff.mpr fun h ↦ (hvu h).elim]
 
@@ -981,11 +988,12 @@ theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero
           _ = (Fintype.card σ : WithBot ℕ∞) := hdim_eq
       have hcard_ge : 2 + d_q ≤ Fintype.card σ := by exact_mod_cast hle_wb
       let indSets : Finset (Finset σ) :=
-        Finset.univ.filter fun S ↦ AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.1))
+        Finset.univ.filter fun S ↦ AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q
+            (X s.val))
       have hind_nonempty : indSets.Nonempty :=
         ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, algebraicIndependent_empty_type⟩⟩
       obtain ⟨S, hS_mem, hS_max⟩ := indSets.exists_max_image Finset.card hind_nonempty
-      have hS_ind : AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.1)) :=
+      have hS_ind : AlgebraicIndependent k (fun s : S ↦ Ideal.Quotient.mk q (X s.val)) :=
         (Finset.mem_filter.mp hS_mem).2
       have hS_card_le : S.card ≤ d_q := by
         simpa [d_q] using Cardinal.toNat_le_toNat hS_ind.lift_cardinalMk_le_trdeg
@@ -996,7 +1004,7 @@ theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero
       have hu₁ : u₁ ∉ S := (Finset.mem_sdiff.mp hu₁_mem).2
       have hu₂ : u₂ ∉ S := (Finset.mem_sdiff.mp hu₂_mem).2
       have hdep_of_notMem : ∀ u ∉ S,
-          ¬ AlgebraicIndependent k (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.1)) :=
+          ¬ AlgebraicIndependent k (fun j : ↥(insert u S) ↦ Ideal.Quotient.mk q (X j.val)) :=
         fun u hu h_ind ↦ by
           have hle := hS_max (insert u S) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h_ind⟩)
           rw [Finset.card_insert_of_notMem hu] at hle; omega
@@ -1026,7 +1034,7 @@ theorem hasPolyInverse_of_isBirationalPolyMap {k σ : Type*} [Field k] [CharZero
             π_q G • w_p₀ := by
           ext j
           have hdiff := congrArg (fun f : B ↦ π_q (pderiv j f)) hG
-          rw [pderiv_aeval_eq_sum, pderiv_mul, map_sum, map_add, map_mul, map_mul,
+          rw [pderiv_aeval, pderiv_mul, map_sum, map_add, map_mul, map_mul,
             hp₀_πq, zero_mul, add_zero] at hdiff
           simp only [Matrix.vecMul, dotProduct, M_F, RingHom.mapMatrix_apply, Matrix.map_apply,
             jacobianMatrix_apply, Pi.smul_apply, smul_eq_mul, w_p₀]
@@ -1248,7 +1256,8 @@ theorem jacobianConjectureFor_of_subsingleton {k σ : Type*} [Field k] [CharZero
       rw [Subsingleton.elim j i₀] at hj
       exact pderiv_eq_zero_iff_notMem_vars.mp hpg hj
     have hg0 : g = 0 := by
-      rw [vars_eq_empty_iff_eq_C.mp hg_vars, show g.coeff 0 = 0 by simp [g, a₀, coeff_X], map_zero]
+      rw [vars_eq_empty_iff_eq_C.mp hg_vars,
+        show g.coeff 0 = 0 by simp [g, a₀, coeff_zero_X], map_zero]
     have hPi₀ : P i₀ = C c * X i₀ + C a₀ := sub_eq_zero.mp hg0
     let Q : σ → MvPolynomial σ k := fun _ ↦ C c⁻¹ * (X i₀ - C a₀)
     refine (hasPolyInverse_def P).mpr ⟨Q, (isPolyInverse_def P Q).mpr ⟨?_, ?_⟩⟩
@@ -1277,18 +1286,17 @@ theorem hasPolyInverse_of_totalDegree_le_one {k σ : Type*} [Field k] [Fintype �
   have hP_aff : ∀ i : σ, P i = C (a i) + ∑ j : σ, C (M i j) * X j := fun i ↦ by
     ext m
     by_cases hm0 : m = 0
-    · subst hm0; simp [a, coeff_C_mul, coeff_X]
+    · subst hm0; simp [a, coeff_C_mul, coeff_zero_X]
     · by_cases hm1 : ∃ j, m = Finsupp.single j 1
       · obtain ⟨j₀, rfl⟩ := hm1
-        have hne0 : (0 : σ →₀ ℕ) ≠ Finsupp.single j₀ 1 := Ne.symm hm0
-        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C,
-          ite_eq_right_iff.mpr fun h ↦ (hne0 h).elim, zero_add, coeff_sum, Finset.sum_eq_single j₀]
+        rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_C,
+          ite_eq_right_iff.mpr fun h ↦ (hm0 h).elim, zero_add, coeff_sum, Finset.sum_eq_single j₀]
         · rw [coeff_C_mul, coeff_X_same, mul_one, hM_entry]
         · intro j _ hj
-          have hsing_ne : Finsupp.single j 1 ≠ Finsupp.single j₀ 1 := fun h ↦ hj <| by
+          have hsing_ne : Finsupp.single j₀ 1 ≠ Finsupp.single j 1 := fun h ↦ hj <| by
             have h1 := congrArg (fun f : σ →₀ ℕ ↦ f j) h
             rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne hj] at h1
-            exact absurd h1 one_ne_zero
+            exact absurd h1.symm one_ne_zero
           rw [coeff_C_mul, coeff_X, ite_eq_right_iff.mpr fun h ↦ (hsing_ne h).elim, mul_zero]
         · intro hj₀; exact (hj₀ (Finset.mem_univ j₀)).elim
       · push Not at hm1
@@ -1315,10 +1323,10 @@ theorem hasPolyInverse_of_totalDegree_le_one {k σ : Type*} [Field k] [Fintype �
         have hnotMem : m ∉ (P i).support := fun hm_sup ↦
           not_le_of_gt (lt_of_lt_of_le Nat.one_lt_two hm_deg)
             ((le_totalDegree hm_sup).trans (hdeg i))
-        rw [notMem_support_iff.mp hnotMem, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C,
-          ite_eq_right_iff.mpr fun h ↦ (hm0 h.symm).elim, zero_add, coeff_sum]
+        rw [notMem_support_iff.mp hnotMem, AddMonoidAlgebra.coeff_add, add_apply, coeff_C,
+          ite_eq_right_iff.mpr fun h ↦ (hm0 h).elim, zero_add, coeff_sum]
         exact (Finset.sum_eq_zero fun j _ ↦ by
-          rw [coeff_C_mul, coeff_X, ite_eq_right_iff.mpr fun h ↦ (hm1 j h.symm).elim,
+          rw [coeff_C_mul, coeff_X, ite_eq_right_iff.mpr fun h ↦ (hm1 j h).elim,
             mul_zero]).symm
   have hM_map : (eval (0 : σ → k)).mapMatrix (jacobianMatrix P) = M := by
     ext i j; simp [M, jacobianMatrix_apply]
@@ -1393,8 +1401,8 @@ theorem totalDegree_shear_rat_zero :
       rw [sq, X, monomial_mul_monomial, one_mul, ← Finsupp.single_add]
     have hne : (X (0 : Fin 2) + X (1 : Fin 2) ^ 2 : MvPolynomial (Fin 2) ℚ).coeff
         (Finsupp.single 1 2) ≠ 0 := by
-      rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hsq, coeff_X, coeff_monomial]
-      have hne_s : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 2 := fun h ↦ by
+      rw [AddMonoidAlgebra.coeff_add, add_apply, hsq, coeff_X, coeff_monomial]
+      have hne_s : Finsupp.single (1 : Fin 2) 2 ≠ Finsupp.single 0 1 := fun h ↦ by
         have := congrArg (fun f : Fin 2 →₀ ℕ ↦ f 1) h; simp at this
       simp [hne_s]
     simpa [Finsupp.degree] using le_totalDegree (mem_support_iff.mpr hne)

@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Analysis.OperatorAlgebraClassification.ElliottClassification
 
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+
 /-!
 # Nuclear Dimension, Approximate Unitary Equivalence, Tracial Quasidiagonality, and Canonical Models
 
@@ -354,7 +356,8 @@ theorem approxUnitaryEquiv_def (φ ψ : A →⋆ₐ[ℂ] B) : ApproxUnitaryEquiv
 private lemma norm_unitary_mul (u : unitary B) (x : B) : ‖(u : B) * x‖ = ‖x‖ := by
   have hsq : ‖(u : B) * x‖ * ‖(u : B) * x‖ = ‖x‖ * ‖x‖ := by
     rw [← CStarRing.norm_star_mul_self, ← CStarRing.norm_star_mul_self, star_mul]
-    congr 1; simp only [mul_assoc, ← mul_assoc (star (u : B)), Unitary.star_mul_self_of_mem u.2,
+    congr 1
+    simp only [mul_assoc, ← mul_assoc (star (u : B)), Unitary.star_mul_self_of_mem u.property,
       one_mul]
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by rw [sq, sq]; exact hsq)
 
@@ -375,8 +378,8 @@ theorem ApproxUnitaryEquiv.symm {φ ψ : A →⋆ₐ[ℂ] B} (h : ApproxUnitaryE
     change star (u : B) * ψ a * star (star (u : B)) - φ a =
       star (u : B) * (ψ a - (u : B) * φ a * star (u : B)) * (u : B)
     rw [star_star, mul_sub, sub_mul]; congr 1
-    simp only [mul_assoc, ← mul_assoc (star (u : B)) (u : B), Unitary.star_mul_self_of_mem u.2,
-      one_mul, mul_one]
+    simp only [mul_assoc, ← mul_assoc (star (u : B)) (u : B),
+      Unitary.star_mul_self_of_mem u.property, one_mul, mul_one]
   rw [hconj, norm_mul_unitary u, norm_unitary_mul (star u), norm_sub_rev]; exact hu a ha
 
 /-- Transitivity of approximate unitary equivalence. -/
@@ -408,8 +411,8 @@ theorem ApproxUnitaryEquiv.comp_left (θ : B →⋆ₐ[ℂ] C) {φ ψ : A →⋆
     (h : ApproxUnitaryEquiv φ ψ) : ApproxUnitaryEquiv (θ.comp φ) (θ.comp ψ) := by
   intro F ε hε; obtain ⟨u, hu⟩ := h F ε hε
   let v : unitary C := ⟨θ u, Unitary.mem_iff.mpr
-    ⟨by rw [← map_star, ← map_mul, Unitary.star_mul_self_of_mem u.2, map_one],
-     by rw [← map_star, ← map_mul, Unitary.mul_star_self_of_mem u.2, map_one]⟩⟩
+    ⟨by rw [← map_star, ← map_mul, Unitary.star_mul_self_of_mem u.property, map_one],
+     by rw [← map_star, ← map_mul, Unitary.mul_star_self_of_mem u.property, map_one]⟩⟩
   refine ⟨v, fun a ha ↦ ?_⟩
   have hmap : (v : C) * (θ.comp φ) a * star (v : C) - (θ.comp ψ) a =
       θ ((u : B) * φ a * star (u : B) - ψ a) := by
@@ -433,7 +436,7 @@ theorem ApproxUnitaryEquiv.tracialState_eq [PartialOrder B] [StarOrderedRing B]
     rw [← TracialStateSpace.toPositiveLinearMap_apply,
       ← TracialStateSpace.toPositiveLinearMap_apply,
       τ.toPositiveLinearMap_isTracialState.map_mul_comm, ← mul_assoc,
-      Unitary.star_mul_self_of_mem u.2, one_mul]
+      Unitary.star_mul_self_of_mem u.property, one_mul]
   change ‖f (φ a) - f (ψ a)‖ ≤ δ; rw [← htr, ← map_sub]
   calc ‖f ((u : B) * φ a * star (u : B) - ψ a)‖
       ≤ ‖f‖ * ‖(u : B) * φ a * star (u : B) - ψ a‖ := f.le_opNorm _
@@ -450,7 +453,7 @@ theorem not_approxUnitaryEquiv_id_swapProdStarAlgHom :
   have h1 : ‖(u : ℂ × ℂ) * (1, 0) * star (u : ℂ × ℂ) - (0, 1)‖ < 1 / 2 :=
     hu (1, 0) (Finset.mem_singleton_self _)
   have hcomm : (u : ℂ × ℂ) * (1, 0) * star (u : ℂ × ℂ) = (1, 0) := by
-    rw [mul_assoc, mul_comm (1, 0), ← mul_assoc, Unitary.mul_star_self_of_mem u.2, one_mul]
+    rw [mul_assoc, mul_comm (1, 0), ← mul_assoc, Unitary.mul_star_self_of_mem u.property, one_mul]
   rw [hcomm] at h1
   have hnorm : ‖((1 : ℂ), (0 : ℂ)) - (0, 1)‖ = 1 := by
     change ‖((1 : ℂ) - 0, (0 : ℂ) - 1)‖ = 1; simp [Prod.norm_def]
@@ -771,9 +774,10 @@ private def weakDualPullbackEquiv {A B : Type*} [CStarAlgebra A] [CStarAlgebra B
 private def weakDualPullbackHomeomorph {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (e : A ≃⋆ₐ[ℂ] B) : WeakDual ℂ B ≃ₜ WeakDual ℂ A where
   toEquiv := (weakDualPullbackEquiv e).toEquiv
-  continuous_toFun := WeakDual.continuous_of_continuous_eval fun a ↦ WeakDual.eval_continuous (e a)
-  continuous_invFun :=
-    WeakDual.continuous_of_continuous_eval fun b ↦ WeakDual.eval_continuous (e.symm b)
+  continuous_toFun := WeakDual.continuous_of_continuous_eval fun a ↦
+    WeakDual.continuous_eval continuous_id (e a)
+  continuous_invFun := WeakDual.continuous_of_continuous_eval fun b ↦
+    WeakDual.continuous_eval continuous_id (e.symm b)
 
 private theorem hasCompactFiniteDimExtremeBoundary_of_equiv {A B : Type*} [CStarAlgebra A]
     [PartialOrder A] [StarOrderedRing A] [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
@@ -799,20 +803,20 @@ private theorem hasCompactFiniteDimExtremeBoundary_of_equiv {A B : Type*} [CStar
   obtain ⟨hcomp, d, hdim⟩ := hB
   refine ⟨hextH ▸ hcomp.image H.continuous, d, ?_⟩
   have hto : ∀ x : Set.extremePoints ℝ (TracialStateSpace.carrier B),
-      H x.1 ∈ Set.extremePoints ℝ (TracialStateSpace.carrier A) :=
-    fun x ↦ hextH ▸ Set.mem_image_of_mem H x.2
+      H x.val ∈ Set.extremePoints ℝ (TracialStateSpace.carrier A) :=
+    fun x ↦ hextH ▸ Set.mem_image_of_mem H x.property
   have hinv : ∀ y : Set.extremePoints ℝ (TracialStateSpace.carrier A),
-      H.symm y.1 ∈ Set.extremePoints ℝ (TracialStateSpace.carrier B) := fun y ↦ by
-    have hy : y.1 ∈ H '' Set.extremePoints ℝ (TracialStateSpace.carrier B) := by
-      rw [hextH]; exact y.2
+      H.symm y.val ∈ Set.extremePoints ℝ (TracialStateSpace.carrier B) := fun y ↦ by
+    have hy : y.val ∈ H '' Set.extremePoints ℝ (TracialStateSpace.carrier B) := by
+      rw [hextH]; exact y.property
     obtain ⟨x, hx, hxy⟩ := hy; simpa [← hxy] using hx
   let eE : Set.extremePoints ℝ (TracialStateSpace.carrier B) ≃ₜ
       Set.extremePoints ℝ (TracialStateSpace.carrier A) :=
-    { toFun := fun x ↦ ⟨H x.1, hto x⟩, invFun := fun y ↦ ⟨H.symm y.1, hinv y⟩,
-      left_inv := fun x ↦ Subtype.ext (H.symm_apply_apply x.1),
-      right_inv := fun y ↦ Subtype.ext (H.apply_symm_apply y.1),
-      continuous_toFun := (H.continuous.comp continuous_subtype_val).subtype_mk hto,
-      continuous_invFun := (H.symm.continuous.comp continuous_subtype_val).subtype_mk hinv }
+    { toFun := fun x ↦ ⟨H x.val, hto x⟩, invFun := fun y ↦ ⟨H.symm y.val, hinv y⟩,
+      left_inv := fun x ↦ Subtype.ext (H.symm_apply_apply x.val),
+      right_inv := fun y ↦ Subtype.ext (H.apply_symm_apply y.val),
+      continuous_toFun := (H.continuous.comp continuous_subtypeVal).subtype_mk hto,
+      continuous_invFun := (H.symm.continuous.comp continuous_subtypeVal).subtype_mk hinv }
   exact (eE.hasCoveringDimensionLe_iff d).mp hdim
 
 /-- Having a compact finite-dimensional extreme tracial boundary is invariant under
@@ -1124,7 +1128,7 @@ theorem not_isIrrationalRotationAlgebra_cstarMatrix (θ : ℝ) {k : ℕ} (hk : 1
   fun h ↦ not_isJiangSuStable_cstarMatrix k hk h.2.2.2.2.1
 
 private def addSubgroupEquivOfEq {S T : AddSubgroup ℝ} (h : S = T) : S ≃+ T where
-  toFun x := ⟨x.1, h ▸ x.2⟩; invFun x := ⟨x.1, h.symm ▸ x.2⟩
+  toFun x := ⟨x.val, h ▸ x.property⟩; invFun x := ⟨x.val, h.symm ▸ x.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl
 
 /-- **standard Lean axioms Elliott invariant rigidity for irrational rotation algebras**: two

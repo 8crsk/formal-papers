@@ -34,9 +34,7 @@ witnesses.
   orientation Tutte bridges.
 - `Graph.flowCount_eq_genTutteEval`, `Graph.flowCount_eq_neg_one_pow_mul_eval_tuttePoly`,
   `Graph.flowCount_eq_bondMatroid_charPoly_eval`: nowhere-zero group flow Tutte and bond bridges.
-- `SimpleGraph.k3_cycleMatroid_isIso_unif_two_three`,
-  `SimpleGraph.k3_tutte_chromatic_acyclic_witness`, `Graph.k3_flowCount_zmod_three_witness`:
-  concrete `K_3` verification witnesses.
+- `SimpleGraph.k3_cycleMatroid_isIso_unif_two_three`: isomorphism `M(K_3) ≅ U_{2,3}`.
 -/
 
 public section
@@ -48,7 +46,7 @@ universe u v w u' v'
 
 private lemma eq_ndrec_matroid_iso_toEquiv {γ δ : Type*} {M₁ M₂ : Matroid γ}
     {N₁ N₂ : Matroid δ} (hM : M₁ = M₂) (hN : N₁ = N₂) (e : M₁.Iso N₁) (x : M₂.E) :
-    ((hM ▸ hN ▸ e : M₂.Iso N₂).toEquiv x : δ) = (e.toEquiv ⟨x.1, hM ▸ x.2⟩ : δ) := by
+    ((hM ▸ hN ▸ e : M₂.Iso N₂).toEquiv x : δ) = (e.toEquiv ⟨x.val, hM ▸ x.property⟩ : δ) := by
   subst hM; subst hN; rfl
 
 namespace Graph
@@ -61,46 +59,51 @@ variable {G : Graph α β} {H : Graph α' β'}
 /-- A multigraph isomorphism `f : G.Iso H` induces `G.cycleMatroid.Iso H.cycleMatroid`. -/
 noncomputable def Iso.cycleMatroidIso (f : G.Iso H) : G.cycleMatroid.Iso H.cycleMatroid :=
   let eE : G.cycleMatroid.E ≃ H.cycleMatroid.E :=
-    { toFun := fun x ↦ ⟨(f.edgeEquiv ⟨x.1, G.cycleMatroid_ground ▸ x.2⟩).1,
-        H.cycleMatroid_ground.symm ▸ (f.edgeEquiv ⟨x.1, G.cycleMatroid_ground ▸ x.2⟩).2⟩
-      invFun := fun y ↦ ⟨(f.edgeEquiv.symm ⟨y.1, H.cycleMatroid_ground ▸ y.2⟩).1,
-        G.cycleMatroid_ground.symm ▸ (f.edgeEquiv.symm ⟨y.1, H.cycleMatroid_ground ▸ y.2⟩).2⟩
+    { toFun := fun x ↦ ⟨(f.edgeEquiv ⟨x.val, G.cycleMatroid_ground ▸ x.property⟩).val,
+        H.cycleMatroid_ground.symm ▸
+            (f.edgeEquiv ⟨x.val, G.cycleMatroid_ground ▸ x.property⟩).property⟩
+      invFun := fun y ↦ ⟨(f.edgeEquiv.symm ⟨y.val, H.cycleMatroid_ground ▸ y.property⟩).val,
+        G.cycleMatroid_ground.symm ▸
+            (f.edgeEquiv.symm ⟨y.val, H.cycleMatroid_ground ▸ y.property⟩).property⟩
       left_inv := fun x ↦ Subtype.ext (by simp), right_inv := fun y ↦ Subtype.ext (by simp) }
   Matroid.Iso.ofForallIndep eE fun I ↦ by
     let I₀ : Set β := (↑) '' I; let J₀ : Set β' := (↑) '' (eE '' I)
-    have hI₀ : I₀ ⊆ E(G) := by rintro _ ⟨x, _, rfl⟩; exact G.cycleMatroid_ground ▸ x.2
-    have hJ₀ : J₀ ⊆ E(H) := by rintro _ ⟨y, _, rfl⟩; exact H.cycleMatroid_ground ▸ y.2
-    have hmap : ∀ (e : β) (he : e ∈ E(G)), e ∈ I₀ ↔ (f.edgeEquiv ⟨e, he⟩).1 ∈ J₀ := fun e he ↦
+    have hI₀ : I₀ ⊆ E(G) := by rintro _ ⟨x, _, rfl⟩; exact G.cycleMatroid_ground ▸ x.property
+    have hJ₀ : J₀ ⊆ E(H) := by rintro _ ⟨y, _, rfl⟩; exact H.cycleMatroid_ground ▸ y.property
+    have hmap : ∀ (e : β) (he : e ∈ E(G)), e ∈ I₀ ↔ (f.edgeEquiv ⟨e, he⟩).val ∈ J₀ := fun e he ↦
       ⟨fun ⟨x, hxI, hx⟩ ↦ ⟨eE x, ⟨x, hxI, rfl⟩, by subst hx; rfl⟩,
        fun ⟨y, ⟨x, hxI, hy⟩, hye⟩ ↦ ⟨x, hxI, congrArg Subtype.val <| f.edgeEquiv.injective <|
          Subtype.ext <| by simpa [eE, ← hy] using hye⟩⟩
     let eRes : Graph.Iso (G.restrict I₀) (H.restrict J₀) :=
       { vertexEquiv :=
-          { toFun := fun x ↦ ⟨(f.vertexEquiv ⟨x.1, (G.vertexSet_restrict I₀).subset x.2⟩).1,
+          { toFun := fun x ↦ ⟨(f.vertexEquiv ⟨x.val,
+              (G.vertexSet_restrict I₀).subset x.property⟩).val,
               (H.vertexSet_restrict J₀).superset
-                (f.vertexEquiv ⟨x.1, (G.vertexSet_restrict I₀).subset x.2⟩).2⟩
-            invFun := fun y ↦ ⟨(f.vertexEquiv.symm ⟨y.1, (H.vertexSet_restrict J₀).subset y.2⟩).1,
+                (f.vertexEquiv ⟨x.val, (G.vertexSet_restrict I₀).subset x.property⟩).property⟩
+            invFun := fun y ↦ ⟨(f.vertexEquiv.symm ⟨y.val,
+                (H.vertexSet_restrict J₀).subset y.property⟩).val,
               (G.vertexSet_restrict I₀).superset
-                (f.vertexEquiv.symm ⟨y.1, (H.vertexSet_restrict J₀).subset y.2⟩).2⟩
+                (f.vertexEquiv.symm ⟨y.val, (H.vertexSet_restrict J₀).subset y.property⟩).property⟩
             left_inv := fun x ↦ Subtype.ext (by simp), right_inv := fun y ↦ Subtype.ext (by simp) }
         edgeEquiv :=
-          { toFun := fun e ↦ have he := (G.edgeSet_restrict I₀).subset e.2
-              ⟨(f.edgeEquiv ⟨e.1, he.1⟩).1, (H.edgeSet_restrict J₀).superset
-                ⟨(f.edgeEquiv ⟨e.1, he.1⟩).2, (hmap e.1 he.1).mp he.2⟩⟩
-            invFun := fun e ↦ have he := (H.edgeSet_restrict J₀).subset e.2
-              let he' := f.edgeEquiv.symm ⟨e.1, he.1⟩
-              ⟨he'.1, (G.edgeSet_restrict I₀).superset
-                ⟨he'.2, (hmap _ he'.2).mpr (by simpa [he'] using he.2)⟩⟩
+          { toFun := fun e ↦ have he := (G.edgeSet_restrict I₀).subset e.property
+              ⟨(f.edgeEquiv ⟨e.val, he.1⟩).val, (H.edgeSet_restrict J₀).superset
+                ⟨(f.edgeEquiv ⟨e.val, he.1⟩).property, (hmap e.val he.1).mp he.2⟩⟩
+            invFun := fun e ↦ have he := (H.edgeSet_restrict J₀).subset e.property
+              let he' := f.edgeEquiv.symm ⟨e.val, he.1⟩
+              ⟨he'.val, (G.edgeSet_restrict I₀).superset
+                ⟨he'.property, (hmap _ he'.property).mpr (by simpa [he'] using he.2)⟩⟩
             left_inv := fun e ↦ Subtype.ext (by simp), right_inv := fun e ↦ Subtype.ext (by simp) }
         map_isLink_iff := fun e x y ↦ by
-          have he := (G.edgeSet_restrict I₀).subset e.2
-          rw [restrict_isLink, restrict_isLink]; simp [(hmap e.1 he.1).mp he.2, he.2] }
+          have he := (G.edgeSet_restrict I₀).subset e.property
+          rw [restrict_isLink, restrict_isLink]; simp [(hmap e.val he.1).mp he.2, he.2] }
     rw [G.cycleMatroid_indep_iff, H.cycleMatroid_indep_iff, and_iff_right hI₀,
       and_iff_right hJ₀, eRes.isForest_iff]
 
 /-- Underlying edge-set action of `Graph.Iso.cycleMatroidIso`. -/
 @[simp] theorem Iso.coe_cycleMatroidIso_toEquiv_apply (f : G.Iso H) (x : G.cycleMatroid.E) :
-    (f.cycleMatroidIso.toEquiv x : β') = (f.edgeEquiv ⟨x.1, G.cycleMatroid_ground ▸ x.2⟩).1 := by
+    (f.cycleMatroidIso.toEquiv x : β') =
+        (f.edgeEquiv ⟨x.val, G.cycleMatroid_ground ▸ x.property⟩).val := by
   rw [Iso.cycleMatroidIso, Matroid.Iso.ofForallIndep_toEquiv]; rfl
 
 /-- A multigraph isomorphism `f : G.Iso H` induces `G.bondMatroid.Iso H.bondMatroid`. -/
@@ -109,7 +112,8 @@ noncomputable def Iso.bondMatroidIso (f : G.Iso H) : G.bondMatroid.Iso H.bondMat
 
 /-- Underlying edge-set action of `Graph.Iso.bondMatroidIso`. -/
 @[simp] theorem Iso.coe_bondMatroidIso_toEquiv_apply (f : G.Iso H) (x : G.bondMatroid.E) :
-    (f.bondMatroidIso.toEquiv x : β') = (f.edgeEquiv ⟨x.1, G.bondMatroid_ground ▸ x.2⟩).1 := by
+    (f.bondMatroidIso.toEquiv x : β') =
+        (f.edgeEquiv ⟨x.val, G.bondMatroid_ground ▸ x.property⟩).val := by
   rw [Iso.bondMatroidIso, eq_ndrec_matroid_iso_toEquiv, Matroid.Iso.dual_toEquiv]
   exact f.coe_cycleMatroidIso_toEquiv_apply _
 
@@ -188,22 +192,22 @@ theorem cycleMatroid_isColoop_iff {e : Sym2 V} :
 private def isoToGraphIso {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     Graph.Iso (Graph.ofSimpleGraph G) (Graph.ofSimpleGraph H) where
   vertexEquiv :=
-    { toFun := fun x ↦ ⟨e x.1, (Graph.vertexSet_ofSimpleGraph H).superset (mem_univ _)⟩
-      invFun := fun y ↦ ⟨e.symm y.1, (Graph.vertexSet_ofSimpleGraph G).superset (mem_univ _)⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨e x.val, (Graph.vertexSet_ofSimpleGraph H).superset (mem_univ _)⟩
+      invFun := fun y ↦ ⟨e.symm y.val, (Graph.vertexSet_ofSimpleGraph G).superset (mem_univ _)⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
   edgeEquiv :=
-    { toFun := fun f ↦ ⟨Sym2.map e f.1, (Graph.edgeSet_ofSimpleGraph H).superset <| by
-        obtain ⟨s, hs⟩ := f; induction s with | h u v =>
+    { toFun := fun f ↦ ⟨Sym2.map e f.val, (Graph.edgeSet_ofSimpleGraph H).superset <| by
+        obtain ⟨s, hs⟩ := f; induction s with | mk u v =>
           simpa [mem_edgeSet, e.map_adj_iff] using (Graph.edgeSet_ofSimpleGraph G).subset hs⟩
-      invFun := fun f ↦ ⟨Sym2.map e.symm f.1, (Graph.edgeSet_ofSimpleGraph G).superset <| by
-        obtain ⟨s, hs⟩ := f; induction s with | h u v =>
+      invFun := fun f ↦ ⟨Sym2.map e.symm f.val, (Graph.edgeSet_ofSimpleGraph G).superset <| by
+        obtain ⟨s, hs⟩ := f; induction s with | mk u v =>
           simpa [mem_edgeSet, e.symm.map_adj_iff] using
             (Graph.edgeSet_ofSimpleGraph H).subset hs⟩
       left_inv := fun f ↦ Subtype.ext (by simp [Sym2.map_map])
       right_inv := fun f ↦ Subtype.ext (by simp [Sym2.map_map]) }
   map_isLink_iff := fun f x y ↦ by
-    obtain ⟨s, hs⟩ := f; induction s with | h u v =>
+    obtain ⟨s, hs⟩ := f; induction s with | mk u v =>
       have hsG : s(u, v) ∈ G.edgeSet := (Graph.edgeSet_ofSimpleGraph G).subset hs
       have hsH : s(e u, e v) ∈ H.edgeSet := by simpa [mem_edgeSet, e.map_adj_iff] using hsG
       simp only [Graph.ofSimpleGraph_isLink, Equiv.coe_fn_mk, Sym2.map_mk, Sym2.eq_iff,
@@ -217,7 +221,7 @@ noncomputable def Iso.cycleMatroidIso {G : SimpleGraph V} {H : SimpleGraph W} (e
 /-- Underlying edge-set action of `SimpleGraph.Iso.cycleMatroidIso`. -/
 @[simp] theorem Iso.coe_cycleMatroidIso_toEquiv_apply {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (x : G.cycleMatroid.E) :
-    (e.cycleMatroidIso.toEquiv x : Sym2 W) = Sym2.map e x.1 := by
+    (e.cycleMatroidIso.toEquiv x : Sym2 W) = Sym2.map e x.val := by
   refine (eq_ndrec_matroid_iso_toEquiv (cycleMatroid_def G).symm (cycleMatroid_def H).symm
     (isoToGraphIso e).cycleMatroidIso x).trans ?_
   rw [Graph.Iso.coe_cycleMatroidIso_toEquiv_apply]; rfl
@@ -290,7 +294,7 @@ theorem cycleMatroid_contractEdge_charPoly [Finite V] {G : SimpleGraph V} {e : S
     (he : e ∈ G.edgeSet) :
     (G.contractEdge e).cycleMatroid.charPoly = (G.cycleMatroid ／ {e}).charPoly := by
   classical
-  induction e with | h u v =>
+  induction e with | mk u v =>
   let e : Sym2 V := s(u, v); let G0 := Graph.ofSimpleGraph G
   let H := G0.contractEdges {e}; let G' := G.contractEdge e
   have hreach_iff : ∀ {x y : V}, (G0.restrict {e}).Reachable x y ↔ x = y ∨ s(x, y) = e := by
@@ -339,18 +343,18 @@ theorem cycleMatroid_contractEdge_charPoly [Finite V] {G : SimpleGraph V} {e : S
         ⟨⟨h2, hf⟩, x, y, G.mem_edgeSet.mp (h1 ▸ h2), h1, hx, hy⟩,
       fun ⟨⟨_, hf⟩, x, y, hxy, h1, hx, hy⟩ ↦ ⟨x, y, ⟨h1, h1 ▸ G.mem_edgeSet.mpr hxy⟩, hf, hx, hy⟩⟩
   have hex (p : G'.edgeSet) :
-      ∃ x y : V, G.Adj x y ∧ s(contractProj e x, contractProj e y) = p.1 := by
-    obtain ⟨s, hs⟩ := p; induction s with | h d₁ d₂ =>
+      ∃ x y : V, G.Adj x y ∧ s(contractProj e x, contractProj e y) = p.val := by
+    obtain ⟨s, hs⟩ := p; induction s with | mk d₁ d₂ =>
       obtain ⟨_, x, y, hxy, rfl, rfl⟩ :=
         contractEdge_adj_iff.mp (G'.mem_edgeSet.mp ((Graph.edgeSet_ofSimpleGraph G').subset hs))
       exact ⟨x, y, hxy, rfl⟩
   let edgeOf (p : G'.edgeSet) : Sym2 V := s((hex p).choose, (hex p).choose_spec.choose)
   have hedgeOf_spec (p : G'.edgeSet) : edgeOf p ∈ E(H) ∧
-      ∀ d₁ d₂, H.IsLink (edgeOf p) (liftQ d₁) (liftQ d₂) ↔ s(d₁, d₂) = p.1 := by
+      ∀ d₁ d₂, H.IsLink (edgeOf p) (liftQ d₁) (liftQ d₂) ↔ s(d₁, d₂) = p.val := by
     let x := (hex p).choose; let y := (hex p).choose_spec.choose
     have hxy := (hex p).choose_spec.choose_spec.1; have hp_eq := (hex p).choose_spec.choose_spec.2
     have hne : contractProj e x ≠ contractProj e y :=
-      (contractEdge_adj_iff.mp (G'.mem_edgeSet.mp (hp_eq.symm ▸ p.2))).1
+      (contractEdge_adj_iff.mp (G'.mem_edgeSet.mp (hp_eq.symm ▸ p.property))).1
     have hmem : edgeOf p ∈ E(H) := by
       rw [hE_H]; exact ⟨G.mem_edgeSet.mpr hxy, fun h ↦ hne (contractProj_eq_iff.mpr (Or.inr h))⟩
     refine ⟨hmem, fun a₁ a₂ ↦ ?_⟩; rw [hlink_H]; constructor
@@ -373,24 +377,26 @@ theorem cycleMatroid_contractEdge_charPoly [Finite V] {G : SimpleGraph V} {e : S
     rw [heq] at h1; exact Subtype.ext ((hex p₁).choose_spec.choose_spec.2.symm.trans
       (((hedgeOf_spec p₂).2 _ _).mp h1))
   let toEdge : E(Graph.ofSimpleGraph G') → G'.edgeSet :=
-    fun p ↦ ⟨p.1, (Graph.edgeSet_ofSimpleGraph G').subset p.2⟩
+    fun p ↦ ⟨p.val, (Graph.edgeSet_ofSimpleGraph G').subset p.property⟩
   let ofEdge : G'.edgeSet → E(Graph.ofSimpleGraph G') :=
-    fun p ↦ ⟨p.1, (Graph.edgeSet_ofSimpleGraph G').superset p.2⟩
+    fun p ↦ ⟨p.val, (Graph.edgeSet_ofSimpleGraph G').superset p.property⟩
   have hV_res : V(H.restrict T) = Set.range liftQ := (H.vertexSet_restrict T).trans hV_H
   have hE_res : E(H.restrict T) = T :=
     (H.edgeSet_restrict T).trans (inter_eq_self_of_subset_right hT_sub)
-  have hm_vert : ∀ d : V(Graph.ofSimpleGraph G'), liftQ d.1 ∈ V(H.restrict T) :=
-    fun d ↦ hV_res.symm ▸ ⟨d.1, rfl⟩
-  have hm_rng : ∀ c : V(H.restrict T), c.1 ∈ Set.range liftQ := fun c ↦ hV_res ▸ c.2
+  have hm_vert : ∀ d : V(Graph.ofSimpleGraph G'), liftQ d.val ∈ V(H.restrict T) :=
+    fun d ↦ hV_res.symm ▸ ⟨d.val, rfl⟩
+  have hm_rng : ∀ c : V(H.restrict T), c.val ∈ Set.range liftQ := fun c ↦ hV_res ▸ c.property
   have hm_edge : ∀ p : E(Graph.ofSimpleGraph G'), edgeOf (toEdge p) ∈ E(H.restrict T) :=
     fun p ↦ hE_res.symm ▸ ⟨toEdge p, rfl⟩
-  have hm_T : ∀ f : E(H.restrict T), f.1 ∈ T := fun f ↦ ((H.edgeSet_restrict T).subset f.2).2
+  have hm_T : ∀ f : E(H.restrict T), f.val ∈ T :=
+    fun f ↦ ((H.edgeSet_restrict T).subset f.property).2
   have hIsoG' : Graph.Iso (Graph.ofSimpleGraph G') (H.restrict T) :=
     { vertexEquiv :=
-        { toFun := fun d ↦ ⟨liftQ d.1, hm_vert d⟩
+        { toFun := fun d ↦ ⟨liftQ d.val, hm_vert d⟩
           invFun := fun c ↦
             ⟨(hm_rng c).choose, (Graph.vertexSet_ofSimpleGraph G').superset (mem_univ _)⟩
-          left_inv := fun d ↦ Subtype.ext <| hliftQ_inj (hm_rng ⟨liftQ d.1, hm_vert d⟩).choose_spec
+          left_inv := fun d ↦
+            Subtype.ext <| hliftQ_inj (hm_rng ⟨liftQ d.val, hm_vert d⟩).choose_spec
           right_inv := fun c ↦ Subtype.ext (hm_rng c).choose_spec }
       edgeEquiv :=
         { toFun := fun p ↦ ⟨edgeOf (toEdge p), hm_edge p⟩
@@ -401,13 +407,14 @@ theorem cycleMatroid_contractEdge_charPoly [Finite V] {G : SimpleGraph V} {e : S
       map_isLink_iff := fun p d₁ d₂ ↦ by
         rw [Graph.restrict_isLink, Graph.ofSimpleGraph_isLink]
         change edgeOf (toEdge p) ∈ T ∧
-          H.IsLink (edgeOf (toEdge p)) (liftQ d₁.1) (liftQ d₂.1) ↔ _
-        rw [(hedgeOf_spec (toEdge p)).2 d₁.1 d₂.1]
-        exact ⟨fun ⟨_, h⟩ ↦ ⟨h.symm, (toEdge p).2⟩, fun ⟨h, _⟩ ↦ ⟨⟨toEdge p, rfl⟩, h.symm⟩⟩ }
+          H.IsLink (edgeOf (toEdge p)) (liftQ d₁.val) (liftQ d₂.val) ↔ _
+        rw [(hedgeOf_spec (toEdge p)).2 d₁.val d₂.val]
+        exact ⟨fun ⟨_, h⟩ ↦ ⟨h.symm, (toEdge p).property⟩,
+          fun ⟨h, _⟩ ↦ ⟨⟨toEdge p, rfl⟩, h.symm⟩⟩ }
   have hcov : ∀ f ∈ H.cycleMatroid.E \ T, ∃ t ∈ T, H.cycleMatroid.IsCircuit {f, t} := by
     intro f ⟨hfE, hfT⟩; rw [Graph.cycleMatroid_ground] at hfE
     obtain ⟨x, y, hxy, hfxy⟩ : ∃ x y, G.Adj x y ∧ f = s(x, y) := by
-      induction f with | h a b => exact ⟨a, b, G.mem_edgeSet.mp (hE_H ▸ hfE).1, rfl⟩
+      induction f with | mk a b => exact ⟨a, b, G.mem_edgeSet.mp (hE_H ▸ hfE).1, rfl⟩
     let c₁ := G0.contractProj {e} x; let c₂ := G0.contractProj {e} y
     have hfc1c2 : H.IsLink f c₁ c₂ := (hlink_H f c₁ c₂).mpr ⟨hfE, x, y, hxy, hfxy, rfl, rfl⟩
     have hc_ne : c₁ ≠ c₂ := fun h ↦ hnot_loop f c₁ (Graph.isLink_self_iff.mp (h ▸ hfc1c2))
@@ -454,7 +461,7 @@ private lemma chromaticPolynomial_eq_X_pow_mul_aux :
     intro V _ G hm
     rcases G.edgeSet.eq_empty_or_nonempty with hemp | ⟨e, he⟩
     · exact ih G (by simp [hemp])
-    · induction e with | h u v =>
+    · induction e with | mk u v =>
       have huv : G.Adj u v := G.mem_edgeSet.mp he
       have hdel_le : (G.deleteEdges {s(u, v)}).edgeSet.ncard ≤ m := by
         rw [edgeSet_deleteEdges]
@@ -544,7 +551,7 @@ private theorem flowCount_eq_genTutteEval_aux [AddCommGroup A] [Fintype A] :
     · have hM : G.cycleMatroid = Matroid.emptyOn β :=
         Matroid.ground_eq_empty_iff.mp (by rw [cycleMatroid_ground, hE])
       rw [flowCount_eq_one_of_edgeSet_empty hE A, hM, Matroid.emptyOn_genTutteEval]; rfl
-    · obtain ⟨e, he⟩ := Set.nonempty_iff_ne_empty.mpr hE
+    · obtain ⟨e, he⟩ := Set.ne_empty_iff_nonempty.mp hE
       have heM : e ∈ G.cycleMatroid.E := by rwa [cycleMatroid_ground]
       have hdel_lt : E(G.deleteEdges {e}).ncard < n := by
         rw [edgeSet_deleteEdges, ← hn]
@@ -631,10 +638,10 @@ private def k3EdgeOfFin : Fin 3 → Sym2 (Fin 3)
 
 private def k3EdgeEquiv : Fin 3 ≃ ((⊤ : SimpleGraph (Fin 3)).edgeSet) where
   toFun i := ⟨k3EdgeOfFin i, by fin_cases i <;> decide⟩
-  invFun e := if e.1 = s(1, 2) then 0 else if e.1 = s(0, 2) then 1 else 2
+  invFun e := if e.val = s(1, 2) then 0 else if e.val = s(0, 2) then 1 else 2
   left_inv i := by fin_cases i <;> decide
   right_inv e := by
-    obtain ⟨s, hs⟩ := e; induction s with | h a b =>
+    obtain ⟨s, hs⟩ := e; induction s with | mk a b =>
       have hab : a ≠ b := by simpa [mem_edgeSet] using hs
       fin_cases a <;> fin_cases b <;>
         first | exact absurd rfl hab | exact Subtype.ext (by simp [k3EdgeOfFin])
@@ -653,7 +660,7 @@ theorem k3_cycleMatroid_isIso_unif_two_three :
     · rw [Graph.Walk.cons_isCycle_iff]
       exact ⟨(Graph.Walk.isPath_cons _ _ _).mpr ⟨h20.isPath_toWalk_iff.mpr (by decide), by simp⟩,
         by simp⟩
-    · ext f; induction f with | h a b =>
+    · ext f; induction f with | mk a b =>
         fin_cases a <;> fin_cases b <;> simp only [w, Graph.Walk.edges_cons,
           Graph.IsLink.edges_toWalk, List.mem_cons, mem_ofPred_eq] <;> decide
   have hE_card : K₃.edgeSet.encard = 3 := by
@@ -663,12 +670,14 @@ theorem k3_cycleMatroid_isIso_unif_two_three :
         (Equiv.subtypeEquivRight (fun x ↦ hfin.mem_toFinset)).trans k3EdgeEquiv.symm
     rw [hc]; norm_num
   let hground : K₃.cycleMatroid.E ≃ (Matroid.unif 2 3).E :=
-    ⟨fun x ↦ ⟨k3EdgeEquiv.symm ⟨x.1, cycleMatroid_ground K₃ ▸ x.2⟩,
+    ⟨fun x ↦ ⟨k3EdgeEquiv.symm ⟨x.val, cycleMatroid_ground K₃ ▸ x.property⟩,
        (Matroid.unif_ground (k := 2) (n := 3)).symm ▸ trivial⟩,
-     fun i ↦ ⟨(k3EdgeEquiv i.1).1, (cycleMatroid_ground K₃).symm ▸ (k3EdgeEquiv i.1).2⟩,
+     fun i ↦ ⟨(k3EdgeEquiv i.val).val, (cycleMatroid_ground K₃).symm ▸
+         (k3EdgeEquiv i.val).property⟩,
      fun _ ↦ Subtype.ext (by simp), fun _ ↦ Subtype.ext (by simp)⟩
   refine ⟨Matroid.Iso.ofForallIndep hground fun I ↦ ?_⟩; let I₀ : Set (Sym2 (Fin 3)) := (↑) '' I
-  have hI₀_sub : I₀ ⊆ K₃.edgeSet := by rintro _ ⟨x, _, rfl⟩; exact cycleMatroid_ground K₃ ▸ x.2
+  have hI₀_sub : I₀ ⊆ K₃.edgeSet := by
+      rintro _ ⟨x, _, rfl⟩; exact cycleMatroid_ground K₃ ▸ x.property
   have hcard : ((↑) '' (hground '' I) : Set (Fin 3)).encard = I₀.encard := by
     rw [Subtype.val_injective.encard_image, hground.injective.encard_image,
       ← Subtype.val_injective.encard_image]
@@ -682,7 +691,7 @@ theorem k3_cycleMatroid_isIso_unif_two_three :
 
 /-- Concrete `K_3` witness connecting `cycleMatroid.tuttePoly`, `cycleMatroid.charPoly`,
 `chromaticPolynomial`, and `acyclicOrientationCount`. -/
-theorem k3_tutte_chromatic_acyclic_witness :
+private theorem k3_tutte_chromatic_acyclic_witness :
     (⊤ : SimpleGraph (Fin 3)).cycleMatroid.tuttePoly =
       MvPolynomial.X 0 ^ 2 + MvPolynomial.X 0 + MvPolynomial.X 1 ∧
       (⊤ : SimpleGraph (Fin 3)).cycleMatroid.charPoly = (Polynomial.X - 1) * (Polynomial.X - 2) ∧
@@ -718,7 +727,7 @@ namespace Graph
 section Witnesses
 
 /-- Concrete `K_3` flow-counting witness over `ZMod 3`. -/
-theorem k3_flowCount_zmod_three_witness :
+private theorem k3_flowCount_zmod_three_witness :
     let K₃ := Graph.ofSimpleGraph (⊤ : SimpleGraph (Fin 3))
     K₃.flowCount (ZMod 3) = 2 ∧ K₃.bondMatroid.charPoly = Polynomial.X - 1 ∧
       K₃.cycleMatroid.nullity K₃.cycleMatroid.E = 1 := by

@@ -84,7 +84,7 @@ private lemma card_fin_filter_lt {t r : ℕ} (hr : r ≤ t) :
         ⟨Fin.castLE hr, fun _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩ := by
     ext i
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [hset, Finset.card_map, Finset.card_fin]
 
 private lemma exists_fin_fun_le_sum_eq {t g k : ℕ} (ht : 0 < t) (hk : k ≤ t * g) :

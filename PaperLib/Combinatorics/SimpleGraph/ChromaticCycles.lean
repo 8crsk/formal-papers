@@ -48,6 +48,9 @@ forms for the chromatic polynomials of finite path graphs `pathGraph n` and cycl
 - B. Bollobás, *Modern Graph Theory*, Springer, New York, 1998, doi:10.1007/978-1-4612-0619-4.
 - J. A. Bondy and U. S. R. Murty, *Graph Theory*, Springer, London, 2007,
   doi:10.1007/978-1-84628-970-5.
+* Rogelio N. Lopez-Bonilla, Julian Allagan, Shawn M. Langley, Angel J. Clinton, *Golden Ratio
+  Growth and Phase Transitions in Chromatic Counts of Circular Chord Graphs*, arXiv:2509.05845
+  (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -132,7 +135,7 @@ private noncomputable def restrictPathColoring {m q : ℕ}
 
 private noncomputable def extendPathColoring {m q : ℕ} (d : (pathGraph (m + 1)).Coloring (Fin q))
     (x : {x : Fin q // x ≠ d (Fin.last m)}) : (pathGraph (m + 2)).Coloring (Fin q) :=
-  Coloring.mk (Fin.lastCases x.1 (⇑d)) fun {a b} hab ↦ by
+  Coloring.mk (Fin.lastCases x.val (⇑d)) fun {a b} hab ↦ by
     cases a using Fin.lastCases with
     | last =>
       cases b using Fin.lastCases with
@@ -143,7 +146,7 @@ private noncomputable def extendPathColoring {m q : ℕ} (d : (pathGraph (m + 1)
           simp only [Fin.val_last, Fin.val_castSucc] at hab
           have := Fin.val_last m
           omega)
-        subst hj; simpa using x.2
+        subst hj; simpa using x.property
     | cast i =>
       cases b using Fin.lastCases with
       | last =>
@@ -152,20 +155,20 @@ private noncomputable def extendPathColoring {m q : ℕ} (d : (pathGraph (m + 1)
           simp only [Fin.val_last, Fin.val_castSucc] at hab
           have := Fin.val_last m
           omega)
-        subst hi; simpa using x.2.symm
+        subst hi; simpa using x.property.symm
       | cast j =>
         simpa using d.valid (by rw [pathGraph_adj] at hab ⊢; simpa [Fin.val_castSucc] using hab)
 
 private lemma extendPathColoring_last {m q : ℕ} (d : (pathGraph (m + 1)).Coloring (Fin q))
     (x : {x : Fin q // x ≠ d (Fin.last m)}) :
-    extendPathColoring d x (Fin.last (m + 1)) = x.1 := by
-  change Fin.lastCases x.1 (⇑d) (Fin.last (m + 1)) = x.1
+    extendPathColoring d x (Fin.last (m + 1)) = x.val := by
+  change Fin.lastCases x.val (⇑d) (Fin.last (m + 1)) = x.val
   exact Fin.lastCases_last
 
 private lemma extendPathColoring_castSucc {m q : ℕ} (d : (pathGraph (m + 1)).Coloring (Fin q))
     (x : {x : Fin q // x ≠ d (Fin.last m)}) (i : Fin (m + 1)) :
     extendPathColoring d x i.castSucc = d i := by
-  change Fin.lastCases x.1 (⇑d) i.castSucc = d i
+  change Fin.lastCases x.val (⇑d) i.castSucc = d i
   exact Fin.lastCases_castSucc i
 
 private noncomputable def pathColoringExtendEquiv (m q : ℕ) :
@@ -197,8 +200,8 @@ private noncomputable def pathColoringSplitEquiv (m q : ℕ) :
           (hEq.symm.trans h0)⟩
     else Sum.inl ⟨c, h0⟩
   invFun
-    | Sum.inl c => c.1
-    | Sum.inr d => extendPathColoring d.1 ⟨d.1 0, d.2⟩
+    | Sum.inl c => c.val
+    | Sum.inr d => extendPathColoring d.val ⟨d.val 0, d.property⟩
   left_inv c := by
     classical
     dsimp only
@@ -245,7 +248,7 @@ private lemma card_pathEndDiffColoring_cast :
   | 0, hm, _ => absurd hm (by decide)
   | 1, _, q => by
     have h1 : PathEndDiffColoring 1 q ≃ (pathGraph 2).Coloring (Fin q) :=
-      { toFun := fun c ↦ c.1
+      { toFun := fun c ↦ c.val
         invFun := fun c ↦ ⟨c, c.valid (by decide)⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }

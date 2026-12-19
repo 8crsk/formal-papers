@@ -65,6 +65,9 @@ Lean axioms:
 * S. Akiyama, M. Barge, V. Berthé, J.-Y. Lee and A. Siegel, *On the Pisot Substitution
   Conjecture*, in *Mathematics of Aperiodic Order*, Progr. Math. **309** (2015), 33–72,
   Theorem 5.3. DOI 10.1007/978-3-0348-0903-0_2.
+* Pavol Kebis, Florian Luca, Joel Ouaknine, Andrew Scoones, James Worrell, *Transcendence for
+  Pisot Morphic Words over an Algebraic Base*, arXiv:2405.05279 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

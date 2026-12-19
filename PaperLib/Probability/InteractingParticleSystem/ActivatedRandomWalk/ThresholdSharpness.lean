@@ -86,6 +86,8 @@ All public declarations live in `namespace PaperLib.ProbabilityTheory`:
   DOI: `10.1214/17-EJP50`, Theorem 1.1.
 - L. T. Rolla (2020), "Activated Random Walks on `ℤ^d`", *Probability Surveys* 17, 478–544,
   DOI: `10.1214/19-PS339`, Theorem 7.1.
+- Lionel Levine, Vittoria Silvestri, *Universality Conjectures for Activated Random Walk*,
+  arXiv:2306.01698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

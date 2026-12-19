@@ -27,6 +27,12 @@ cycle graph $C_n$ (`cycleGraph n`).
 - `SimpleGraph.isTopologicallyPlanar_of_card_le_four`,
   `SimpleGraph.isTopologicallyPlanar_cycleGraph`: topological planarity of every simple graph on
   at most four vertices and every cycle graph `cycleGraph n` ($C_n$).
+
+## References
+
+* Ken-ichi Kawarabayashi, Anastasios Sidiropoulos, *Embeddings of Planar Quasimetrics into
+  Directed $\ell_1$ and Polylogarithmic Approximation for Directed Sparsest-Cut*,
+  arXiv:2111.07974 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -256,8 +262,8 @@ private lemma injective_cycleSuccArc (n : ℕ) (k : Fin (n + 3)) :
     nlinarith [Real.pi_pos]
   have hmem : ∀ u : unitInterval,
       2 * Real.pi * ((k : ℝ) + (u : ℝ)) / ((n + 3 : ℕ) : ℝ) ∈ Icc a b := fun u ↦
-    ⟨div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos, u.2.1]) hN.le,
-      div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos, u.2.2]) hN.le⟩
+    ⟨div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos, u.property.1]) hN.le,
+      div_le_div_of_nonneg_right (by nlinarith [Real.pi_pos, u.property.2]) hN.le⟩
   have heq := Circle.exp_injOn_Icc hba (hmem s) (hmem t) (Subtype.ext hst)
   have hks : (k : ℝ) + (s : ℝ) = (k : ℝ) + (t : ℝ) :=
     mul_left_cancel₀ (by positivity) ((div_left_inj₀ hN.ne').mp heq)

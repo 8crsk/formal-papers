@@ -75,6 +75,12 @@ every polynomial endomorphism `P : σ → MvPolynomial σ K` whose induced affin
   `MvPolynomial.eval_injective_pow_prime_fin1_algebraicClosure`,
   `MvPolynomial.not_hasPolyInverse_pow_prime_fin1_algebraicClosure`: hypothesis-sharpness
   counterexamples when `[IsAlgClosed K]` or `[CharZero K]` is omitted.
+
+## References
+
+* Álvaro Castañeda, Ignacio Huerta, Gonzalo Robledo, *An application of a nonuniform global
+  stability problem to the study of parametrized polynomial automorphisms*, arXiv:2108.06416
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -48,6 +48,11 @@ The Kim–Liao proof is by Chunqing Liu and Chuyu Liu.
   `PaperLib.DiophantineApproximation.dimH_uniformInhomApproxSet_zero_ne_one`,
   `PaperLib.DiophantineApproximation.dimH_uniformInhomApproxSet_tau_zero`: unmarked base-case and
   hypothesis-sharpness witnesses proved under standard Lean axioms.
+
+## References
+
+* Bing Li, Bo Wang, *Ramírez's problems and fibers on well approximable set of systems of affine
+  forms*, arXiv:2504.02583 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

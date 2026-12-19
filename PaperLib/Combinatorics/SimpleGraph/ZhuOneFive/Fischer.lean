@@ -86,7 +86,7 @@ theorem factorialPair_monomial_monomial [DecidableEq σ] (a b : σ →₀ ℕ) (
   rw [factorialPair_eq_sum_of_subset (s := {b}) support_monomial_subset, sum_singleton]
   by_cases h : a = b
   · subst h; simp
-  · simp [coeff_monomial, h]
+  · simp [coeff_monomial, h, Ne.symm h]
 
 /-! ### 2. Multi-Index Factorials -/
 
@@ -104,7 +104,7 @@ theorem multiFactorial_add_of_disjoint {a b : σ →₀ ℕ}
     multiFactorial_eq_prod_of_subset (s := a.support ∪ b.support) subset_union_right,
     ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun v _ ↦ ?_
-  rw [Finsupp.add_apply]
+  rw [add_apply]
   rcases h v with h | h <;> simp [h]
 
 /-! ### 3. Adjointness of `∂ᵥ` and `xᵥ` -/
@@ -127,7 +127,7 @@ theorem factorialPair_pderiv_left (v : σ) (f g : MvPolynomial σ α) :
           rw [add_comm, add_tsub_cancel_right]
         simp only [hsub, ↓reduceIte]
         rw [add_comm (Finsupp.single v 1) b, multiFactorial_add_single]
-        simp only [Finsupp.add_apply, Finsupp.single_eq_same]
+        simp only [add_apply, Finsupp.single_eq_same]
         push_cast
         ring
       · simp only [hab, ↓reduceIte]
@@ -138,7 +138,7 @@ theorem factorialPair_pderiv_left (v : σ) (f g : MvPolynomial σ α) :
             apply hab
             ext w
             have := congrArg (· w) h
-            simp only [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.add_apply] at this ⊢
+            simp only [Finsupp.coe_tsub, Pi.sub_apply, add_apply] at this ⊢
             by_cases hw : w = v
             · subst hw; simp only [Finsupp.single_eq_same] at this ⊢; omega
             · rw [Finsupp.single_eq_of_ne hw] at this ⊢; omega
@@ -175,7 +175,7 @@ theorem factorialPair_monomial_one (t : σ →₀ ℕ) (g : MvPolynomial σ α) 
   rw [factorialPair_def, Finset.sum_eq_single t]
   · simp [coeff_monomial]
   · intro m _ hm
-    simp [coeff_monomial, Ne.symm hm]
+    simp [coeff_monomial, hm]
   · intro ht
     simp [notMem_support_iff.mp ht]
 
@@ -199,7 +199,7 @@ private theorem factorialPair_monomial_mul_monomial {A : Set σ}
     factorialPair_monomial_monomial, factorialPair_monomial_monomial]
   have hiff : a + b = c + d ↔ a = c ∧ b = d := by
     refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ h₁ ▸ h₂ ▸ rfl⟩ <;> ext v <;>
-      have := congrArg (· v) h <;> simp only [Finsupp.add_apply] at this <;>
+      have := congrArg (· v) h <;> simp only [add_apply] at this <;>
       by_cases hv : v ∈ A
     · rw [hb v hv, hd v hv] at this; simpa using this
     · rw [ha v hv, hc v hv]

@@ -8,6 +8,11 @@ public import PaperLib.Combinatorics.StructuralDecomposition.ProductStructure.Di
 This module proves `exists_diskInv_three`, the 3-arc oriented Sperner ear-peeling induction for the
 planar graph product structure theorem of Dujmović–Joret–Micek–Morin–Ueckerdt–Wood (2020),
 Theorem 15 (`tw(H) ≤ 3`, `G ⊑ (H ⊠ P_n) ⊠ K_3`).
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

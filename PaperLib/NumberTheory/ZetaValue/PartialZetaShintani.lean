@@ -12,6 +12,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Order
 import PaperLib.NumberTheory.ZetaValue.ShintaniConeCycle
 import PaperLib.NumberTheory.ZetaValue.ShintaniConeSeries
 import PaperLib.NumberTheory.ZetaValue.ShintaniConeZeta
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.NormCoeff
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Basic
 
@@ -67,7 +68,8 @@ section AnalyticContinuationAndMain
 variable {K : Type*} [Field K] [NumberField K]
 
 private lemma absNorm_pos (𝔞 : (Ideal (𝓞 K))⁰) : 0 < Ideal.absNorm (𝔞 : Ideal (𝓞 K)) :=
-  Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.2))
+  Nat.pos_of_ne_zero
+    (mt Ideal.absNorm_eq_zero_iff.mp (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.property))
 
 private lemma quadBasis_cone_eval (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
     {𝔞 : (Ideal (𝓞 K))⁰} (σ₂ : ℤˣ)
@@ -226,7 +228,8 @@ private lemma partialDedekindZetaC_neg_one_of_cone_partition
             (((x.2.1 + 1 : ℕ) : ℤ) • ((v x.1 0 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K) +
               (x.2.2 : ℤ) • ((v x.1 1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K))).natAbs =
             n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))})) :
-    partialDedekindZetaC K A (-1) =
+    TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (-1) =
       ((∑ i : ι_idx, (((σ i : ℤ) : ℚ) • idealBasisForm K 𝔞 (v i)).shintaniNegOne : ℚ) : ℂ) := by
   let Qpos : ι_idx → BinaryQuadForm ℚ := fun i ↦ ((σ i : ℤ) : ℚ) • idealBasisForm K 𝔞 (v i)
   let aR : ι_idx → ℝ := fun i ↦ ((Qpos i).a : ℝ)
@@ -240,22 +243,26 @@ private lemma partialDedekindZetaC_neg_one_of_cone_partition
     obtain ⟨hA, hα, hβ, _⟩ := quadBasis_cone_eval hK ι (σ i) (v i) (hv i) 0 0
     exact ⟨by simpa [aR, Qpos] using hA, hα, hβ⟩
   have heq_gt_one : ∀ σr : ℝ, 1 < σr →
-      partialDedekindZetaC K A (σr : ℂ) =
+      TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+          (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (σr : ℂ) =
         ∑ i ∈ Finset.univ, ((aR i : ℝ) : ℂ) ^ (-(σr : ℂ)) * shintaniConeZeta (α i) (β i) σr := by
     intro σr hσr
     let coeff : ℕ → ℕ := fun n ↦
-      ((TauCeti.normFiber K n).filter (fun I ↦ ClassGroup.mk0 I = A)).card
+      ((Ideal.absNormFiber (𝓞 K) n).filter (fun I ↦ ClassGroup.mk0 I = A)).card
     have hcoeff_eq : ∀ n : ℕ,
         TauCeti.normCoeff K
             (TauCeti.LFunctions.rayClassCoeff (TauCeti.GlobalNumberFields.Modulus.one K)
               (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A)) n = (coeff n : ℂ) := by
       intro n
-      rw [TauCeti.normCoeff_eq_sum_normFiber]
+      rw [TauCeti.normCoeff_eq_sum_absNormFiber]
       simp_rw [rayClassCoeff_one_apply]
       rw [Finset.sum_boole]
-    have hlhs_series : partialDedekindZetaC K A (σr : ℂ) =
+    have hlhs_series :
+        TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+            (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (σr : ℂ) =
         ((∑' n : ℕ, if n = 0 then (0 : ℝ) else (coeff n : ℝ) * (n : ℝ) ^ (-σr) : ℝ) : ℂ) := by
-      rw [partialDedekindZetaC_eq_LSeries A (by simpa using hσr), LSeries, Complex.ofReal_tsum]
+      rw [TauCeti.LFunctions.partialZeta_eq_LSeries_of_modulus_one _ (by simpa using hσr),
+        LSeries, Complex.ofReal_tsum]
       refine tsum_congr fun n ↦ ?_
       by_cases hn : n = 0
       · simp [hn]
@@ -299,7 +306,7 @@ private lemma partialDedekindZetaC_neg_one_of_cone_partition
       · refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (Nat.cast_nonneg _) _)
         have hle : coeff n ≤ TauCeti.dedekindZetaCoeff K n := by
           dsimp only [coeff]
-          rw [← TauCeti.card_normFiber_eq_dedekindZetaCoeff K hn]
+          rw [← TauCeti.card_absNormFiber_eq_dedekindZetaCoeff K hn]
           exact Finset.card_filter_le _ _
         exact_mod_cast hle
     let g : (ι_idx × (ℕ × ℕ)) → ℕ := fun x ↦
@@ -316,7 +323,7 @@ private lemma partialDedekindZetaC_neg_one_of_cone_partition
       let pt : (𝔞 : Ideal (𝓞 K)) :=
         ((x.2.1 + 1 : ℕ) : ℤ) • v x.1 0 + (x.2.2 : ℤ) • v x.1 1
       have hle : Ideal.span {(pt : 𝓞 K)} ≤ (𝔞 : Ideal (𝓞 K)) :=
-        (Submodule.span_singleton_le_iff_mem _ _).mpr pt.2
+        (Submodule.span_singleton_le_iff_mem _ _).mpr pt.property
       obtain ⟨J, hJ⟩ := Ideal.dvd_iff_le.mpr hle
       have habs : Ideal.absNorm (𝔞 : Ideal (𝓞 K)) * Ideal.absNorm J =
           (Algebra.norm ℤ (pt : 𝓞 K)).natAbs := by
@@ -356,22 +363,24 @@ private lemma partialDedekindZetaC_neg_one_of_cone_partition
       have hfib :=
         tsum_fiberwise (fun x : ι_idx × (ℕ × ℕ) ↦ ENNReal.ofReal ((g x : ℝ) ^ (-σr))) g
       have hlhs_fib :
-          ∑' n : ℕ, ∑' x : {x : ι_idx × (ℕ × ℕ) // g x = n}, ENNReal.ofReal ((g x.1 : ℝ) ^ (-σr)) =
+          ∑' n : ℕ, ∑' x : {x : ι_idx × (ℕ × ℕ) // g x =
+            n}, ENNReal.ofReal ((g x.val : ℝ) ^ (-σr)) =
           ∑' n : ℕ, ENNReal.ofReal (lhsTerm n) := by
         refine tsum_congr fun n ↦ ?_
         by_cases hn : n = 0
         · subst hn
-          let _ : IsEmpty {x : ι_idx × (ℕ × ℕ) // g x = 0} := ⟨fun x ↦ (hg_pos x.1).ne' x.2⟩
+          let _ : IsEmpty {x : ι_idx × (ℕ × ℕ) // g x = 0} :=
+            ⟨fun x ↦ (hg_pos x.val).ne' x.property⟩
           simp [lhsTerm]
         · have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
           obtain ⟨e₁⟩ := hbij n hn_pos
-          let F_n := (TauCeti.normFiber K n).filter (fun I ↦ ClassGroup.mk0 I = A)
+          let F_n := (Ideal.absNormFiber (𝓞 K) n).filter (fun I ↦ ClassGroup.mk0 I = A)
           let e₀ : ↑F_n ≃ {I : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 I = A ∧
               Ideal.absNorm (I : Ideal (𝓞 K)) = n} :=
-            { toFun := fun I ↦ ⟨I.1, (Finset.mem_filter.mp I.2).2,
-                ((TauCeti.mem_normFiber K).mp (Finset.mem_filter.mp I.2).1)⟩
-              invFun := fun I ↦ ⟨I.1, Finset.mem_filter.mpr
-                ⟨(TauCeti.mem_normFiber K).mpr I.2.2, I.2.1⟩⟩
+            { toFun := fun I ↦ ⟨I.val, (Finset.mem_filter.mp I.property).2,
+                Ideal.mem_absNormFiber.mp (Finset.mem_filter.mp I.property).1⟩
+              invFun := fun I ↦ ⟨I.val, Finset.mem_filter.mpr
+                ⟨Ideal.mem_absNormFiber.mpr I.property.2, I.property.1⟩⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
           let e₂ : {x : ι_idx × (ℕ × ℕ) //
@@ -380,17 +389,17 @@ private lemma partialDedekindZetaC_neg_one_of_cone_partition
                   (x.2.2 : ℤ) • ((v x.1 1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K))).natAbs =
                 n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))} ≃
               {x : ι_idx × (ℕ × ℕ) // g x = n} :=
-            { toFun := fun x ↦ ⟨x.1, by
-                dsimp only [g]; rw [x.2, Nat.mul_div_cancel _ (absNorm_pos 𝔞)]⟩
+            { toFun := fun x ↦ ⟨x.val, by
+                dsimp only [g]; rw [x.property, Nat.mul_div_cancel _ (absNorm_pos 𝔞)]⟩
               invFun := fun ⟨y, hy⟩ ↦ ⟨y, by
                 rw [← hy]; exact (Nat.div_mul_cancel (hdiv_exact y)).symm⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
           let e := (e₀.trans e₁).trans e₂
           have hconst :
-              ∑' x : {x : ι_idx × (ℕ × ℕ) // g x = n}, ENNReal.ofReal ((g x.1 : ℝ) ^ (-σr)) =
+              ∑' x : {x : ι_idx × (ℕ × ℕ) // g x = n}, ENNReal.ofReal ((g x.val : ℝ) ^ (-σr)) =
               ∑' _ : ↑F_n, ENNReal.ofReal ((n : ℝ) ^ (-σr)) := by
-            rw [← e.tsum_eq]; exact tsum_congr fun y ↦ by rw [(e y).2]
+            rw [← e.tsum_eq]; exact tsum_congr fun y ↦ by rw [(e y).property]
           rw [hconst, tsum_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
             nsmul_eq_mul]
           simp only [lhsTerm, hn, ↓reduceIte, coeff, F_n]
@@ -411,9 +420,11 @@ private lemma partialDedekindZetaC_neg_one_of_cone_partition
       (fun i _ ↦ Real.rpow_pos_of_pos (hpos i).1 _)
       (fun i _ p q ↦ by obtain ⟨_, hα, hβ⟩ := hpos i; exact Real.rpow_nonneg (by positivity) _)
       henn_eq
-  have hζ_an : AnalyticOnNhd ℂ (partialDedekindZetaC K A)
+  have hζ_an : AnalyticOnNhd ℂ
+      (TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A))
       {s : ℂ | -(3 / 2 : ℝ) < s.re ∧ s ≠ 1 ∧ s ≠ 1 / 2 ∧ s ≠ -(1 / 2)} :=
-    (analyticOnNhd_partialDedekindZetaC_compl_one A).mono fun _ hs ↦ hs.2.1
+    fun _ hs ↦ TauCeti.LFunctions.analyticAt_partialZeta_of_modulus_one _ hs.2.1
   have heq_neg1 := eq_sum_shintaniConeZeta_neg_one Finset.univ
     (fun i _ ↦ (hpos i).1) (fun i _ ↦ (hpos i).2.1) (fun i _ ↦ (hpos i).2.2)
     hζ_an.differentiableOn heq_gt_one
@@ -431,7 +442,7 @@ private lemma sum_shintaniNegOne_cycle (hK : Module.finrank ℚ K = 2) (ι : K �
     (hclose : unitBasisGL (basisTransform b P₀) (posFundUnit ε) = listProdMatE ns) :
     let w := basisTransform b P₀
     let bAt : Fin ns.length → Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K)) := fun i ↦
-      basisTransform w (listProdMatE (ns.take i.1))⁻¹
+      basisTransform w (listProdMatE (ns.take i.val))⁻¹
     let sgnδ : ℚ := if 0 < ι (quadraticBasisDelta K b) then 1 else -1
     (∑ i : Fin ns.length, (((σ₂ : ℤ) : ℚ) • idealBasisForm K 𝔞 (bAt i)).shintaniNegOne) =
       -(1 / 120 : ℚ) * sgnδ *
@@ -489,14 +500,14 @@ private lemma sum_shintaniNegOne_cycle (hK : Module.finrank ℚ K = 2) (ι : K �
       linarith
   have htel := weightFourCocycle_listProdMatE_closed ns Q₀ hQ₀_fix hAC
   have hsum_eq :
-      (∑ i : Fin ns.length, (((σ₂ : ℤ) : ℚ) • idealBasisForm K 𝔞 (bAt i.1)).shintaniNegOne) =
+      (∑ i : Fin ns.length, (((σ₂ : ℤ) : ℚ) • idealBasisForm K 𝔞 (bAt i.val)).shintaniNegOne) =
       ((List.finRange ns.length).map fun i ↦
-          (listProdMatE (ns.drop (i.1 + 1)) • Q₀).shintaniNegOne).sum := by
+          (listProdMatE (ns.drop (i.val + 1)) • Q₀).shintaniNegOne).sum := by
     rw [← Fin.sum_univ_def]
     let e : Fin ns.length ≃ Fin ns.length :=
-      { toFun := fun i ↦ if h : i.1 + 1 < ns.length then ⟨i.1 + 1, h⟩ else ⟨0, hns_pos⟩
-        invFun := fun i ↦ if h : i.1 = 0 then ⟨ns.length - 1, Nat.sub_lt hns_pos Nat.one_pos⟩
-          else ⟨i.1 - 1, by omega⟩
+      { toFun := fun i ↦ if h : i.val + 1 < ns.length then ⟨i.val + 1, h⟩ else ⟨0, hns_pos⟩
+        invFun := fun i ↦ if h : i.val = 0 then ⟨ns.length - 1, Nat.sub_lt hns_pos Nat.one_pos⟩
+          else ⟨i.val - 1, by omega⟩
         left_inv := fun ⟨i, hi⟩ ↦ by
           apply Fin.ext; dsimp only
           by_cases h : i + 1 < ns.length
@@ -515,12 +526,12 @@ private lemma sum_shintaniNegOne_cycle (hK : Module.finrank ℚ K = 2) (ι : K �
     rw [← Equiv.sum_comp e]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     dsimp only [e, Equiv.coe_fn_mk]
-    by_cases hlt : i.1 + 1 < ns.length
+    by_cases hlt : i.val + 1 < ns.length
     · simp only [hlt, ↓reduceDIte]
-      rw [hdrop_eq (i.1 + 1) hlt.le]
+      rw [hdrop_eq (i.val + 1) hlt.le]
     · simp only [hlt, ↓reduceDIte]
-      have hge : ns.length ≤ i.1 + 1 := by omega
-      have hnil : ns.drop (i.1 + 1) = [] := List.drop_eq_nil_of_le hge
+      have hge : ns.length ≤ i.val + 1 := by omega
+      have hnil : ns.drop (i.val + 1) = [] := List.drop_eq_nil_of_le hge
       rw [hnil, listProdMatE_nil, one_smul, hdrop_eq 0 (Nat.zero_le _), List.drop_zero, hQ₀_fix]
   have hcoc : weightFourCocycle (listProdMatE ns) Q₀ =
       (if 0 < ι (quadraticBasisDelta K b) then (1 : ℚ) else -1) *
@@ -561,7 +572,8 @@ private theorem partialDedekindZetaC_neg_one_eq_cocycle_of_gt_one
     (h𝔞 : ClassGroup.mk0 𝔞 = A⁻¹)
     (b : Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K))) :
     let sgnδ : ℚ := if 0 < ι (quadraticBasisDelta K b) then 1 else -1
-    partialDedekindZetaC K A (-1) =
+    TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (-1) =
       ((-(1 / (60 * (Algebra.norm ℤ (ε : 𝓞 K) : ℚ))) * sgnδ *
         weightFourCocycle (unitBasisGL b ε) (idealBasisForm K 𝔞 b) : ℚ) : ℂ) := by
   dsimp only
@@ -571,16 +583,16 @@ private theorem partialDedekindZetaC_neg_one_eq_cocycle_of_gt_one
     let w₁ := basisTransform b P₁
     let w₂ := basisTransform b P₂
     let bAt₁ : Fin ns₁.length → Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K)) := fun i ↦
-      basisTransform w₁ (listProdMatE (ns₁.take i.1))⁻¹
+      basisTransform w₁ (listProdMatE (ns₁.take i.val))⁻¹
     let bAt₂ : Fin ns₂.length → Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K)) := fun i ↦
-      basisTransform w₂ (listProdMatE (ns₂.take i.1))⁻¹
+      basisTransform w₂ (listProdMatE (ns₂.take i.val))⁻¹
     let idx := Fin ns₁.length ⊕ Fin ns₂.length
     let σ : idx → ℤˣ := Sum.elim (fun _ ↦ 1) (fun _ ↦ -1)
     let v : idx → Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K)) := Sum.elim bAt₁ bAt₂
     have hv : ∀ i : idx, IsQuadBasis hK ι (σ i) (v i) := fun i ↦ by
       cases i with
-      | inl i => exact hquad₁ i.1 i.2
-      | inr i => exact hquad₂ i.1 i.2
+      | inl i => exact hquad₁ i.val i.isLt
+      | inr i => exact hquad₂ i.val i.isLt
     have hw₁_quad : inQuad hK ι 1 (((w₁ 0 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K) : K) := by
       have h0 := hquad₁ 0 hns₁_pos
       simp only [List.take_zero, listProdMatE_nil, inv_one, basisTransform_one] at h0
@@ -596,7 +608,7 @@ private theorem partialDedekindZetaC_neg_one_eq_cocycle_of_gt_one
       refine ⟨eI.trans ?_⟩
       let eS₁ :
           {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) 1 (w₁ 0) //
-            (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+            (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
               n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))} ≃
           {x : Fin ns₁.length × (ℕ × ℕ) //
             (Algebra.norm ℤ
@@ -609,7 +621,7 @@ private theorem partialDedekindZetaC_neg_one_eq_cocycle_of_gt_one
           rw [h]
       let eS₂ :
           {x : quadFD hK ι ε (𝔞 : Ideal (𝓞 K)) (-1) (w₂ 0) //
-            (Algebra.norm ℤ ((x.1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
+            (Algebra.norm ℤ ((x.val : (𝔞 : Ideal (𝓞 K))) : 𝓞 K)).natAbs =
               n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))} ≃
           {x : Fin ns₂.length × (ℕ × ℕ) //
             (Algebra.norm ℤ
@@ -636,8 +648,8 @@ private theorem partialDedekindZetaC_neg_one_eq_cocycle_of_gt_one
               (((x.2.1 + 1 : ℕ) : ℤ) • ((v x.1 0 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K) +
                 (x.2.2 : ℤ) • ((v x.1 1 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K))).natAbs =
               n * Ideal.absNorm (𝔞 : Ideal (𝓞 K))} :=
-        { toFun := Sum.elim (fun x ↦ ⟨(Sum.inl x.1.1, x.1.2), x.2⟩)
-            (fun x ↦ ⟨(Sum.inr x.1.1, x.1.2), x.2⟩)
+        { toFun := Sum.elim (fun x ↦ ⟨(Sum.inl x.val.1, x.val.2), x.property⟩)
+            (fun x ↦ ⟨(Sum.inr x.val.1, x.val.2), x.property⟩)
           invFun := fun ⟨⟨s, pq⟩, hx⟩ ↦ match s, hx with
             | Sum.inl i, hx => Sum.inl ⟨(i, pq), hx⟩
             | Sum.inr i, hx => Sum.inr ⟨(i, pq), hx⟩
@@ -654,13 +666,13 @@ private theorem partialDedekindZetaC_neg_one_eq_cocycle_of_gt_one
   · obtain ⟨P₁, ns₁, hns₁_pos, hquad₁, hclose₁⟩ := exists_quadConeCycle hK ι hε_pos 𝔞 b 1
     let w₁ := basisTransform b P₁
     let bAt₁ : Fin ns₁.length → Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K)) := fun i ↦
-      basisTransform w₁ (listProdMatE (ns₁.take i.1))⁻¹
+      basisTransform w₁ (listProdMatE (ns₁.take i.val))⁻¹
     have hw₁_quad : inQuad hK ι 1 (((w₁ 0 : (𝔞 : Ideal (𝓞 K))) : 𝓞 K) : K) := by
       have h0 := hquad₁ 0 hns₁_pos
       simp only [List.take_zero, listProdMatE_nil, inv_one, basisTransform_one] at h0
       exact h0.zero_inQuad
     have hpart := partialDedekindZetaC_neg_one_of_cone_partition hK ι A 𝔞
-      (fun _ : Fin ns₁.length ↦ (1 : ℤˣ)) bAt₁ (fun i ↦ hquad₁ i.1 i.2) (fun n _ ↦ by
+      (fun _ : Fin ns₁.length ↦ (1 : ℤˣ)) bAt₁ (fun i ↦ hquad₁ i.val i.isLt) (fun n _ ↦ by
         let eI := idealFiberEquivNegNorm hK ι hε hε_pos hNε h𝔞 hw₁_quad n
         let e₁ := quadFDEquivCones hK ι b hns₁_pos hquad₁ hclose₁
         exact ⟨eI.trans (Equiv.subtypeEquiv e₁.symm fun x ↦ by
@@ -698,7 +710,8 @@ theorem partialDedekindZetaC_neg_one_eq_cocycle
     (h𝔞 : ClassGroup.mk0 𝔞 = A⁻¹)
     (b : Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K))) :
     let sgnδ : ℚ := if 0 < ι (quadraticBasisDelta K b) then 1 else -1
-    partialDedekindZetaC K A (-1) =
+    TauCeti.LFunctions.partialZeta (TauCeti.GlobalNumberFields.Modulus.one K)
+        (TauCeti.GlobalNumberFields.oneEquivClassGroup.symm A) (-1) =
       ((-(1 / (60 * (Algebra.norm ℤ (ε : 𝓞 K) : ℚ))) * sgnδ *
         weightFourCocycle (unitBasisGL b ε) (idealBasisForm K 𝔞 b) : ℚ) : ℂ) := by
   by_cases hpos : 0 ≤ ι ((ε : 𝓞 K) : K)

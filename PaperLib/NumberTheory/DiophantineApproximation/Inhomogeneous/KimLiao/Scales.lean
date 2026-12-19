@@ -6,7 +6,6 @@ Authors: Chunqing Liu, Chuyu Liu
 module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
-import CslibFrontier.Tactic.ENNRealToReal
 import Mathlib.Data.Nat.Nth
 import PaperLib.MeasureTheory.Geometric.CantorGap
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -101,8 +100,10 @@ private theorem lower_rate {s : ℝ} (h : ENNReal.ofReal s < value r H) (a b : �
     D.absorb (sub_pos.mpr hst') a b] with k hk hp hb
   simp only [zero_mul, zero_add] at hp
   have hq := ENNReal.ofReal_pos.mp (bot_le.trans_lt hk)
-  ennreal_to_real at hk
-  have he := (lt_div_iff₀ hp).mp hk
+  have hk' : t.toReal < H k / -log (r k) := by
+    have := (ENNReal.toReal_lt_toReal hf ENNReal.ofReal_ne_top).mpr hk
+    simpa [ENNReal.toReal_ofReal hq.le] using this
+  have he := (lt_div_iff₀ hp).mp hk'
   linarith
 
 include D in
@@ -113,8 +114,8 @@ private theorem upper_rate {s : ℝ} (h : value r H < ENNReal.ofReal s) (a b : �
   have hf := (hts.trans ENNReal.ofReal_lt_top).ne
   have hts' : t.toReal < s := by
     have hs := ENNReal.ofReal_pos.mp (bot_le.trans_lt hts)
-    ennreal_to_real at hts
-    exact hts
+    have := (ENNReal.toReal_lt_toReal hf ENNReal.ofReal_ne_top).mpr hts
+    simpa [ENNReal.toReal_ofReal hs.le] using this
   have hfq := frequently_lt_of_liminf_lt (by isBoundedDefault) ht
   refine (hfq.and_eventually ((D.fast 0 0).and (D.absorb (sub_pos.mpr hts') a b))).mono ?_
   rintro k ⟨hk, hp, hb⟩
@@ -612,7 +613,7 @@ example :
       calc
         _ = (2 : ℝ) ^ 12 := by norm_num
         _ ≤ exp 1 ^ 12 := by gcongr; linarith [Real.add_one_le_exp 1]
-        _ ≤ _ := by rw [← Real.exp_nat_mul, Real.exp_le_exp]; push_cast; linarith
+        _ ≤ _ := by rw [← exp_natCast_mul, Real.exp_le_exp]; push_cast; linarith
     rw [active_iff]
     simp only [r, g]
     refine (mul_le_mul_of_nonneg_right h (exp_pos _).le).trans ?_

@@ -130,7 +130,7 @@ theorem jdeg_add (a b : σ →₀ ℕ) : jdeg J (a + b) = jdeg J a + jdeg J b :=
 
 theorem jdeg_sum (s : Finset ι) (f : ι → σ →₀ ℕ) :
     jdeg J (∑ i ∈ s, f i) = ∑ i ∈ s, jdeg J (f i) := by
-  simp only [jdeg, Finsupp.finsetSum_apply]
+  simp only [jdeg, sum_apply]
   exact sum_comm
 
 theorem jdeg_nsmul (n : ℕ) (a : σ →₀ ℕ) : jdeg J (n • a) = n * jdeg J a := by
@@ -139,13 +139,13 @@ theorem jdeg_nsmul (n : ℕ) (a : σ →₀ ℕ) : jdeg J (n • a) = n * jdeg J
 theorem jdeg_single_of_mem {v : σ} (hv : v ∈ J) (n : ℕ) : jdeg J (Finsupp.single v n) = n := by
   classical
   simp only [jdeg, Finsupp.single_apply]
-  rw [sum_ite_eq]; simp [hv]
+  rw [sum_ite_eq']; simp [hv]
 
 theorem jdeg_single_of_notMem {v : σ} (hv : v ∉ J) (n : ℕ) :
     jdeg J (Finsupp.single v n) = 0 := by
   classical
   simp only [jdeg, Finsupp.single_apply]
-  rw [sum_ite_eq]; simp [hv]
+  rw [sum_ite_eq']; simp [hv]
 
 @[gcongr]
 theorem jdeg_mono {a b : σ →₀ ℕ} (h : a ≤ b) : jdeg J a ≤ jdeg J b :=
@@ -262,7 +262,7 @@ theorem jDegLE_prod (s : Finset ι) (f : ι → MvPolynomial σ α) (d : ι → 
     have : m = 0 := by
       by_contra h
       rw [Finset.prod_empty, mem_support_iff, coeff_one] at hm
-      exact hm (ite_eq_right_iff.mpr fun h0 ↦ absurd h0.symm h)
+      exact hm (ite_eq_right_iff.mpr fun h0 ↦ absurd h0 h)
     simp [this]
   | insert a s ha ih =>
     rw [prod_insert ha, sum_insert ha]

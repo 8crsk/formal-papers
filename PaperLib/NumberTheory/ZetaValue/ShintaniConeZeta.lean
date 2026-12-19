@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Topology.Algebra.Monoid
@@ -1230,7 +1231,8 @@ theorem eq_sum_shintaniConeZeta_on_domain {ι : Type*} (S : Finset ι)
       simp [σ] at this
       linarith⟩
     exact ⟨(σ : ℂ), hmem, hreal σ (by dsimp only [σ]; linarith)⟩
-  have heqOn := hζ_an.eqOn_of_preconnected_of_frequently_eq hF_an isPreconnected_shintaniDomain
+  have heqOn := AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq hζ_an hF_an
+    isPreconnected_shintaniDomain
     ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩ hfreq
   intro s hs1 hs2 hs3 hs4
   exact heqOn ⟨hs1, hs2, hs3, hs4⟩

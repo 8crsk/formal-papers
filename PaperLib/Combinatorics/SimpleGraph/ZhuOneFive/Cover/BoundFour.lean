@@ -340,7 +340,7 @@ private theorem cover_card_le_four {ie iE jE ga gb i₁ i₂ : Sym2 V → V} {x 
     hcov hP₂ hP1 hP₁c hσx
   intro f
   induction f using Sym2.ind with
-  | h p q =>
+  | mk p q =>
   by_cases hp : p ∈ J
   · by_cases hq : q ∈ J
     · -- both ends in `J`: only the edge of a triangle inside `J`
@@ -618,9 +618,9 @@ theorem algCh_four_of_data (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J) (h�
         ((edgesJ4 E J).filter fun e ↦ s(ie e, ga e) = f).card) with hC
   have hcovK : ∀ f, coverK J E iE jE P st l K₄ f = C f := by
     intro f
-    simp only [coverK, K₄, l, st, P, C, walkK, Finsupp.add_apply, Finsupp.finsetSum_apply,
-      Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply, sum_add_distrib, sum_boole,
-      Nat.cast_id, add_zero, sum_disjSum, Sum.elim_inl, Sum.elim_inr]
+    simp only [coverK, K₄, l, st, P, C, walkK, add_apply, sum_apply,
+      smul_apply, smul_eq_mul, Finsupp.single_apply, sum_add_distrib, sum_boole,
+      Nat.cast_id, add_zero, sum_disjSum, Sum.elim_inl, Sum.elim_inr, eq_comm (a := f)]
     ring
   -- the bound at an edge with exactly one end in `J`
   have hbound : ∀ f, C f ≤ 4 := cover_card_le_four C (fun _ ↦ rfl) hE hinj hab
@@ -655,9 +655,9 @@ theorem algCh_four_of_data (hE : ∀ e ∈ E, ¬ e.IsDiag) (hJ : IsGood E J) (h�
   · -- the condition on `ψ`
     rw [Finsupp.le_def]
     intro j
-    simp only [Finsupp.finsetSum_apply, Finsupp.add_apply, Finsupp.single_apply,
+    simp only [sum_apply, add_apply, Finsupp.single_apply,
       sum_add_distrib, sum_boole, Nat.cast_id, P, sum_disjSum, hend₁, hend₂, st,
-      Sum.elim_inl, Sum.elim_inr]
+      Sum.elim_inl, Sum.elim_inr, eq_comm (a := j)]
     exact cover_jEnd_card_le hJ hσ mem_P₁ hwit j
   · rcases Sym2.mem_iff.mp (show w ∈ s(ga e, gb e) by rwa [hab e]) with rfl | rfl
     · exact (X_mem_edgeW_triangle _ _ _).left

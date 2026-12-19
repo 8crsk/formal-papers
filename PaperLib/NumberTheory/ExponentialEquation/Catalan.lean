@@ -52,6 +52,12 @@ This module formalizes:
 - `Nat.catalan_sharpness_exp_one_left`, `Nat.catalan_sharpness_exp_one_right`,
   `Nat.catalan_sharpness_base_one_zero`: hypothesis-sharpness witnesses in Lean with standard
   axioms.
+
+## References
+
+* Maohua Le, Gökhan Soydan, *On the Ternary Purely Exponential Diophantine Equation
+  $(ak)^x+(bk)^y=((a+b)k)^z$ with Prime Powers $a$ and $b$*, arXiv:2308.12094 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

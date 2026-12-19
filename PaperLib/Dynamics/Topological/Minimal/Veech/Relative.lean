@@ -629,7 +629,7 @@ theorem stab_base_mul_of_forall_cut (cov : E.Covered F base) (U : ℕ → Set (M
   let H := {k : M | E.Stab base k}
   let : CompactSpace C := isCompact_iff_compactSpace.mp hc.isCompact
   let V (n : ℕ) := {c : C | (base, c.val) ∈ U n}
-  have hopen (n) : IsOpen (V n) := (ho n).preimage (continuous_const.prodMk continuous_subtype_val)
+  have hopen (n) : IsOpen (V n) := (ho n).preimage (continuous_const.prodMk continuous_subtypeVal)
   have hden (n) : Dense (V n) := by
     apply dense_iff_inter_open.mpr
     rintro O hO ⟨c, hm'⟩
@@ -659,7 +659,7 @@ theorem stab_base_mul_of_forall_cut (cov : E.Covered F base) (U : ℕ → Set (M
     have hh : Dense {z : C | F.Stab base z.val} :=
       (dense_iInter_of_isOpen hopen hden).mono fun z hz ↦ hsep z.val (fun n ↦ mem_iInter.mp hz n)
     have hcl : IsClosed {z : C | F.Stab base z.val} :=
-      F.isClosed.preimage (continuous_const.prodMk continuous_subtype_val)
+      F.isClosed.preimage (continuous_const.prodMk continuous_subtypeVal)
     exact (hcl.closure_eq ▸ hh (⟨w, hw⟩ : C) : (⟨w, hw⟩ : C) ∈ {z : C | F.Stab base z.val})
   intro p hp
   have h1 := he c hcC
@@ -906,7 +906,7 @@ private theorem eventually_lt_orbitDist {R : Set (Z × Z)} {z : R} {s : ℝ}
     ∀ᶠ t : R in 𝓝 z, s < orbitDist G t.val.fst t.val.snd := by
   obtain ⟨g, hg⟩ := (lt_ciSup_iff (bddAbove_orbitDist G z.val.fst z.val.snd)).mp hs
   have hcont : Continuous (fun t : R ↦ dist (g • t.val.fst) (g • t.val.snd)) :=
-    (continuous_subtype_val.fst.const_smul g).dist (continuous_subtype_val.snd.const_smul g)
+    (continuous_subtypeVal.fst.const_smul g).dist (continuous_subtypeVal.snd.const_smul g)
   have hlt : ∀ᶠ t : R in 𝓝 z, s < dist (g • t.val.fst) (g • t.val.snd) :=
     (isOpen_lt continuous_const hcont).mem_nhds hg
   exact hlt.mono fun t ht ↦ ht.trans_le (dist_smul_le_orbitDist g _ _)
@@ -984,7 +984,7 @@ private theorem eventually_orbitDist_lt [T2Space Y] [MulAction.IsMinimal G Z]
     have hl : t < orbitDist G p w := hlt
     linarith [orbitDist_triangle G p q w]
   have hm : ∀ᶠ w : R in 𝓝 z, w.val ∉ closure B :=
-    continuous_subtype_val.continuousAt.preimage_mem_nhds
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds
       (isClosed_closure.isOpen_compl.mem_nhds hn)
   exact hm.mono fun w hw ↦ lt_of_le_of_lt
     (not_lt.mp fun h ↦ hw (subset_closure ⟨w.property, h⟩)) hts
@@ -1103,13 +1103,13 @@ private theorem extremallyDisconnected_of_ultrafilter_retract {A : Type*}
     Set.ext fun p ↦ (congrArg (· ∈ V) (h p)).symm.to_iff
   have hEq : closure V = Subtype.val ⁻¹' closure (r ⁻¹' V) := by
     refine le_antisymm (closure_minimal ?_ (isClosed_closure.preimage
-      continuous_subtype_val)) ?_
+      continuous_subtypeVal)) ?_
     · exact hV.subset.trans (preimage_mono subset_closure)
     · intro p hp
       have h' : r p.val ∈ closure V := (mapsTo_preimage r V).closure hr hp
       rwa [h] at h'
   rw [hEq]
-  exact (isOpen_closure_ultrafilter (hv.preimage hr)).preimage continuous_subtype_val
+  exact (isOpen_closure_ultrafilter (hv.preimage hr)).preimage continuous_subtypeVal
 
 private theorem minimalIdeal_of_idempotent {S : Type u} [TopologicalSpace S] [Semigroup S]
     [CompactSpace S] [T2Space S] [MulAction G S] [MulAction.IsMinimal G S]
@@ -1146,7 +1146,7 @@ private theorem exists_idealAction [MulAction G (Ultrafilter H)]
       one_smul := fun p ↦ Subtype.ext (one_smul G p.val)
       mul_smul := fun g h p ↦ Subtype.ext (mul_smul g h p.val) }
   have cs : ContinuousConstSMul G S :=
-    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun g ↦ ((continuous_const_smul g).comp continuous_subtypeVal).subtype_mk _⟩
   have hmin : MulAction.IsMinimal G S := by
     constructor
     intro p y
@@ -1160,7 +1160,7 @@ private theorem exists_idealAction [MulAction G (Ultrafilter H)]
     apply Subtype.ext
     exact (congrArg (· * q.val) (ha g p.val)).trans
       ((mul_assoc _ _ _).trans (ha g (p.val * q.val)).symm)
-  have cont (q : S) : Continuous (fun p ↦ p * q) := (cp q).comp continuous_subtype_val
+  have cont (q : S) : Continuous (fun p ↦ p * q) := (cp q).comp continuous_subtypeVal
   have fr := minimalIdeal_of_idempotent hmul cont b (Subtype.ext hb)
   have ed := extremallyDisconnected_of_ultrafilter_retract (prod · b) (cp b)
     (MinimalIdeal.mul_base (base := b))
@@ -1225,10 +1225,10 @@ theorem exists_minimalIdeal_isFactorMap [Small.{u} G]
   have eq (g : G) (p : S) : f (g • p).val = g • f p.val := by rw [hact, fe]
   refine ⟨S, inferInstance, sm, b, fr, inferInstance, inferInstance, ed, act, cs,
     hmin, model, fun p ↦ f p.val, isFactorMap_iff.mpr
-      ⟨cf.comp continuous_subtype_val, ?_, eq⟩, fx⟩
+      ⟨cf.comp continuous_subtypeVal, ?_, eq⟩, fx⟩
   intro y
   have hc : IsClosed (range fun p : S ↦ f p.val) :=
-    (isCompact_range (cf.comp continuous_subtype_val)).isClosed
+    (isCompact_range (cf.comp continuous_subtypeVal)).isClosed
   exact closure_minimal (s := orbit G (f b.val)) (by
     rintro _ ⟨g, rfl⟩
     exact ⟨g • b, eq g b⟩) hc (dense_orbit G _ y)

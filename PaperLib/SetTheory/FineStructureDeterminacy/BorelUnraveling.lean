@@ -33,7 +33,7 @@ variable {X : Type 0}
 
 /-- Transfinite ordinal iterate of a set operator `F : Set X → Set X`. -/
 noncomputable def lfpStage (F : Set X → Set X) (α : Ordinal.{0}) : Set X :=
-  Ordinal.limitRecOn α ∅ (fun _ S ↦ S ∪ F S) (fun o _ f ↦ ⋃ β : Iio o, f β.1 β.2)
+  Ordinal.limitRecOn α ∅ (fun _ S ↦ S ∪ F S) (fun o _ f ↦ ⋃ β : Iio o, f β.val β.property)
 
 private lemma lfpStage_zero (F : Set X → Set X) : lfpStage F 0 = ∅ :=
   Ordinal.limitRecOn_zero _ _ _
@@ -88,9 +88,9 @@ private lemma exists_lfpStage_stabilize (F : Set X → Set X) :
   classical
   let Ω : Ordinal.{0} := (Order.succ (#X)).ord
   by_contra hno
-  let val : Ω.ToType → Ordinal.{0} := fun x ↦ (Ordinal.ToType.mk.symm x).1
+  let val : Ω.ToType → Ordinal.{0} := fun x ↦ (Ordinal.ToType.mk.symm x).val
   have hstep (x : Ω.ToType) : (lfpStage F (val x + 1) \ lfpStage F (val x)).Nonempty := by
-    rw [nonempty_iff_ne_empty]; intro hemp
+    rw [← ne_empty_iff_nonempty]; intro hemp
     have heq : lfpStage F (val x + 1) = lfpStage F (val x) :=
       Subset.antisymm (sdiff_eq_empty.mp hemp)
         (by rw [lfpStage_add_one]; exact subset_union_left)
@@ -509,7 +509,7 @@ index `2k + 1` and `.base` elsewhere. -/
 def liftWord {T : PrunedTree} (k : ℕ) (c1 c2 : UnravelAlpha T) (w : List T.Alpha) :
     List (UnravelAlpha T) :=
   List.ofFn fun i : Fin w.length ↦
-    if i.1 = 2 * k then c1 else if i.1 = 2 * k + 1 then c2 else .base w[i.1]
+    if i.val = 2 * k then c1 else if i.val = 2 * k + 1 then c2 else .base w[i.val]
 
 @[simp] lemma length_liftWord {T : PrunedTree} (k : ℕ) (c1 c2 : UnravelAlpha T)
     (w : List T.Alpha) : (liftWord k c1 c2 w).length = w.length := by

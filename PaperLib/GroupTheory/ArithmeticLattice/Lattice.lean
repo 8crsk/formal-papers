@@ -4,10 +4,12 @@ public import PaperLib.GroupTheory.ArithmeticLattice.Cocompact
 public import PaperLib.GroupTheory.Index.Commensurable
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.MeasureTheory.Group.ModularCharacter
+public import Mathlib.Topology.Algebra.Group.Subgroup
 public import TauCeti.MeasureTheory.Group.TypeTags
-public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.MeasureTheory.Group.FundamentalDomain
 
 /-!
@@ -156,22 +158,6 @@ private theorem hasFundamentalDomain_smul_measure_iff {μ : Measure α} {c : ℝ
   ⟨fun ⟨s, hs⟩ ↦ ⟨s, (isFundamentalDomain_smul_measure_iff hc).mp hs⟩,
     fun ⟨s, hs⟩ ↦ ⟨s, (isFundamentalDomain_smul_measure_iff hc).mpr hs⟩⟩
 
-/-- Scaling an invariant measure `μ` by a nonzero scalar `c : ℝ≥0` scales covolume by `c`. -/
-@[to_additive addCovolume_smul_measure /-- Scaling an additively invariant measure `μ` by a nonzero
-scalar `c : ℝ≥0` scales additive covolume by `c`. -/]
-theorem covolume_smul_measure [Countable G] [MeasurableConstSMul G α] (μ : Measure α)
-    [SMulInvariantMeasure G α μ] {c : ℝ≥0} (hc : c ≠ 0) :
-    covolume G α (c • μ) = c • covolume G α μ := by
-  by_cases hfd : HasFundamentalDomain G α μ
-  · obtain ⟨s, hs⟩ := hfd.ExistsIsFundamentalDomain
-    have hs' : IsFundamentalDomain G s (c • μ) := (isFundamentalDomain_smul_measure_iff hc).mpr hs
-    have : SMulInvariantMeasure G α (c • μ) :=
-      ⟨fun g t ht ↦ by rw [smul_apply, smul_apply, SMulInvariantMeasure.measure_preimage_smul g ht]⟩
-    rw [hs'.covolume_eq_volume (c • μ), hs.covolume_eq_volume μ, smul_apply]
-  · have hfd' : ¬ HasFundamentalDomain G α (c • μ) :=
-      mt (hasFundamentalDomain_smul_measure_iff hc).mp hfd
-    simp [covolume, hfd, hfd']
-
 end MeasureTheory
 
 namespace Subgroup
@@ -224,12 +210,14 @@ theorem IsLattice.isClosed [IsTopologicalGroup G] [T1Space G] (Γ : Subgroup G) 
   Subgroup.isClosed_of_discreteTopology
 
 /-- In a `T₁` topological group, every lattice acts properly discontinuously on `G`. -/
-@[to_additive (attr := nolint unusedArguments) /-- In a `T₁` additive topological group, every
-additive lattice acts properly discontinuously on `G`. -/]
+@[to_additive /-- In a `T₁` additive topological group, every additive lattice acts properly
+discontinuously on `G`. -/]
 theorem IsLattice.properlyDiscontinuousSMul [IsTopologicalGroup G] [T1Space G] (Γ : Subgroup G)
     (μ : Measure G) [h : Γ.IsLattice μ] : ProperlyDiscontinuousSMul Γ G :=
   have := h.discreteTopology
-  inferInstance
+  Γ.properlyDiscontinuousSMul_of_tendsto_cofinite <|
+    (Subgroup.isClosed_of_discreteTopology (U := Γ)).tendsto_coe_cofinite_of_isDiscrete <|
+      isDiscrete_iff_discreteTopology.2 ‹_›
 
 /-- The trivial subgroup `⊥ : Subgroup G` is a lattice in `(G, μ)` iff `μ Set.univ < ⊤`. -/
 @[to_additive (attr := grind =) /-- The trivial additive subgroup `⊥ : AddSubgroup G` is an
@@ -280,12 +268,12 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 `(Γ : Set G) ∩ (L + (-K))`. -/]
 theorem discreteTopology_coe_inter_mul_inv (Γ : Subgroup G) [DiscreteTopology Γ] (K L : Set G) :
     DiscreteTopology ↥((Γ : Set G) ∩ (L * K⁻¹)) := by
-  let f : ↥((Γ : Set G) ∩ (L * K⁻¹)) → Γ := fun x ↦ ⟨x.1, x.2.1⟩
+  let f : ↥((Γ : Set G) ∩ (L * K⁻¹)) → Γ := fun x ↦ ⟨x.val, x.property.1⟩
   have hf_inj : Function.Injective f := fun x y hxy ↦
     Subtype.ext (congrArg (Subtype.val : Γ → G) hxy)
   refine discreteTopology_iff_forall_isOpen.mpr fun S ↦ ?_
   rw [← hf_inj.preimage_image S]
-  exact (isOpen_discrete _).preimage (continuous_subtype_val.subtype_mk _)
+  exact (isOpen_discrete _).preimage (continuous_subtypeVal.subtype_mk _)
 variable [IsTopologicalGroup G] [T1Space G]
 
 /-- For discrete `Γ ≤ G` and compact `K, L ⊆ G` in a `T₁` topological group,
@@ -430,7 +418,7 @@ private theorem isLattice_smul_measure_iff {G : Type*} [Group G] [TopologicalSpa
     [SMulInvariantMeasure Γ G μ] {c : ℝ≥0} (hc : c ≠ 0) :
     Γ.IsLattice (c • μ) ↔ Γ.IsLattice μ := by
   rw [isLattice_iff, isLattice_iff, MeasureTheory.hasFundamentalDomain_smul_measure_iff hc,
-    covolume_smul_measure μ hc, ENNReal.smul_def, smul_eq_mul,
+    ENNReal.smul_def (c := c) (x := μ), covolume_smul_measure (c : ℝ≥0∞),
     mul_lt_top_iff_of_ne_zero_of_ne_top (ENNReal.coe_ne_zero.mpr hc) ENNReal.coe_ne_top]
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
@@ -732,7 +720,7 @@ private theorem isFundamentalDomain_of_subgroupOf {G α : Type*} [Group G] [Meas
     (hs : IsFundamentalDomain (H.subgroupOf K) s μ) :
     IsFundamentalDomain (H ⊓ K : Subgroup G) s μ := by
   have hbij : Function.Bijective
-      (fun k : H.subgroupOf K ↦ (⟨(k : K), ⟨mem_subgroupOf.mp k.2, (k : K).2⟩⟩ :
+      (fun k : H.subgroupOf K ↦ (⟨(k : K), ⟨mem_subgroupOf.mp k.property, (k : K).property⟩⟩ :
         (H ⊓ K : Subgroup G))) :=
     ⟨fun a b hab ↦
         Subtype.ext (Subtype.ext (congrArg (fun x : (H ⊓ K : Subgroup G) ↦ (x : G)) hab)),
@@ -755,9 +743,9 @@ theorem covolume_eq_relIndex_mul_covolume {Λ Γ : Subgroup G} (h : Λ ≤ Γ) [
     [Countable Γ] [MeasurableConstSMul Γ G] (μ : Measure G) [SMulInvariantMeasure Γ G μ]
     [HasFundamentalDomain Γ G μ] : covolume Λ G μ = Λ.relIndex Γ * covolume Γ G μ := by
   have : Countable Λ := (inclusion_injective h).countable
-  have : MeasurableConstSMul Λ G := ⟨fun d ↦ measurable_const_smul (⟨d, h d.2⟩ : Γ)⟩
+  have : MeasurableConstSMul Λ G := ⟨fun d ↦ measurable_const_smul (⟨d, h d.property⟩ : Γ)⟩
   have : SMulInvariantMeasure Λ G μ :=
-    ⟨fun d ↦ SMulInvariantMeasure.measure_preimage_smul (⟨d, h d.2⟩ : Γ)⟩
+    ⟨fun d ↦ SMulInvariantMeasure.measure_preimage_smul (⟨d, h d.property⟩ : Γ)⟩
   have : (Λ.subgroupOf Γ).FiniteIndex := IsFiniteRelIndex.to_finiteIndex_subgroupOf
   have : Finite (Γ ⧸ Λ.subgroupOf Γ) := Subgroup.finite_quotient_of_finiteIndex
   obtain ⟨F, hF⟩ := HasFundamentalDomain.ExistsIsFundamentalDomain (G := Γ) (ν := μ)
@@ -892,7 +880,7 @@ theorem IsLattice.commensuratorIndexHom_eq_one (Γ : Subgroup G) [Countable Γ] 
   have : Countable Γ' := (Subgroup.equivSMul (MulAut.conj (g : G)) Γ).symm.injective.countable
   have hΓ' : Γ'.IsLattice μ := (isLattice_mulAut_conj_smul_iff Γ μ (g : G)).mpr hΓ
   have hrel : Γ.relIndex Γ' * covolume Γ' G μ = Γ'.relIndex Γ * covolume Γ G μ := by
-    simpa only [inf_relIndex_left, inf_relIndex_right] using g.2.inf_relIndex_mul_covolume μ
+    simpa only [inf_relIndex_left, inf_relIndex_right] using g.property.inf_relIndex_mul_covolume μ
   rw [covolume_mulAut_conj_smul Γ μ (g : G)] at hrel
   exact Nat.cast_injective (R := ℝ≥0∞)
     ((ENNReal.mul_left_inj (IsLattice.covolume_pos Γ μ (NeZero.ne μ)).ne'

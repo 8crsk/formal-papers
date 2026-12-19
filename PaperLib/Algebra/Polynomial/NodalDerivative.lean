@@ -49,6 +49,11 @@ associated with polynomials over `ℝ` split over an `RCLike` extension.
 * `Polynomial.conjRootEquiv`: canonical conjugation involution on an injective root indexing with
   `star`-invariant range, together with derivative equivariance for polynomials mapped from
   `ℝ[X]` to `K[X]` over an `RCLike` scalar field `K`.
+
+## References
+
+* Bogdan Nica, *Polynomials over structured grids*, arXiv:2110.05616 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

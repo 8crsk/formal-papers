@@ -551,7 +551,7 @@ private lemma eval_subB_two_or_three {k d m : ℕ} (hk : k = 2 ∨ k = 3) (hd : 
       simp [_root_.bernoulli_two]
     · rw [hL, hR, eval_bernoulli_one_low (Or.inr (Or.inr rfl)),
         eval_bernoulli_zero_low (Or.inr (Or.inr rfl))]
-      simp [bernoulli_three_val]
+      simp
   · exact eval_subB_zero_eq_periodic_of_not_dvd hd hdvd
 
 private lemma eval_subB_one_sub {d m : ℕ} (hd : 0 < d) :
@@ -885,7 +885,7 @@ private lemma ftc_eq_131 {a c : ℕ} (ha : 0 < a) (hc : 0 < c) (hcop : Nat.Copri
         have hq0 : ((m + 1 : ℕ) : ℚ) / (c : ℚ) = (0 : ℚ) + ((a : ℤ) : ℚ) := by
           rw [hlast, Nat.cast_mul, Int.cast_natCast]; field_simp [hcQ]; ring
         rw [hq0, Rat.periodicBernoulli_add_intCast, Rat.periodicBernoulli_eval_zero]
-        simp [bernoulli_three_val]
+        simp
       rw [h0]
       simp
     · have hnd_ac : ¬ a * c ∣ m + 1 := fun hdvd ↦ by
@@ -954,7 +954,7 @@ private lemma ftc_eq_311 {a c : ℕ} (ha : 0 < a) (hc : 0 < c) (hcop : Nat.Copri
         have hq0 : ((m + 1 : ℕ) : ℚ) / ((a * c : ℕ) : ℚ) = (0 : ℚ) + ((1 : ℤ) : ℚ) := by
           rw [hlast, Nat.cast_mul]; field_simp [haQ, hcQ]; norm_num
         rw [hq0, Rat.periodicBernoulli_add_intCast, Rat.periodicBernoulli_eval_zero]
-        simp [bernoulli_three_val]
+        simp
       rw [h0]
       simp
     · have hnd_ac : ¬ a * c ∣ m + 1 := fun hdvd ↦ by

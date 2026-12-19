@@ -10,7 +10,8 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 import Mathlib.FieldTheory.Finiteness
-import TauCeti.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.Matrix.Dual.RowRank
 
 /-!
 # Parity Orthogonality in Binary Vector Spaces and Combinatorial Set-Family Bounds
@@ -590,7 +591,7 @@ theorem finrank_inf_ker_parityFunctional_add_one
   have hrange : LinearMap.range f = ⊤ := by
     rw [eq_top_iff]
     intro c _
-    rw [IsConcreteLE.not_le_iff_exists] at hW
+    rw [not_le_iff_exists_mem_notMem] at hW
     obtain ⟨w, hwW, hwker⟩ := hW
     rw [LinearMap.mem_ker] at hwker
     have hw1 : parityFunctional ι w = 1 := (zmod2_ne_zero_iff _).mp hwker
@@ -600,8 +601,8 @@ theorem finrank_inf_ker_parityFunctional_add_one
     rw [hrange, finrank_top, Module.finrank_self]
   let e : LinearMap.ker f ≃ₗ[ZMod 2]
       (W ⊓ LinearMap.ker (parityFunctional ι) : Submodule (ZMod 2) (ι → ZMod 2)) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, y.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, y.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl
@@ -740,7 +741,7 @@ theorem eventown_card_le [Fintype ι] [DecidableEq ι] {ℱ : Finset (Finset ι)
     (hℱ : IsEventown ℱ) :
     #ℱ ≤ 2 ^ (Fintype.card ι / 2) := by
   set W := Submodule.span (ZMod 2) (symmDiffVec '' (ℱ : Set (Finset ι)))
-  let f : ℱ → W := fun A ↦ ⟨symmDiffVec A.1, Submodule.subset_span ⟨A.1, A.2, rfl⟩⟩
+  let f : ℱ → W := fun A ↦ ⟨symmDiffVec A.val, Submodule.subset_span ⟨A.val, A.property, rfl⟩⟩
   have hf : Function.Injective f := by
     intro A B hAB
     apply Subtype.ext
@@ -905,10 +906,10 @@ theorem isOddtown_iff_dotProduct [Fintype ι] [DecidableEq ι] {ℱ : Finset (Fi
 /-- The characteristic vectors of an Oddtown family are linearly independent over `ZMod 2`. -/
 theorem linearIndependent_symmDiffVec_of_isOddtown [DecidableEq ι]
     {ℱ : Finset (Finset ι)} (hℱ : IsOddtown ℱ) :
-    LinearIndependent (ZMod 2) (fun A : ℱ ↦ symmDiffVec A.1) := by
+    LinearIndependent (ZMod 2) (fun A : ℱ ↦ symmDiffVec A.val) := by
   let U : Finset ι := ℱ.biUnion id
   let restrict : (ι → ZMod 2) →ₗ[ZMod 2] (U → ZMod 2) :=
-    { toFun := fun v u ↦ v u.1
+    { toFun := fun v u ↦ v u.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hsub : ∀ A ∈ ℱ, A ⊆ U := fun A hA ↦ Finset.subset_biUnion_of_mem id hA
@@ -918,13 +919,13 @@ theorem linearIndependent_symmDiffVec_of_isOddtown [DecidableEq ι]
     unfold dotProduct
     have hterm : ∀ u : U,
         restrict (symmDiffVec A) u * restrict (symmDiffVec B) u =
-          if u.1 ∈ A ∩ B then 1 else 0 := by
+          if u.val ∈ A ∩ B then 1 else 0 := by
       intro u
       simp only [restrict, LinearMap.coe_mk, AddHom.coe_mk, symmDiffVec_apply, Finset.mem_inter]
-      by_cases hAu : u.1 ∈ A <;> by_cases hBu : u.1 ∈ B <;> simp [hAu, hBu]
+      by_cases hAu : u.val ∈ A <;> by_cases hBu : u.val ∈ B <;> simp [hAu, hBu]
     simp_rw [hterm, Finset.sum_boole]
-    have hcard : #(Finset.univ.filter fun u : U ↦ u.1 ∈ A ∩ B) = #(A ∩ B) := by
-      refine Finset.card_bij (fun u _ ↦ u.1) ?_ ?_ ?_
+    have hcard : #(Finset.univ.filter fun u : U ↦ u.val ∈ A ∩ B) = #(A ∩ B) := by
+      refine Finset.card_bij (fun u _ ↦ u.val) ?_ ?_ ?_
       · intro u hu
         exact (Finset.mem_filter.mp hu).2
       · intro u₁ _ u₂ _ h
@@ -934,18 +935,18 @@ theorem linearIndependent_symmDiffVec_of_isOddtown [DecidableEq ι]
         exact ⟨⟨x, hxU⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, rfl⟩
     rw [hcard]
   have hreg : IsRightRegular (1 : ZMod 2) := fun a b h ↦ by simpa using h
-  have hliU : LinearIndependent (ZMod 2) (fun A : ℱ ↦ restrict (symmDiffVec A.1)) :=
+  have hliU : LinearIndependent (ZMod 2) (fun A : ℱ ↦ restrict (symmDiffVec A.val)) :=
     TauCeti.linearIndependent_of_dotProduct_diagonal
-      (v := fun A : ℱ ↦ restrict (symmDiffVec A.1))
-      (w := fun A : ℱ ↦ restrict (symmDiffVec A.1))
+      (v := fun A : ℱ ↦ restrict (symmDiffVec A.val))
+      (w := fun A : ℱ ↦ restrict (symmDiffVec A.val))
       (c := fun _ : ℱ ↦ (1 : ZMod 2))
       (fun _ ↦ hreg)
       (fun A ↦ by
-        rw [hdot A.1 A.2 A.1 A.2, Finset.inter_self, zmod2_natCast_eq_one_iff]
-        exact hℱ.1 A.1 A.2)
+        rw [hdot A.val A.property A.val A.property, Finset.inter_self, zmod2_natCast_eq_one_iff]
+        exact hℱ.1 A.val A.property)
       (fun A B hAB ↦ by
-        rw [hdot A.1 A.2 B.1 B.2, zmod2_natCast_eq_zero_iff]
-        exact hℱ.2 A.1 A.2 B.1 B.2 (Subtype.coe_ne_coe.mpr hAB))
+        rw [hdot A.val A.property B.val B.property, zmod2_natCast_eq_zero_iff]
+        exact hℱ.2 A.val A.property B.val B.property (Subtype.coe_ne_coe.mpr hAB))
   exact hliU.of_comp restrict
 
 /-- **Berlekamp's Oddtown theorem**: every Oddtown family `ℱ` on a finite ground set `ι` satisfies

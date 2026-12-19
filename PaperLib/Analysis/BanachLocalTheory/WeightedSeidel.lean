@@ -32,6 +32,12 @@ and Deręgowska–Lewandowska projection-constant characterizations:
   `Matrix.trace_transpose_weightedSeidelMatrix_mul`,
   `Matrix.trace_transpose_weightedSeidelMatrix_mul_le_gramAbsSum`,
   `Matrix.gramAbsSum_eq_trace_of_adj_iff`.
+
+## References
+
+* Hitesh Kumar, Bojan Mohar, Seyed Ahmad Mojallal, Shivaramakrishna Pragada, *Stability of
+  maximal relative projection constants*, arXiv:2609.03200 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

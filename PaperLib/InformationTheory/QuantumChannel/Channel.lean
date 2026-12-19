@@ -1,11 +1,10 @@
 module
 
-public import PaperLib.Analysis.OperatorAlgebraClassification.NuclearIntertwining.Nuclear
 public import PaperLib.Analysis.OperatorSpace.Choi
 public import PaperLib.InformationTheory.QuantumEntropy.Gibbs
 
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 
 /-!
@@ -49,6 +48,11 @@ C⋆-algebras `CStarMatrix n n ℂ`:
   `QuantumInformation.QuantumChannel.comp`, `QuantumInformation.QuantumChannel.replace`,
   `QuantumInformation.exists_quantumChannel_fin_two`,
   `QuantumInformation.not_isTracePreserving_zero_fin_two`.
+
+## References
+
+* Arindam Mitra, Máté Farkas, *On the compatibility of quantum instruments*, arXiv:2110.00932
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -390,7 +394,8 @@ def schrodingerKrausMap [Fintype m] (K : ι → CStarMatrix m n ℂ) :
 /-- `schrodingerKrausMap K` coincides with `krausMap (fun s ↦ (K s).conjTranspose)`. -/
 theorem schrodingerKrausMap_eq_krausMap [Fintype m] (K : ι → CStarMatrix m n ℂ) :
     schrodingerKrausMap K = krausMap fun s ↦ (K s).conjTranspose := by
-  ext X i j; simp
+  refine DFunLike.ext _ _ fun X ↦ ?_
+  ext i j; simp
 
 end SchrodingerKraus
 
@@ -399,6 +404,60 @@ end CStarMatrix
 /-! ### Operations, Kraus representation, and Heisenberg duals on CP maps -/
 
 namespace CompletelyPositiveMap
+
+section Basic
+
+/-- Identity completely positive map on a non-unital C⋆-algebra `A`. -/
+def id (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] : A →CP A where
+  toLinearMap := LinearMap.id
+  map_cstarMatrix_nonneg' _ M hM := by
+    convert hM
+    ext
+    rfl
+
+/-- Definitional unfolding of `CompletelyPositiveMap.id`. -/
+theorem id_def (A : Type*) [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A] :
+    (CompletelyPositiveMap.id A).toLinearMap = LinearMap.id := rfl
+
+variable {A B C : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+  [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+
+/-- Extensionality for completely positive maps: two CP maps agreeing pointwise are equal. -/
+@[ext] theorem ext {φ ψ : A →CP B} (h : ∀ a : A, φ a = ψ a) : φ = ψ := DFunLike.ext φ ψ h
+
+/-- Pointwise evaluation of `CompletelyPositiveMap.id`. -/
+@[simp, grind =] theorem id_apply (a : A) : CompletelyPositiveMap.id A a = a := rfl
+
+/-- Zero completely positive map between non-unital C⋆-algebras. -/
+instance instZero : Zero (A →CP B) where
+  zero :=
+    { toLinearMap := 0
+      map_cstarMatrix_nonneg' := fun _ M _ ↦ by
+        convert le_rfl
+        ext
+        simp }
+
+/-- Pointwise evaluation of the zero completely positive map. -/
+@[simp, grind =] theorem zero_apply (a : A) : (0 : A →CP B) a = 0 := rfl
+
+/-- Composition of completely positive maps. -/
+def comp (ψ : B →CP C) (φ : A →CP B) : A →CP C where
+  toLinearMap := ψ.toLinearMap.comp φ.toLinearMap
+  map_cstarMatrix_nonneg' k M hM := by
+    convert ψ.map_cstarMatrix_nonneg' k (M.map φ.toFun) (φ.map_cstarMatrix_nonneg' k M hM)
+    ext
+    rfl
+
+/-- Definitional unfolding of `CompletelyPositiveMap.comp`. -/
+theorem comp_def (ψ : B →CP C) (φ : A →CP B) :
+    (ψ.comp φ).toLinearMap = ψ.toLinearMap.comp φ.toLinearMap := rfl
+
+/-- Pointwise evaluation of `CompletelyPositiveMap.comp`. -/
+@[simp, grind =] theorem comp_apply (ψ : B →CP C) (φ : A →CP B) (a : A) :
+    (ψ.comp φ) a = ψ (φ a) := rfl
+
+end Basic
 
 section Arithmetic
 
@@ -409,7 +468,8 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRi
 def addCP (φ ψ : A →CP B) : A →CP B where
   toLinearMap := φ.toLinearMap + ψ.toLinearMap
   map_cstarMatrix_nonneg' k M hM := by
-    have hmap : M.map (φ.toLinearMap + ψ.toLinearMap) = M.map φ + M.map ψ := by ext i j; rfl
+    have hmap : M.map (φ.toLinearMap + ψ.toLinearMap).toFun = M.map φ.toFun + M.map ψ.toFun := by
+      ext i j; rfl
     rw [hmap]
     exact add_nonneg (φ.map_cstarMatrix_nonneg' k M hM) (ψ.map_cstarMatrix_nonneg' k M hM)
 
@@ -429,7 +489,7 @@ theorem addCP_def (φ ψ : A →CP B) :
 def smulNonneg (c : ℝ) (hc : 0 ≤ c) (φ : A →CP B) : A →CP B where
   toLinearMap := (c : ℂ) • φ.toLinearMap
   map_cstarMatrix_nonneg' k M hM := by
-    have hmap : M.map ((c : ℂ) • φ.toLinearMap) = (c : ℂ) • M.map φ.toLinearMap := by
+    have hmap : M.map ((c : ℂ) • φ.toLinearMap).toFun = (c : ℂ) • M.map φ.toFun := by
       ext i j; rfl
     rw [hmap]
     obtain ⟨R, hR⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp (φ.map_cstarMatrix_nonneg' k M hM)
@@ -439,7 +499,7 @@ def smulNonneg (c : ℝ) (hc : 0 ≤ c) (φ : A →CP B) : A →CP B where
     have hs : s * s = (c : ℂ) := by
       dsimp only [s]
       rw [← Complex.ofReal_mul, Real.mul_self_sqrt hc]
-    have hprod : star (s • R) * (s • R) = (c : ℂ) • M.map φ.toLinearMap := by
+    have hprod : star (s • R) * (s • R) = (c : ℂ) • M.map φ.toFun := by
       rw [star_smul, hstar, smul_mul_assoc, mul_smul_comm, smul_smul, hs, ← hR]
     exact hprod ▸ star_mul_self_nonneg (s • R)
 
@@ -459,11 +519,12 @@ theorem smulNonneg_def (c : ℝ) (hc : 0 ≤ c) (φ : A →CP B) :
 def sumCP {ι : Type*} (s : Finset ι) (f : ι → A →CP B) : A →CP B where
   toLinearMap := ∑ i ∈ s, (f i).toLinearMap
   map_cstarMatrix_nonneg' k M hM := by
-    have hge : 0 ≤ ∑ i ∈ s, M.map (f i).toLinearMap :=
+    have hge : 0 ≤ ∑ i ∈ s, M.map (f i).toFun :=
       Finset.sum_nonneg fun i _ ↦ (f i).map_cstarMatrix_nonneg' k M hM
     refine Eq.mpr (congrArg (0 ≤ ·) ?_) hge
     ext p q
-    simp only [CStarMatrix.map_apply, CStarMatrix.sum_apply, LinearMap.sum_apply]
+    simp only [CStarMatrix.map_apply, CStarMatrix.sum_apply]
+    exact LinearMap.sum_apply s (fun i ↦ (f i).toLinearMap) (M p q)
 
 /-- Definitional unfolding of `CompletelyPositiveMap.sumCP`. -/
 theorem sumCP_def {ι : Type*} (s : Finset ι) (f : ι → A →CP B) :
@@ -767,7 +828,7 @@ variable {n k : Type*} [Fintype n] [Fintype k]
 
 /-- Coerce a `QuantumChannel n k` to its underlying `CompletelyPositiveMap`. -/
 @[coe] def QuantumChannel.toCP (Φ : QuantumChannel n k) :
-    CStarMatrix n n ℂ →CP CStarMatrix k k ℂ := Φ.1
+    CStarMatrix n n ℂ →CP CStarMatrix k k ℂ := Φ.val
 
 /-- Construct a `QuantumChannel n k` from a completely positive map and a trace-preservation
 proof. -/
@@ -775,19 +836,19 @@ def QuantumChannel.mk (Φ : CStarMatrix n n ℂ →CP CStarMatrix k k ℂ)
     (hΦ : IsTracePreserving Φ.toLinearMap) : QuantumChannel n k := ⟨Φ, hΦ⟩
 
 /-- Definitional unfolding of `QuantumChannel.toCP`. -/
-theorem QuantumChannel.toCP_def (Φ : QuantumChannel n k) : Φ.toCP = Φ.1 := rfl
+theorem QuantumChannel.toCP_def (Φ : QuantumChannel n k) : Φ.toCP = Φ.val := rfl
 
 instance : FunLike (QuantumChannel n k) (CStarMatrix n n ℂ) (CStarMatrix k k ℂ) where
-  coe Φ := Φ.1
+  coe Φ := Φ.val
   coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
 
 instance : LinearMapClass (QuantumChannel n k) ℂ (CStarMatrix n n ℂ) (CStarMatrix k k ℂ) where
-  map_add Φ := map_add Φ.1
-  map_smulₛₗ Φ := map_smulₛₗ Φ.1
+  map_add Φ := map_add Φ.val
+  map_smulₛₗ Φ := map_smulₛₗ Φ.val
 
 instance : CompletelyPositiveMapClass (QuantumChannel n k)
     (CStarMatrix n n ℂ) (CStarMatrix k k ℂ) where
-  map_cstarMatrix_nonneg' Φ := Φ.1.map_cstarMatrix_nonneg'
+  map_cstarMatrix_nonneg' Φ := Φ.val.map_cstarMatrix_nonneg'
 
 /-- Evaluating `Φ.toCP` agrees with applying `Φ`. -/
 @[simp, grind =] theorem QuantumChannel.toCP_apply (Φ : QuantumChannel n k)
@@ -804,7 +865,7 @@ instance : CompletelyPositiveMapClass (QuantumChannel n k)
 
 /-- Eta rule for `QuantumChannel`: reconstructing from `toCP` and `isTracePreserving` yields `Φ`. -/
 theorem QuantumChannel.eta (Φ : QuantumChannel n k) :
-    QuantumChannel.mk Φ.toCP Φ.2 = Φ := rfl
+    QuantumChannel.mk Φ.toCP Φ.property = Φ := rfl
 
 /-- The coercion `QuantumChannel.toCP` is injective. -/
 theorem QuantumChannel.toCP_injective :
@@ -817,11 +878,11 @@ theorem QuantumChannel.toCP_injective :
 
 /-- Every quantum channel is trace-preserving. -/
 theorem QuantumChannel.isTracePreserving (Φ : QuantumChannel n k) :
-    IsTracePreserving Φ.toCP.toLinearMap := Φ.2
+    IsTracePreserving Φ.toCP.toLinearMap := Φ.property
 
 /-- Every quantum channel preserves matrix trace. -/
 @[simp] theorem QuantumChannel.trace_map (Φ : QuantumChannel n k) (X : CStarMatrix n n ℂ) :
-    CStarMatrix.trace (Φ X) = CStarMatrix.trace X := Φ.2 X
+    CStarMatrix.trace (Φ X) = CStarMatrix.trace X := Φ.property X
 
 /-- Every quantum channel maps positive matrices to positive matrices. -/
 theorem QuantumChannel.map_nonneg (Φ : QuantumChannel n k) {X : CStarMatrix n n ℂ}
@@ -837,12 +898,12 @@ theorem QuantumChannel.map_isDensityMatrix (Φ : QuantumChannel n k)
 /-- The Heisenberg dual of any quantum channel is unital. -/
 @[simp] theorem QuantumChannel.dual_one [DecidableEq n] [DecidableEq k]
     (Φ : QuantumChannel n k) : Φ.toCP.dual 1 = 1 :=
-  (isTracePreserving_iff_dual_one Φ.toCP).mp Φ.2
+  (isTracePreserving_iff_dual_one Φ.toCP).mp Φ.property
 
 /-- Composition of quantum channels. -/
 def QuantumChannel.comp {m : Type*} [Fintype m] (Ψ : QuantumChannel k m)
     (Φ : QuantumChannel n k) : QuantumChannel n m :=
-  ⟨Ψ.toCP.comp Φ.toCP, Ψ.2.comp Φ.2⟩
+  ⟨Ψ.toCP.comp Φ.toCP, Ψ.property.comp Φ.property⟩
 
 /-- Underlying completely positive map of `QuantumChannel.comp`. -/
 @[simp] theorem QuantumChannel.toCP_comp {m : Type*} [Fintype m] (Ψ : QuantumChannel k m)

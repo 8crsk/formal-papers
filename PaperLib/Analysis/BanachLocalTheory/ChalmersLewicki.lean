@@ -26,6 +26,12 @@ as the maxima of top-$r$ eigenvalue sums of weighted Seidel matrices
   `SimpleGraph.exists_graph_feasibleWeight_attaining_maxRelProjConst`,
   `Matrix.gramAbsSum_le_maxRelProjConst`,
   `SimpleGraph.sum_eigenvalues₀_weightedSeidelMatrix_le_maxRelProjConst`.
+
+## References
+
+* Hitesh Kumar, Bojan Mohar, Seyed Ahmad Mojallal, Shivaramakrishna Pragada, *Stability of
+  maximal relative projection constants*, arXiv:2609.03200 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -109,7 +115,7 @@ private lemma exists_stiefel_subspaceOfMatrix_eq {r n : ℕ}
   constructor
   · rintro ⟨c, rfl⟩
     have hc_mem : (∑ k : Fin r, c k • (b k : EuclideanSpace ℝ (Fin n))) ∈ Y₂ :=
-      Submodule.sum_mem Y₂ fun k _ ↦ Submodule.smul_mem Y₂ _ (b k).2
+      Submodule.sum_mem Y₂ fun k _ ↦ Submodule.smul_mem Y₂ _ (b k).property
     rcases hc_mem with ⟨z, hz, hz_eq⟩
     have hz_val : z = WithLp.toLp ∞ (A *ᵥ c) := by
       apply e.injective

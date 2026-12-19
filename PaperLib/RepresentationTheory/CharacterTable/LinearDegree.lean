@@ -339,13 +339,13 @@ noncomputable def linearCharEquivLinearDegreeRows : (G →* kˣ) ≃ linearDegre
 with `(χ · : k)`. -/
 @[simp, grind =]
 theorem irreducibleCharacter_linearCharEquivLinearDegreeRows (χ : G →* kˣ) (g : G) :
-    irreducibleCharacter k (linearCharEquivLinearDegreeRows k G χ).1 g = (χ g : k) :=
+    irreducibleCharacter k (linearCharEquivLinearDegreeRows k G χ).val g = (χ g : k) :=
   congrFun (exists_row_of_linearChar χ).choose_spec g
 
 /-- On the character table `TauCeti.characterTable k G`, the row indexed by
 `TauCeti.linearCharEquivLinearDegreeRows k G χ` evaluates at `ConjClasses.mk g` to `(χ g : k)`. -/
 theorem characterTable_linearCharEquivLinearDegreeRows (χ : G →* kˣ) (g : G) :
-    characterTable k G (linearCharEquivLinearDegreeRows k G χ).1 (ConjClasses.mk g) =
+    characterTable k G (linearCharEquivLinearDegreeRows k G χ).val (ConjClasses.mk g) =
       (χ g : k) := by
   rw [characterTable_apply, irreducibleCharacter_linearCharEquivLinearDegreeRows]
 
@@ -354,7 +354,7 @@ theorem characterTable_linearCharEquivLinearDegreeRows (χ : G →* kˣ) (g : G)
 @[simp, grind =]
 theorem coe_linearCharEquivLinearDegreeRows_symm_apply (i : linearDegreeRows k G) (g : G) :
     (((linearCharEquivLinearDegreeRows k G).symm i) g : k) =
-      irreducibleCharacter k i.1 g := by
+      irreducibleCharacter k i.val g := by
   conv_rhs => rw [← (linearCharEquivLinearDegreeRows k G).apply_symm_apply i]
   exact (irreducibleCharacter_linearCharEquivLinearDegreeRows _ g).symm
 
@@ -396,7 +396,7 @@ yields `(ψ (Abelianization.of g) : k)`. -/
 @[simp, grind =]
 theorem irreducibleCharacter_abelianizationCharEquivLinearDegreeRows
     (ψ : Group.Abelianization G →* kˣ) (g : G) :
-    irreducibleCharacter k (abelianizationCharEquivLinearDegreeRows k G ψ).1 g =
+    irreducibleCharacter k (abelianizationCharEquivLinearDegreeRows k G ψ).val g =
       (ψ (Group.Abelianization.of g) : k) :=
   irreducibleCharacter_linearCharEquivLinearDegreeRows
     (_root_.Abelianization.monoidHomMulEquiv ψ) g
@@ -407,7 +407,7 @@ recovers `irreducibleCharacter k i.1 g`. -/
 theorem coe_abelianizationCharEquivLinearDegreeRows_symm_apply_of
     (i : linearDegreeRows k G) (g : G) :
     (((abelianizationCharEquivLinearDegreeRows k G).symm i) (Group.Abelianization.of g) : k) =
-      irreducibleCharacter k i.1 g := by
+      irreducibleCharacter k i.val g := by
   change (_root_.Abelianization.monoidHomMulEquiv.symm
     ((linearCharEquivLinearDegreeRows k G).symm i) (Group.Abelianization.of g) : k) = _
   rw [_root_.Abelianization.monoidHomMulEquiv_symm_apply_of,
@@ -578,10 +578,10 @@ theorem iInf_ker_linearDegreeRows :
       (linearCharEquivLinearDegreeRows ℂ (Group.Abelianization G)).symm ⟨j, hj⟩
     let χ : G →* ℂˣ := _root_.Abelianization.monoidHomMulEquiv ψ
     let i_χ := linearCharEquivLinearDegreeRows ℂ G χ
-    have hg_ker : g ∈ (irreducibleRepresentation ℂ i_χ.1).ker :=
-      Subgroup.mem_iInf.mp (Subgroup.mem_iInf.mp hg i_χ.1) i_χ.2
-    have hchar_eq : (irreducibleRepresentation ℂ i_χ.1).character g =
-        (irreducibleRepresentation ℂ i_χ.1).character 1 :=
+    have hg_ker : g ∈ (irreducibleRepresentation ℂ i_χ.val).ker :=
+      Subgroup.mem_iInf.mp (Subgroup.mem_iInf.mp hg i_χ.val) i_χ.property
+    have hchar_eq : (irreducibleRepresentation ℂ i_χ.val).character g =
+        (irreducibleRepresentation ℂ i_χ.val).character 1 :=
       (Representation.mem_ker_iff_char_eq _ (isOfFinOrder_of_finite g)).mp hg_ker
     rw [character_irreducibleRepresentation,
       irreducibleCharacter_linearCharEquivLinearDegreeRows,

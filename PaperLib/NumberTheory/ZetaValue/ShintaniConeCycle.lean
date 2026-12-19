@@ -164,7 +164,7 @@ noncomputable def coneSectorEquiv (hK : Module.finrank ℚ K = 2) (ι : K →+* 
     have hpt : toPt (p₁, q₁) = toPt (p₂, q₂) := Subtype.ext_iff.mp heq
     have h0 := congrArg (fun z : 𝔞 ↦ v.repr z 0) hpt
     have h1 := congrArg (fun z : 𝔞 ↦ v.repr z 1) hpt
-    simp only [toPt, map_add, map_smul, v.repr_self, Finsupp.coe_add, Finsupp.coe_smul,
+    simp only [toPt, map_add, map_smul, v.repr_self, FunLike.coe_add, FunLike.coe_smul,
       Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
       mul_one, mul_zero, add_zero, zero_add] at h0 h1
     exact Prod.ext (by omega) (by omega)
@@ -213,7 +213,7 @@ noncomputable def coneSectorEquiv (hK : Module.finrank ℚ K = 2) (ι : K →+* 
 @[simp, grind =] lemma coneSectorEquiv_apply (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
     (σ₂ : ℤˣ) {𝔞 : Ideal (𝓞 K)} (v : Module.Basis (Fin 2) ℤ 𝔞) (hv : IsQuadBasis hK ι σ₂ v)
     (pq : ℕ × ℕ) :
-    (coneSectorEquiv hK ι σ₂ v hv pq).1 = ((pq.1 + 1 : ℕ) : ℤ) • v 0 + (pq.2 : ℤ) • v 1 := by
+    (coneSectorEquiv hK ι σ₂ v hv pq).val = ((pq.1 + 1 : ℕ) : ℤ) • v 0 + (pq.2 : ℤ) • v 1 := by
   rfl
 
 lemma coneSectorEquiv_symm_apply (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
@@ -221,15 +221,16 @@ lemma coneSectorEquiv_symm_apply (hK : Module.finrank ℚ K = 2) (ι : K →+* �
     (x : {x : 𝔞 // inQuad hK ι σ₂ ((x : 𝓞 K) : K) ∧
       quadSlope hK ι σ₂ (((v 0 : 𝔞) : 𝓞 K) : K) ≤ quadSlope hK ι σ₂ ((x : 𝓞 K) : K) ∧
       quadSlope hK ι σ₂ ((x : 𝓞 K) : K) < quadSlope hK ι σ₂ (((v 1 : 𝔞) : 𝓞 K) : K)}) :
-    (coneSectorEquiv hK ι σ₂ v hv).symm x = ((v.repr x.1 0 - 1).toNat, (v.repr x.1 1).toNat) := by
+    (coneSectorEquiv hK ι σ₂ v hv).symm x =
+      ((v.repr x.val 0 - 1).toNat, (v.repr x.val 1).toNat) := by
   set pq := (coneSectorEquiv hK ι σ₂ v hv).symm x
-  have hpt : ((pq.1 + 1 : ℕ) : ℤ) • v 0 + (pq.2 : ℤ) • v 1 = x.1 := by
+  have hpt : ((pq.1 + 1 : ℕ) : ℤ) • v 0 + (pq.2 : ℤ) • v 1 = x.val := by
     have h := congrArg Subtype.val ((coneSectorEquiv hK ι σ₂ v hv).apply_symm_apply x)
     simpa only [coneSectorEquiv_apply] using h
-  have h0 : v.repr x.1 0 = ((pq.1 + 1 : ℕ) : ℤ) := by
+  have h0 : v.repr x.val 0 = ((pq.1 + 1 : ℕ) : ℤ) := by
     rw [← hpt]
     simp
-  have h1 : v.repr x.1 1 = (pq.2 : ℤ) := by
+  have h1 : v.repr x.val 1 = (pq.2 : ℤ) := by
     rw [← hpt]
     simp
   ext <;> simp [h0, h1]
@@ -240,7 +241,8 @@ private lemma exists_mem_inQuad (hK : Module.finrank ℚ K = 2) (ι : K →+* �
     (𝔞 : (Ideal (𝓞 K))⁰) (b : Module.Basis (Fin 2) ℤ (𝔞 : Ideal (𝓞 K))) (σ₂ : ℤˣ) :
     ∃ w : (𝔞 : Ideal (𝓞 K)), inQuad hK ι σ₂ ((w : 𝓞 K) : K) := by
   have hN_pos : 0 < Ideal.absNorm (𝔞 : Ideal (𝓞 K)) :=
-    Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.2))
+    Nat.pos_of_ne_zero
+      (mt Ideal.absNorm_eq_zero_iff.mp (mem_nonZeroDivisors_iff_ne_zero.mp 𝔞.property))
   have hN_mem : ((Ideal.absNorm (𝔞 : Ideal (𝓞 K)) : ℕ) : 𝓞 K) ∈ (𝔞 : Ideal (𝓞 K)) :=
     Ideal.absNorm_mem (𝔞 : Ideal (𝓞 K))
   rcases Int.units_eq_one_or σ₂ with rfl | rfl
@@ -581,7 +583,7 @@ theorem exists_quadConeCycle (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
   let w := basisTransform b P₀
   let εi : (𝓞 K)ˣ := posFundUnit ε⁻¹
   have hεi_eq : εi = (posFundUnit ε)⁻¹ := posFundUnit_inv ε
-  let z : (𝔞 : Ideal (𝓞 K)) := ⟨(εi : 𝓞 K) * (w 0 : 𝓞 K), Ideal.mul_mem_left _ _ (w 0).2⟩
+  let z : (𝔞 : Ideal (𝓞 K)) := ⟨(εi : 𝓞 K) * (w 0 : 𝓞 K), Ideal.mul_mem_left _ _ (w 0).property⟩
   have hz_quad : inQuad hK ι σ₂ ((z : 𝓞 K) : K) := by
     have hcoe : ((z : 𝓞 K) : K) =
         (((posFundUnit ε ^ (-1 : ℤ) : (𝓞 K)ˣ) : 𝓞 K) : K) *
@@ -630,7 +632,7 @@ theorem exists_quadConeCycle (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
   have hx_eq : -(x : ℤ) = M_inv 0 0 := by omega
   have hcop : Int.gcd (x : ℤ) (M_inv 0 1) = 1 := by
     have hdetZ : (M_inv.det : ℤ) = M_inv 0 0 * M_inv 1 1 - M_inv 0 1 * M_inv 1 0 :=
-      Matrix.det_fin_two M_inv.1
+      Matrix.det_fin_two M_inv.val
     rw [hMinv_det] at hdetZ
     have hiscop : IsCoprime (x : ℤ) (M_inv 0 1) :=
       ⟨-M_inv 1 1, -M_inv 1 0, by linear_combination -hdetZ + M_inv 1 1 * hx_eq⟩
@@ -655,12 +657,12 @@ theorem exists_quadConeCycle (hK : Module.finrank ℚ K = 2) (ι : K →+* ℝ)
     rw [hlhs, hrhs, ← hpend1] at htr
     have h0 := congrArg (fun u ↦ (basisTransform w P_end).repr u 0) htr
     have h1 := congrArg (fun u ↦ (basisTransform w P_end).repr u 1) htr
-    simp only [map_add, map_smul, Module.Basis.repr_self, Finsupp.coe_add, Finsupp.coe_smul,
+    simp only [map_add, map_smul, Module.Basis.repr_self, FunLike.coe_add, FunLike.coe_smul,
       Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
       mul_one, mul_zero, add_zero, zero_add] at h0 h1
     exact ⟨h0.symm, h1.symm⟩
   have hB10 : B 1 0 = -1 := by
-    have hdetB : (B.det : ℤ) = B 0 0 * B 1 1 - B 0 1 * B 1 0 := Matrix.det_fin_two B.1
+    have hdetB : (B.det : ℤ) = B 0 0 * B 1 1 - B 0 1 * B 1 0 := Matrix.det_fin_two B.val
     rw [hB_det, hB_row0.1, hB_row0.2] at hdetB; linarith
   let n_last : ℤ := B 1 1
   have hB_eq : B = (matE n_last)⁻¹ := by
@@ -745,10 +747,10 @@ noncomputable def quadFDEquivCones (hK : Module.finrank ℚ K = 2) (ι : K →+*
       · rw [h]
       · exact le_trans (ih (by omega) (by omega)) (hsl_step j (by omega)).le
   have hto : ∀ ipq : Fin ns.length × (ℕ × ℕ),
-      (coneSectorEquiv hK ι σ₂ (bAt ipq.1.1) (hquad ipq.1.1 ipq.1.2) ipq.2).1 ∈
+      (coneSectorEquiv hK ι σ₂ (bAt ipq.1.val) (hquad ipq.1.val ipq.1.isLt) ipq.2).val ∈
         quadFDSet hK ι ε (𝔞 : Ideal (𝓞 K)) σ₂ (w 0) := by
     intro ⟨⟨i, hi⟩, pq⟩
-    have hsec := (coneSectorEquiv hK ι σ₂ (bAt i) (hquad i hi) pq).2
+    have hsec := (coneSectorEquiv hK ι σ₂ (bAt i) (hquad i hi) pq).property
     refine (mem_quadFDSet_iff hK ι ε _ σ₂ _ _).mpr ⟨hsec.1, ?_, ?_⟩
     · have h0 := hsl_mono 0 i (Nat.zero_le i) hi.le
       dsimp only [sl] at h0; rw [hbAt_zero] at h0
@@ -758,13 +760,14 @@ noncomputable def quadFDEquivCones (hK : Module.finrank ℚ K = 2) (ι : K →+*
       rw [hbAt_step i hi, hbAt_endK] at h1
       exact lt_of_lt_of_le hsec.2.2 h1
   refine Equiv.ofBijective
-    (fun ipq ↦ ⟨(coneSectorEquiv hK ι σ₂ (bAt ipq.1.1) (hquad ipq.1.1 ipq.1.2) ipq.2).1, hto ipq⟩)
+    (fun ipq ↦ ⟨(coneSectorEquiv hK ι σ₂ (bAt ipq.1.val) (hquad ipq.1.val ipq.1.isLt) ipq.2).val,
+      hto ipq⟩)
     ⟨?_, ?_⟩
   · intro ⟨⟨i₁, hi₁⟩, pq₁⟩ ⟨⟨i₂, hi₂⟩, pq₂⟩ heq
-    have hpt : (coneSectorEquiv hK ι σ₂ (bAt i₁) (hquad i₁ hi₁) pq₁).1 =
-        (coneSectorEquiv hK ι σ₂ (bAt i₂) (hquad i₂ hi₂) pq₂).1 := Subtype.ext_iff.mp heq
-    have hsec1 := (coneSectorEquiv hK ι σ₂ (bAt i₁) (hquad i₁ hi₁) pq₁).2
-    have hsec2 := (coneSectorEquiv hK ι σ₂ (bAt i₂) (hquad i₂ hi₂) pq₂).2
+    have hpt : (coneSectorEquiv hK ι σ₂ (bAt i₁) (hquad i₁ hi₁) pq₁).val =
+        (coneSectorEquiv hK ι σ₂ (bAt i₂) (hquad i₂ hi₂) pq₂).val := Subtype.ext_iff.mp heq
+    have hsec1 := (coneSectorEquiv hK ι σ₂ (bAt i₁) (hquad i₁ hi₁) pq₁).property
+    have hsec2 := (coneSectorEquiv hK ι σ₂ (bAt i₂) (hquad i₂ hi₂) pq₂).property
     have hi_eq : i₁ = i₂ := by
       rcases lt_trichotomy i₁ i₂ with hlt | he | hgt
       · have hle := hsl_mono (i₁ + 1) i₂ hlt hi₂.le
@@ -822,12 +825,12 @@ noncomputable def quadFDEquivCones (hK : Module.finrank ℚ K = 2) (ι : K →+*
       IsQuadBasis hK ι σ₂ (basisTransform (basisTransform b P₀) (listProdMatE (ns.take k))⁻¹))
     (hclose : unitBasisGL (basisTransform b P₀) (posFundUnit ε) = listProdMatE ns)
     (ipq : Fin ns.length × (ℕ × ℕ)) :
-    ((quadFDEquivCones hK ι b hns_pos hquad hclose ipq).1 : 𝓞 K) =
+    ((quadFDEquivCones hK ι b hns_pos hquad hclose ipq).val : 𝓞 K) =
       ((ipq.2.1 + 1 : ℕ) : ℤ) •
-          ((basisTransform (basisTransform b P₀) (listProdMatE (ns.take ipq.1.1))⁻¹ 0 :
+          ((basisTransform (basisTransform b P₀) (listProdMatE (ns.take ipq.1.val))⁻¹ 0 :
               (𝔞 : Ideal (𝓞 K))) : 𝓞 K) +
         (ipq.2.2 : ℤ) •
-          ((basisTransform (basisTransform b P₀) (listProdMatE (ns.take ipq.1.1))⁻¹ 1 :
+          ((basisTransform (basisTransform b P₀) (listProdMatE (ns.take ipq.1.val))⁻¹ 1 :
               (𝔞 : Ideal (𝓞 K))) : 𝓞 K) := by
   rfl
 

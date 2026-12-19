@@ -42,6 +42,11 @@ under standard Lean axioms.
   `Combinatorics.upperNaturalDensity_range_two_pow_eq_zero`,
   `Combinatorics.not_containsInfiniteAddSubset_range_two_pow`: unmarked base cases and
   `{2 ^ k}` sharpness witness under standard Lean axioms.
+
+## References
+
+* Sayan Goswami, *Monochromatic Polynomial sumset structures on $\mathbb{N}$: an ultrafilter
+  proof*, arXiv:2404.08724 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,34 +232,35 @@ theorem moreira_richter_robertson_sumset :
       Set.inter_subset_left,
       Set.inter_subset_right,
       (Classical.choose_spec baseEx).2.2.2⟩
-  let step (s : State) : {s' : State // s'.1.1 > s.1.1 ∧ (T : Y → Y)^[s'.1.1] a ∈ s.1.2 ∧
-      s'.1.2 ⊆ s.1.2} :=
+  let step (s : State) : {s' : State // s'.val.1 > s.val.1 ∧ (T : Y → Y)^[s'.val.1] a ∈ s.val.2 ∧
+      s'.val.2 ⊆ s.val.2} :=
     let hstep :=
-      progressive_box_step hΦ hσ_prob hσ_a hprog hE'_open s.2.2.1 s.2.2.2.2.2 s.1.1
+      progressive_box_step hΦ hσ_prob hσ_a hprog hE'_open s.property.2.1 s.property.2.2.2.2 s.val.1
     let n' := Classical.choose hstep
     let hn' := Classical.choose_spec hstep
-    ⟨⟨(n', s.1.2 ∩ (T : Y → Y)^[n'] ⁻¹' E'),
+    ⟨⟨(n', s.val.2 ∩ (T : Y → Y)^[n'] ⁻¹' E'),
         hn'.2.1,
-        s.2.2.1.inter (hE'_open.preimage (T.continuous.iterate n')),
-        Set.inter_subset_left.trans s.2.2.2.1,
+        s.property.2.1.inter (hE'_open.preimage (T.continuous.iterate n')),
+        Set.inter_subset_left.trans s.property.2.2.1,
         Set.inter_subset_right,
         hn'.2.2.2⟩,
       hn'.1, hn'.2.2.1, Set.inter_subset_left⟩
-  let seqState : ℕ → State := Nat.rec s₀ (fun _ s ↦ (step s).1)
-  let seq : ℕ → ℕ := fun m ↦ (seqState m).1.1
+  let seqState : ℕ → State := Nat.rec s₀ (fun _ s ↦ (step s).val)
+  let seq : ℕ → ℕ := fun m ↦ (seqState m).val.1
   have hseq_strictMono : StrictMono seq :=
-    strictMono_nat_of_lt_succ fun m ↦ (step (seqState m)).2.1
-  have hseq_pos : ∀ m : ℕ, 1 ≤ seq m := fun m ↦ (seqState m).2.1
-  have hopen_anti : Antitone (fun m : ℕ ↦ (seqState m).1.2) :=
-    antitone_nat_of_succ_le fun m ↦ (step (seqState m)).2.2.2
+    strictMono_nat_of_lt_succ fun m ↦ (step (seqState m)).property.1
+  have hseq_pos : ∀ m : ℕ, 1 ≤ seq m := fun m ↦ (seqState m).property.1
+  have hopen_anti : Antitone (fun m : ℕ ↦ (seqState m).val.2) :=
+    antitone_nat_of_succ_le fun m ↦ (step (seqState m)).property.2.2
   have hpair_mem : ∀ {i j : ℕ}, i < j → seq i + (seq j + t) ∈ A' := by
     intro i j hij
     obtain ⟨k, rfl⟩ : ∃ k : ℕ, j = k + 1 := ⟨j - 1, by omega⟩
     have hik : i ≤ k := Nat.lt_succ_iff.mp hij
-    have hTa_mem : (T : Y → Y)^[seq (k + 1)] a ∈ (seqState k).1.2 := (step (seqState k)).2.2.1
-    have hsub_i : (seqState k).1.2 ⊆ (seqState i).1.2 := hopen_anti hik
+    have hTa_mem : (T : Y → Y)^[seq (k + 1)] a ∈ (seqState k).val.2 :=
+      (step (seqState k)).property.2.1
+    have hsub_i : (seqState k).val.2 ⊆ (seqState i).val.2 := hopen_anti hik
     have hmem_pre : (T : Y → Y)^[seq (k + 1)] a ∈ (T : Y → Y)^[seq i] ⁻¹' E' :=
-      (seqState i).2.2.2.2.1 (hsub_i hTa_mem)
+      (seqState i).property.2.2.2.1 (hsub_i hTa_mem)
     have hmem_E : (T : Y → Y)^[seq i + (seq (k + 1) + t)] a ∈ (E : Set Y) := by
       have h1 : (T : Y → Y)^[t + (seq i + seq (k + 1))] a ∈ (E : Set Y) := by
         rw [Function.iterate_add_apply, Function.iterate_add_apply]

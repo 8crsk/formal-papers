@@ -811,19 +811,6 @@ section L1NormAndLimits
 
 namespace Polynomial
 
-private lemma l1Norm_expand {R : Type*} [SeminormedCommRing R] (P : R[X]) {m : ℕ} (hm : 0 < m) :
-    (expand R m P).l1Norm = P.l1Norm := by
-  classical
-  have hsub : (expand R m P).support ⊆ P.support.image (· * m) := fun k hk ↦ by
-    rw [mem_support_iff, coeff_expand hm] at hk
-    split_ifs at hk with hdvd
-    · exact Finset.mem_image.mpr ⟨k / m, mem_support_iff.mpr hk, Nat.div_mul_cancel hdvd⟩
-    · exact absurd rfl hk
-  rw [(expand R m P).l1Norm_eq_sum_of_support_subset hsub,
-    Finset.sum_image (fun a _ b _ hab ↦ Nat.eq_of_mul_eq_mul_right hm hab),
-    P.l1Norm_eq_sum_support]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [coeff_expand_mul hm]
-
 private lemma cyclotomic_eq_expand_radical (R : Type*) [CommRing R] {n : ℕ} (hn : 0 < n) :
     cyclotomic n R = expand R (n / ∏ p ∈ n.primeFactors, p)
       (cyclotomic (∏ p ∈ n.primeFactors, p) R) := by
@@ -893,15 +880,6 @@ private lemma l1Norm_le_l1Norm_mul_one_sub_X_pow_pow {f : ℝ[X]} {r : ℕ}
   rw [hsum]
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (le_max_left _ _))
     fun _ _ _ ↦ norm_nonneg _
-
-private lemma l1Norm_prod_le {ι : Type*} (s : Finset ι) (f : ι → ℝ[X]) :
-    (∏ i ∈ s, f i).l1Norm ≤ ∏ i ∈ s, (f i).l1Norm := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    exact (l1Norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left ih (l1Norm_nonneg _))
 
 /-- Inductive Möbius divisor counts and product identity for a squarefree positive integer $r$:
 splitting `r.divisors` into $D_+ = \{d \mid r : \mu(r/d) = 1\}$ and
@@ -1272,7 +1250,7 @@ theorem prod_l1Norm_cyclotomic_le {n : ℕ} (hn : 1 ≤ n) :
         Finset.prod_le_prod₀ (fun _ _ ↦ l1Norm_nonneg _) hterm
     _ = Real.exp
           (((n.divisors.erase 1).card : ℝ) * (((n.divisors.card : ℝ) * Real.log n) / 2)) := by
-        rw [Finset.prod_const, ← Real.exp_nat_mul]
+        rw [Finset.prod_const, ← Real.exp_natCast_mul]
     _ ≤ Real.exp (((n.divisors.card : ℝ) ^ 2 * Real.log n) / 2) := by
         apply Real.exp_le_exp.mpr
         have hcard_le : ((n.divisors.erase 1).card : ℝ) ≤ (n.divisors.card : ℝ) := by

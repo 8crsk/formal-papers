@@ -33,7 +33,7 @@ mirroring `TauCeti.Probability.Concentration.Poincare.{Transport,Tensorization,C
 4. **Finite Hilbert product tensorization and marginals**: every marginal `μ i` of a `PiLp 2`
    product inherits `LogSobolevInequality`, and conversely a finite `PiLp 2` product of probability
    measures with constants `C i ≤ C` satisfies `LogSobolevInequality` with constant `C` (and with
-   `Finset.univ.sup C`), proved directly from `MeasureTheory.Measure.entropy_pi_le`.
+   `Finset.univ.sup C`), proved directly from `TauCeti.entropy_pi_le_sum_integral`.
 5. **Optimal logarithmic Sobolev constant (`logSobolevConstant`)**: closed-ray equivalence
    `logSobolevConstant μ ≤ C ↔ μ.LogSobolevInequality C`, transport invariances, and exact product
    tensorization
@@ -473,7 +473,7 @@ theorem LogSobolevInequality.of_piLp {μ : ∀ i, Measure (E i)}
     hm.integrable_comp_of_integrable hf2log
   have hlsi := h.apply (fun x ↦ f (q x)) (hf.comp q.contDiff) hd hcomp2 hcomp2log
   have hent : ρ.entropy (fun x ↦ f (q x) ^ 2) = (μ i).entropy (fun y ↦ f y ^ 2) :=
-    hm.entropy_comp hf2.aestronglyMeasurable hf2log.aestronglyMeasurable
+    hm.entropy_comp hf2.aemeasurable
   have henergy : (∫ x, ‖fderiv ℝ (fun y ↦ f (q y)) x‖ ^ 2 ∂ρ) =
       ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂μ i := by
     simp only [hn]
@@ -548,7 +548,8 @@ theorem LogSobolevInequality.piLp (μ : ∀ i, Measure (E i)) [∀ i, IsProbabil
       simpa only [hnorm] using (hμ i).apply _ hs hsecD hx2 hx2log
     have hLHS_int : Integrable
         (fun x ↦ (μ i).entropy (fun y ↦ F (Function.update x i y) ^ 2)) (Measure.pi μ) :=
-      Measure.integrable_entropy_update_pi μ (fun _ ↦ sq_nonneg _) hF2 hF2log i
+      funext (TauCeti.entropyAlong_def μ (fun x ↦ F x ^ 2) i) ▸
+        TauCeti.integrable_entropyAlong μ hF2.aestronglyMeasurable hF2log i
     have hRHS_int : Integrable
         (fun x ↦ 2 * (C : ℝ) * ∫ y, ‖G (Function.update x i y) i‖ ^ 2 ∂μ i) (Measure.pi μ) :=
       ((hmp_upd.integrable_comp_of_integrable
@@ -562,7 +563,7 @@ theorem LogSobolevInequality.piLp (μ : ∀ i, Measure (E i)) [∀ i, IsProbabil
       _ = 2 * (C : ℝ) * ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ := by
             rw [TauCeti.integral_integral_update_pi μ i (hGiL i).integrable_sq]
   have hent_eq : ρ.entropy (fun z ↦ f z ^ 2) = (Measure.pi μ).entropy (fun x ↦ F x ^ 2) :=
-    (hm.entropy_comp hf2.aestronglyMeasurable hf2log.aestronglyMeasurable).symm
+    (hm.entropy_comp hf2.aemeasurable).symm
   have henergy_eq : (∑ i, ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ) =
       ∫ z, ‖fderiv ℝ f z‖ ^ 2 ∂ρ := by
     rw [← integral_finsetSum Finset.univ fun i _ ↦ (hGiL i).integrable_sq]
@@ -573,8 +574,10 @@ theorem LogSobolevInequality.piLp (μ : ∀ i, Measure (E i)) [∀ i, IsProbabil
     rw [hpyth, ← integral_map hm.measurable.aemeasurable hD.integrable_sq.aestronglyMeasurable]
   calc
     ρ.entropy (fun z ↦ f z ^ 2) = (Measure.pi μ).entropy (fun x ↦ F x ^ 2) := hent_eq
-    _ ≤ ∑ i, ∫ x, (μ i).entropy (fun y ↦ F (Function.update x i y) ^ 2) ∂Measure.pi μ :=
-      Measure.entropy_pi_le μ (fun _ ↦ sq_nonneg _) hF2 hF2log
+    _ ≤ ∑ i, ∫ x, (μ i).entropy (fun y ↦ F (Function.update x i y) ^ 2) ∂Measure.pi μ := by
+      simpa only [TauCeti.entropyAlong_def] using
+        TauCeti.entropy_pi_le_sum_integral μ (.of_forall fun _ ↦ sq_nonneg _)
+          hF2.aestronglyMeasurable hF2log
     _ ≤ ∑ i, 2 * (C : ℝ) * ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ :=
       Finset.sum_le_sum fun i _ ↦ hcoord i
     _ = 2 * (C : ℝ) * ∑ i, ∫ x, ‖G x i‖ ^ 2 ∂Measure.pi μ := (Finset.mul_sum _ _ _).symm
@@ -611,11 +614,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 of all `C : ℝ≥0` for which `LogSobolevInequality μ C` holds (and `⊤` when no finite constant works).
 -/
 def logSobolevConstant (μ : Measure E) : ℝ≥0∞ :=
-  ⨅ C : {C : ℝ≥0 // LogSobolevInequality μ C}, (C.1 : ℝ≥0∞)
+  ⨅ C : {C : ℝ≥0 // LogSobolevInequality μ C}, (C.val : ℝ≥0∞)
 
 /-- Definitional unfolding of `MeasureTheory.Measure.logSobolevConstant`. -/
 theorem logSobolevConstant_def (μ : Measure E) :
-    logSobolevConstant μ = ⨅ C : {C : ℝ≥0 // LogSobolevInequality μ C}, (C.1 : ℝ≥0∞) := (rfl)
+    logSobolevConstant μ = ⨅ C : {C : ℝ≥0 // LogSobolevInequality μ C}, (C.val : ℝ≥0∞) := (rfl)
 
 /-- Any valid nonnegative constant bounds `logSobolevConstant μ` from above. -/
 theorem LogSobolevInequality.logSobolevConstant_le {μ : Measure E} {C : ℝ≥0}
@@ -626,14 +629,14 @@ theorem LogSobolevInequality.logSobolevConstant_le {μ : Measure E} {C : ℝ≥0
 theorem le_logSobolevConstant {μ : Measure E} {r : ℝ≥0∞}
     (h : ∀ C : ℝ≥0, LogSobolevInequality μ C → r ≤ (C : ℝ≥0∞)) :
     r ≤ logSobolevConstant μ :=
-  le_iInf fun C ↦ h C.1 C.2
+  le_iInf fun C ↦ h C.val C.property
 
 /-- A strict upper bound on `logSobolevConstant μ` admits a finite valid constant below it. -/
 theorem logSobolevConstant_lt_iff {μ : Measure E} {r : ℝ≥0∞} :
     logSobolevConstant μ < r ↔
       ∃ C : ℝ≥0, LogSobolevInequality μ C ∧ (C : ℝ≥0∞) < r := by
   rw [logSobolevConstant, iInf_lt_iff]
-  exact ⟨fun ⟨C, hC⟩ ↦ ⟨C.1, C.2, hC⟩, fun ⟨C, hC, hr⟩ ↦ ⟨⟨C, hC⟩, hr⟩⟩
+  exact ⟨fun ⟨C, hC⟩ ↦ ⟨C.val, C.property, hC⟩, fun ⟨C, hC, hr⟩ ↦ ⟨⟨C, hC⟩, hr⟩⟩
 
 /-- **Closed-ray characterization**: a finite upper bound on `logSobolevConstant μ` is itself a
 valid logarithmic Sobolev constant for `μ`. -/

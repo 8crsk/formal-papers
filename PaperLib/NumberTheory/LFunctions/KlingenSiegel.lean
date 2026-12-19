@@ -30,7 +30,7 @@ archimedean place.
 ## Main declarations
 
 * `NumberField.exists_rat_pos_dedekindZeta_two_mul`: the Klingen–Siegel rationality theorem for a
-  totally real number field `K` of degree `d = [K : ℚ]` and integer `m ≥ 1`: there exists `q : ℚ`
+  totally real number field `K` of degree `d = [K: ℚ]` and integer `m ≥ 1`: there exists `q: ℚ`
   with `0 < q` such that `NumberField.dedekindZeta K (2 * m) = q * π ^ (2 * m * d) / √|discr K|`.
 * `NumberField.exists_rat_pos_dedekindZetaC_two_mul`: restatement of the positive-even
   Klingen–Siegel identity for the meromorphic continuation `TauCeti.LFunctions.dedekindZetaC K`.
@@ -45,18 +45,23 @@ archimedean place.
   `1 ≤ nrComplexPlaces K`.
 
 *
-  (`\label{subsec:lf-klingen-siegel}`; H. Klingen, *Math. Ann.* 145, 1962, 265–272, Satz 1;
+  (; H. Klingen, *Math. Ann.* 145, 1962, 265–272, Satz 1;
   C. L. Siegel, *Nachr. Akad. Wiss. Göttingen, II. Math.-Phys. Kl.* 1969, no. 10, 87–102;
   J. Neukirch, *Algebraic Number Theory*, Springer, 1999, Chapter VII, Theorem 9.9):
-  - `\label{thm:lf-klingen-siegel-even}`: `NumberField.exists_rat_pos_dedekindZeta_two_mul`.
-  - `\label{cor:lf-klingen-siegel-even-cont}`: `NumberField.exists_rat_pos_dedekindZetaC_two_mul`.
-  - `\label{cor:lf-klingen-siegel-neg-odd}`:
+  - `NumberField.exists_rat_pos_dedekindZeta_two_mul`.
+  - `NumberField.exists_rat_pos_dedekindZetaC_two_mul`.
+  -
     `NumberField.exists_rat_ne_zero_dedekindZetaC_one_sub_two_mul`.
-  - `\label{thm:lf-klingen-siegel-rat-base}`:
+  -
     `NumberField.exists_rat_pos_dedekindZeta_two_mul_rat`.
-  - `\label{prop:lf-klingen-siegel-sharpness}`:
+  -
     `NumberField.not_exists_rat_pos_dedekindZetaC_two_mul_zero`,
     `NumberField.dedekindZetaC_one_sub_two_mul_eq_zero_of_nrComplexPlaces_pos`.
+
+## References
+
+* Diksha Rani Bansal, Bibekananda Maji, *A Number Field Analogue of Ramanujan's identity for
+  $ζ(2m+1)$*, arXiv:2407.03660 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ private lemma discr_natAbs_pos_real (K : Type*) [Field K] [NumberField K] :
 private lemma rayClass_one_lFunction (K : Type*) [Field K] [NumberField K] :
     lFunction (rayClassLFunctionData (1 : PrimitiveRayClassCharacter K)) = dedekindZetaC K := by
   rw [rayClassLFunctionData_lFunction_eq_heckeLFunctionC, PrimitiveRayClassCharacter.character_one,
-    heckeLFunctionC_def, dedekindZetaC_def, RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    heckeLFunctionC_def, dedekindZetaC_def, RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1; funext s; exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
 
@@ -140,7 +145,7 @@ private lemma rayClass_one_completed_one_sub (K : Type*) [Field K] [NumberField 
       (Gammaℝ z ^ nrRealPlaces K * Gammaℂ z ^ nrComplexPlaces K) * dedekindZeta K z := by
     have hc := rayClassFEPair_Λ_eq_dirichlet (1 : PrimitiveRayClassCharacter K) hz
     rw [PrimitiveRayClassCharacter.character_one,
-      RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+      RayClassCharacter.toUnitaryIdealWeight_one,
       TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one,
       PrimitiveRayClassCharacter.conductor_one, Modulus.one_finitePart, Modulus.one_infinitePart,
       Ideal.absNorm_top, Finset.card_empty, Nat.sub_zero, pow_zero, mul_one, mul_one,
@@ -325,10 +330,10 @@ theorem exists_rat_pos_dedekindZeta_two_mul
           · rw [h]; exact Ideal.map_bot
           · rw [h]; exact (Ideal.map_bot (f := (e₀ : RingOfIntegers ℚ →+* RingOfIntegers K))).symm
       rw [← eI.tsum_eq (fun 𝔟 : nonZeroDivisors (Ideal (RingOfIntegers K)) ↦
-          (Ideal.absNorm 𝔟.1 : ℝ) ^ (-(2 * (m : ℝ))))]
+          (Ideal.absNorm 𝔟.val : ℝ) ^ (-(2 * (m : ℝ))))]
       refine tsum_congr fun 𝔟 ↦ ?_
-      change (Ideal.absNorm (𝔟.1.map (e₀ : RingOfIntegers ℚ →+* RingOfIntegers K)) : ℝ) ^ _ = _
-      rw [habs 𝔟.1]
+      change (Ideal.absNorm (𝔟.val.map (e₀ : RingOfIntegers ℚ →+* RingOfIntegers K)) : ℝ) ^ _ = _
+      rw [habs 𝔟.val]
     obtain ⟨q, hq_pos, hq_eq⟩ := exists_rat_pos_dedekindZeta_two_mul_rat hm
     refine ⟨q, hq_pos, ?_⟩
     rw [hζ, hq_eq, Module.finrank_self, hd1, hdiscr]

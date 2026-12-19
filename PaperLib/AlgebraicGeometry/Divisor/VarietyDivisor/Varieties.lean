@@ -11,7 +11,17 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Affine
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.FrobeniusEndomorphism
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.GeneralLinear
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Points
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Scaling
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Translation
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.AlgebraicGeometry.TangentSpace.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -749,7 +759,7 @@ noncomputable def firstJetHomEquivDifferentialOperators (N : Type*) [AddCommGrou
           rw [TauCeti.smulCommutator_one]; rfl
         leibniz' a b := by
           have h0 := TauCeti.smulCommutator_eq_zero_of_mem_differentialOperators_zero
-            (TauCeti.smulCommutator_mem_differentialOperators D.2 a) b
+            (TauCeti.smulCommutator_mem_differentialOperators D.property a) b
           have hm := TauCeti.smulCommutator_mul a b (D : M →ₗ[R] N)
           rw [h0, add_zero] at hm; exact LinearMap.congr_fun hm m }
     let σ : TensorProduct A Ω[A⁄R] M →ₗ[A] N := TensorProduct.lift (LinearMap.mk₂ A
@@ -763,7 +773,7 @@ noncomputable def firstJetHomEquivDifferentialOperators (N : Type*) [AddCommGrou
         (δ (b • m)).liftKaehlerDifferential (b • (δ m).liftKaehlerDifferential)
         (Derivation.ext fun a ↦ by
           simpa [δ, LinearMap.compDer] using (TauCeti.mem_differentialOperators_zero_iff.mp
-            (TauCeti.smulCommutator_mem_differentialOperators D.2 a)) b m)) ω))
+            (TauCeti.smulCommutator_mem_differentialOperators D.property a)) b m)) ω))
     exact
       { toFun x := (D : M →ₗ[R] N) x.fst + σ x.snd
         map_add' _ _ := by simp only [DerivationJet.add_fst, DerivationJet.add_snd, map_add]; abel
@@ -1346,11 +1356,8 @@ theorem isNormalProjectiveVarietyOver_projectiveLine_rat :
 private lemma not_isRegularLocalRing_atPrime_vertex {S : Type} [CommRing S]
     [Algebra (QuadricConeRing ℚ) S] [IsLocalization.AtPrime S (vertexPrimeIdeal ℚ)]
     [IsRegularLocalRing S] : False := by
-  have hdimLoc : ringKrullDim S ≤ 2 := by
-    rw [IsLocalization.AtPrime.ringKrullDim_eq_height (vertexPrimeIdeal ℚ),
-      ← ringKrullDim_quadricConeRing ℚ]
-    exact Ideal.height_le_ringKrullDim_of_isPrime
-  have hUFD := TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid hdimLoc
+  have hUFD : UniqueFactorizationMonoid S :=
+    TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
   have hle : rulingPrimeIdeal ℚ ≤ vertexPrimeIdeal ℚ := by
     rw [rulingPrimeIdeal_def, Ideal.span_le]; rintro r (rfl | rfl)
     · exact (mem_vertexPrimeIdeal_iff ℚ _).mpr (quadricConeAug_X0 ℚ)

@@ -48,6 +48,12 @@ its chromatic reciprocity theorem (Stanley, 1973 / 2006 Theorem 1.2), building o
   `SimpleGraph.stanleyCompatCount_top_cast`, `SimpleGraph.stanleyCompatCount_bot_sum_top`,
   `SimpleGraph.stanleyCompatCount_top_fin_three_two`,
   `SimpleGraph.stanleyCompatCount_bot_sum_top_two_three_two`
+
+## References
+
+* Mohamed Amine Boutiche, Mohamed Mechacha, Mourad Rahmani, *Recurrences for values of the
+  Hurwitz type poly-Bernoulli numbers and polynomials*, arXiv:2310.02762 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,7 +170,7 @@ theorem stanleyCompatCount_bot (V : Type*) [Fintype V] (x : ℕ) :
   have heq :
       { p : (V → Fin x) × (⊥ : SimpleGraph V).AcyclicOrientation //
           p.2.IsCompatibleMap p.1 } ≃ (V → Fin x) :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun σ ↦ ⟨⟨σ, ρ₀⟩, fun _ _ h ↦ False.elim (ρ₀.adj_of_toDigraph_adj h)⟩
       left_inv := fun ⟨⟨σ, ρ⟩, _⟩ ↦ Subtype.ext (Prod.ext rfl (Subsingleton.elim ρ₀ ρ))
       right_inv := fun _ ↦ rfl }
@@ -702,7 +708,7 @@ private lemma contractAcyclicOrientationEquiv_adj_iff {V : Type*} {G : SimpleGra
       ¬ ReflTransGen ρ'.toDigraph.Adj v u ∧ ¬ ReflTransGen ρ'.toDigraph.Adj u v })
     (c₁ c₂ : Quotient (edgeSetoid s(u, v))) :
     (contractAcyclicOrientationEquiv hadj ρ').toDigraph.Adj c₁ c₂ ↔
-      c₁ ≠ c₂ ∧ ∃ a b : V, ρ'.1.toDigraph.Adj a b ∧
+      c₁ ≠ c₂ ∧ ∃ a b : V, ρ'.val.toDigraph.Adj a b ∧
         contractProj s(u, v) a = c₁ ∧ contractProj s(u, v) b = c₂ := Iff.rfl
 
 private lemma compat_contractAcyclicOrientationEquiv_iff {V : Type*} {G : SimpleGraph V}
@@ -714,12 +720,12 @@ private lemma compat_contractAcyclicOrientationEquiv_iff {V : Type*} {G : Simple
       · rfl
       · rcases Sym2.eq_iff.mp hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         exacts [hσ, hσ.symm]
-    (contractAcyclicOrientationEquiv hadj ρ').IsCompatibleMap σbar ↔ ρ'.1.IsCompatibleMap σ := by
+    (contractAcyclicOrientationEquiv hadj ρ').IsCompatibleMap σbar ↔ ρ'.val.IsCompatibleMap σ := by
   intro σbar
   constructor
   · intro h a b hab
     have hπ : contractProj s(u, v) a ≠ contractProj s(u, v) b := fun heq ↦ by
-      have hG' := ρ'.1.adj_of_toDigraph_adj hab
+      have hG' := ρ'.val.adj_of_toDigraph_adj hab
       rcases contractProj_eq_iff.mp heq with rfl | hp
       · exact hG'.ne rfl
       · exact (deleteEdges_adj.mp hG').2 (Set.mem_singleton_iff.mpr hp)
@@ -809,7 +815,7 @@ private lemma stanleyCompatCount_contractEdge_eq_sum {V : Type*} [Fintype V] [De
   rw [← hmap.sum_comp]
   have hcoe :
       ∑ σ : s, Nat.card { ρbar : Gc.AcyclicOrientation // ρbar.IsCompatibleMap (hmap σ) } =
-        ∑ σ : s, f σ.1 :=
+        ∑ σ : s, f σ.val :=
     Finset.sum_congr rfl fun ⟨σ, hσ⟩ _ ↦ by
       dsimp only [f, hmap]
       rw [Equiv.coe_fn_mk]
@@ -849,13 +855,13 @@ private lemma natCard_compat_eq_add_contractEdge {V : Type*} [Finite V] {G : Sim
   have hfwd := compatFiberDirectedEquiv hadj x σ (Or.inl ⟨rfl, rfl⟩) hσ.symm.le
   have hbwd := compatFiberDirectedEquiv hadj x σ (Or.inr ⟨rfl, rfl⟩) hσ.le
   let Compat' := { ρ' : G'.AcyclicOrientation // ρ'.IsCompatibleMap σ }
-  let P_uv : Compat' → Prop := fun ρ' ↦ ¬ ReflTransGen ρ'.1.toDigraph.Adj v u
-  let P_vu : Compat' → Prop := fun ρ' ↦ ¬ ReflTransGen ρ'.1.toDigraph.Adj u v
+  let P_uv : Compat' → Prop := fun ρ' ↦ ¬ ReflTransGen ρ'.val.toDigraph.Adj v u
+  let P_vu : Compat' → Prop := fun ρ' ↦ ¬ ReflTransGen ρ'.val.toDigraph.Adj u v
   have hcov : ∀ ρ' : Compat', P_uv ρ' ∨ P_vu ρ' := fun ρ' ↦ by
     by_contra hnot
     dsimp only [P_uv, P_vu] at hnot
     push Not at hnot
-    exact hadj.ne (ρ'.1.isAcyclic.eq_of_reflTransGen hnot.2 hnot.1)
+    exact hadj.ne (ρ'.val.isAcyclic.eq_of_reflTransGen hnot.2 hnot.1)
   have hP_uv_eq :
       { ρ' : G'.AcyclicOrientation // ρ'.IsCompatibleMap σ ∧ ¬ ReflTransGen ρ'.toDigraph.Adj v u } ≃
         { ρ' : Compat' // P_uv ρ' } :=
@@ -880,9 +886,9 @@ private lemma natCard_compat_eq_add_contractEdge {V : Type*} [Finite V] {G : Sim
         let q := (contractAcyclicOrientationEquiv hadj).symm ρbar
         have hq : contractAcyclicOrientationEquiv hadj q = ρbar :=
           (contractAcyclicOrientationEquiv hadj).apply_symm_apply ρbar
-        have hc' : q.1.IsCompatibleMap σ :=
+        have hc' : q.val.IsCompatibleMap σ :=
           (compat_contractAcyclicOrientationEquiv_iff hadj σ hσ q).mp (hq.symm ▸ hcbar)
-        ⟨⟨q.1, hc'⟩, q.2.1, q.2.2⟩
+        ⟨⟨q.val, hc'⟩, q.property.1, q.property.2⟩
       left_inv := fun ⟨⟨ρ', _⟩, h1, h2⟩ ↦ by
         have h := congrArg Subtype.val
           ((contractAcyclicOrientationEquiv hadj).symm_apply_apply ⟨ρ', h1, h2⟩)
@@ -1010,7 +1016,7 @@ theorem stanleyCompatCount_one {V : Type*} (G : SimpleGraph V) :
   have heq :
       { p : (V → Fin 1) × G.AcyclicOrientation // p.2.IsCompatibleMap p.1 } ≃
         G.AcyclicOrientation :=
-    { toFun := fun p ↦ p.1.2
+    { toFun := fun p ↦ p.val.2
       invFun := fun ρ ↦ ⟨⟨fun _ ↦ 0, ρ⟩, fun _ _ _ ↦ le_rfl⟩
       left_inv := fun ⟨⟨σ, ρ⟩, _⟩ ↦
         Subtype.ext (Prod.ext (funext fun v ↦ Subsingleton.elim (0 : Fin 1) (σ v)) rfl)

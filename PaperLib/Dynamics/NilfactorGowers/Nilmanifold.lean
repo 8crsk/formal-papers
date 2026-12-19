@@ -2,17 +2,17 @@ module
 
 public import PaperLib.Dynamics.Homogeneous.Nilmanifold
 
-import PaperLib.GroupTheory.Commutator.ThreeSubgroups
 import PaperLib.NumberTheory.ExponentialSum.TwoStepNilpotent.Basic
 import PaperLib.NumberTheory.ExponentialSum.TwoStepNilpotent.ModularHeisenberg
 import Mathlib.Topology.Algebra.ProperAction.Basic
+import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
 # Nilpotent Filtrations, Polynomial Sequences, Nilmanifolds, and Nilsystems
 
 This module develops group filtrations, discrete Hall–Petresco polynomial sequences, the
 Lazard–Leibniz subgroup theorem, compact nilmanifolds and niltranslations, the real Heisenberg
-nilmanifold `TauCeti.HeisenbergGroup ℝ ⧸ TauCeti.HeisenbergGroup.intSubgroup` ($\mathrm{Heis}_3(
+nilmanifold `TauCeti.HeisenbergGroup ℝ ⧸ TauCeti.HeisenbergGroup.intLattice` ($\mathrm{Heis}_3(
 \mathbb{R}) / \mathrm{Heis}_3(\mathbb{Z})$) built on `TauCeti.HeisenbergGroup`, and the
 measure-preserving two-torus Heisenberg skew-product system.
 
@@ -22,18 +22,18 @@ measure-preserving two-torus Heisenberg skew-product system.
   `Group.isFiltration_lowerCentralFiltration`, `Group.discreteMulDeriv`,
   `Group.iterDiscreteMulDeriv`, `Group.IsPolySeq`, `Group.polySeqSubgroup`.
 * `Subgroup.IsNilmanifoldLattice`, `QuotientGroup.niltranslation`,
-  `TauCeti.HeisenbergGroup.instIsCocompactIntSubgroup`,
-  `TauCeti.HeisenbergGroup.instIsUniformLatticeIntSubgroup`,
-  `TauCeti.HeisenbergGroup.instIsNilmanifoldLatticeIntSubgroup`,
+  `TauCeti.HeisenbergGroup.instIsCocompactIntLattice`,
+  `TauCeti.HeisenbergGroup.instIsUniformLatticeIntLattice`,
+  `TauCeti.HeisenbergGroup.instIsNilmanifoldLatticeIntLattice`,
   `TauCeti.HeisenbergGroup.zpow_mul_eq`, `TauCeti.HeisenbergGroup.zpow_mul_eq_real`,
-  `AddCircle.heisenbergSkew` (with `TauCeti.HeisenbergGroup.intSubgroup` re-exported from
-  `PaperLib.Dynamics.Homogeneous.Nilmanifold`).
+  `AddCircle.heisenbergSkew` (with `TauCeti.HeisenbergGroup.intLattice` from
+  `TauCeti.Topology.Algebra.Group.Heisenberg.Basic`).
 -/
 
 public section
 
 open MeasureTheory Subgroup Topology AddCircle
-open scoped Pointwise commutatorElement
+open scoped commutatorElement
 
 namespace Group
 
@@ -123,7 +123,7 @@ theorem commutator_lowerCentralFiltration_le (i j : ℕ) :
     · rw [lowerCentralFiltration_zero, add_zero]; exact Subgroup.commutator_le_left _ ⊤
     · rw [(by omega : i + 1 + (j + 1) = (i + j + 1) + 1), lowerCentralFiltration_succ,
         lowerCentralFiltration_succ, lowerCentralFiltration_succ]
-      exact Subgroup.commutator_top_lowerCentralSeries_le G i j
+      exact Subgroup.commutator_lowerCentralSeries_le ⊤ i j
 
 variable (G) in
 /-- **Lower central filtration theorem**: `Group.lowerCentralFiltration G` is a group filtration. -/
@@ -577,8 +577,8 @@ bounded on `ℤ`. -/
 theorem isBounded_range_polySeqSubgroup (Γ : Subgroup G) [Γ.IsCocompact]
     {F_G : ℕ → Subgroup G} (hF : Group.IsFiltration F_G) (F : C(G ⧸ Γ, ℂ))
     (p : Group.polySeqSubgroup F_G hF) :
-    Bornology.IsBounded (Set.range fun n : ℤ ↦ F (QuotientGroup.mk (s := Γ) (p.1 n))) :=
-  isBounded_range_nilsequence Γ F p.1
+    Bornology.IsBounded (Set.range fun n : ℤ ↦ F (QuotientGroup.mk (s := Γ) (p.val n))) :=
+  isBounded_range_nilsequence Γ F p.val
 
 end NilsequenceBounded
 end QuotientGroup
@@ -592,7 +592,7 @@ variable {R : Type*} [Ring R]
 `a ∈ Subgroup.center (TauCeti.HeisenbergGroup R)` iff `a.x = 0` and `a.y = 0`. -/
 @[simp, grind =] theorem mem_center_iff_xy_eq_zero {a : HeisenbergGroup R} :
     a ∈ Subgroup.center (HeisenbergGroup R) ↔ a.x = 0 ∧ a.y = 0 := by
-  rw [PaperLib.HeisenbergGroup.center_eq_zAxis, mem_zAxis_iff]
+  rw [center_eq_zAxis, mem_zAxis_iff]
 
 /-- **Center characterization of `TauCeti.HeisenbergGroup R`**: over any ring `R`,
 `a ∈ Subgroup.center (TauCeti.HeisenbergGroup R)` iff `a = ⟨0, 0, z⟩` for some `z : R`. -/
@@ -644,29 +644,16 @@ theorem zpow_mul_eq_real (α β γ x₀ y₀ z₀ : ℝ) (n : ℤ) :
   ext <;> simp [zsmul_eq_mul, hdiv]
   ring
 
-/-- Compact-transversal factorization `[0, 1]³ * Heis_3(ℤ) = Heis_3(ℝ)`, establishing cocompactness
-of `Heis_3(ℤ)` in `Heis_3(ℝ)`. -/
-instance instIsCocompactIntSubgroup : intSubgroup.IsCocompact := by
-  let K : Set (HeisenbergGroup ℝ) :=
-    homeomorphProd.symm '' (Set.Icc (0 : ℝ) 1 ×ˢ (Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 1))
-  have hK : IsCompact K :=
-    (isCompact_Icc.prod (isCompact_Icc.prod isCompact_Icc)).image homeomorphProd.symm.continuous
-  refine Subgroup.IsCocompact.of_isCompact_mul_eq_univ hK ?_
-  ext g; simp only [Set.mem_univ, iff_true]
-  let m : ℤ := ⌊g.x⌋; let k : ℤ := ⌊g.y⌋; let l : ℤ := ⌊g.z - (g.x - m) * k⌋
-  refine Set.mem_mul.mpr ⟨⟨g.x - m, g.y - k, g.z - (g.x - m) * k - l⟩, ?_,
-    ⟨m, k, l⟩, mem_intSubgroup_iff.mpr ⟨m, k, l, rfl⟩, by ext <;> simp⟩
-  exact ⟨(g.x - m, g.y - k, g.z - (g.x - m) * k - l),
-    ⟨⟨sub_nonneg.mpr (Int.floor_le g.x), sub_le_iff_le_add'.mpr (Int.lt_floor_add_one g.x).le⟩,
-      ⟨sub_nonneg.mpr (Int.floor_le g.y), sub_le_iff_le_add'.mpr (Int.lt_floor_add_one g.y).le⟩,
-      ⟨sub_nonneg.mpr (Int.floor_le _), sub_le_iff_le_add'.mpr (Int.lt_floor_add_one _).le⟩⟩,
-    homeomorphProd_symm_apply _⟩
+/-- `Heis_3(ℤ)` (`TauCeti.HeisenbergGroup.intLattice`) is cocompact in `Heis_3(ℝ)`. -/
+instance instIsCocompactIntLattice : intLattice.IsCocompact := ⟨inferInstance⟩
 
-/-- `Heis_3(ℤ)` is a discrete cocompact subgroup (uniform lattice) in `Heis_3(ℝ)`. -/
-instance instIsUniformLatticeIntSubgroup : intSubgroup.IsUniformLattice := ⟨inferInstance⟩
+/-- `Heis_3(ℤ)` (`TauCeti.HeisenbergGroup.intLattice`) is a discrete cocompact subgroup
+(uniform lattice) in `Heis_3(ℝ)`. -/
+instance instIsUniformLatticeIntLattice : intLattice.IsUniformLattice := ⟨inferInstance⟩
 
-/-- `Heis_3(ℤ)` is a compact `2`-step nilmanifold lattice in `Heis_3(ℝ)`. -/
-instance instIsNilmanifoldLatticeIntSubgroup : intSubgroup.IsNilmanifoldLattice 2 :=
+/-- `Heis_3(ℤ)` (`TauCeti.HeisenbergGroup.intLattice`) is a compact `2`-step nilmanifold lattice
+in `Heis_3(ℝ)`. -/
+instance instIsNilmanifoldLatticeIntLattice : intLattice.IsNilmanifoldLattice 2 :=
   ⟨hasFiltrationDegree_lowerCentralFiltration⟩
 
 end RealNilmanifold
@@ -778,7 +765,7 @@ theorem exists_nontrivial_isNilmanifoldLattice_witnesses :
       (∃ Γ : Subgroup (TauCeti.HeisenbergGroup ℝ), Γ.IsNilmanifoldLattice 2) ∧
       (∃ Γ : Subgroup (TauCeti.HeisenbergGroup ℝ), ¬ Γ.IsNilmanifoldLattice 2) := by
   refine ⟨TauCeti.HeisenbergGroup.equivProd.nontrivial,
-    ⟨TauCeti.HeisenbergGroup.intSubgroup, inferInstance⟩, ⟨⊥, fun h ↦ ?_⟩⟩
+    ⟨TauCeti.HeisenbergGroup.intLattice, inferInstance⟩, ⟨⊥, fun h ↦ ?_⟩⟩
   have : CompactSpace (TauCeti.HeisenbergGroup ℝ) :=
     Subgroup.isCocompact_bot_iff.mp h.toIsUniformLattice.toIsCocompact
   have : CompactSpace (ℝ × ℝ × ℝ) := TauCeti.HeisenbergGroup.homeomorphProd.compactSpace

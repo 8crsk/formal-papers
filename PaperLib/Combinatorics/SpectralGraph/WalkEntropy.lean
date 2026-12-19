@@ -4,13 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Combinatorics.SpectralGraph.BridgeSpectrum
 public import PaperLib.Combinatorics.SpectralGraph.EstradaIndex
 public import PaperLib.Combinatorics.SpectralGraph.SpectralProjection
 public import PaperLib.InformationTheory.Entropy.Shannon
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # Walk-Regular Graphs, Subgraph Centrality, Walk Entropy, and Benzi's Theorem
@@ -300,13 +301,14 @@ theorem sum_subgraphCentrality_one_eq_estradaIndex (G : SimpleGraph V) [Decidabl
 theorem exp_smul_adjMatrix_eq_sum_spectralProj (G : SimpleGraph V) [DecidableEq V]
     [DecidableRel G.Adj] (β : ℝ) :
     NormedSpace.exp (β • G.adjMatrix ℝ) =
-      ∑ θ ∈ G.spectrumMultiset.toFinset, Real.exp (β * θ) • G.spectralProj θ := by
+      ∑ θ ∈ G.adjSpectrum.toFinset, Real.exp (β * θ) • G.spectralProj θ := by
   rw [NormedSpace.exp_eq_tsum_rat]
   have hterm (k : ℕ) :
       (k.factorial : ℚ)⁻¹ • (β • G.adjMatrix ℝ) ^ k =
-        ∑ θ ∈ G.spectrumMultiset.toFinset,
+        ∑ θ ∈ G.adjSpectrum.toFinset,
           ((k.factorial : ℚ)⁻¹ • (β * θ) ^ k) • G.spectralProj θ := by
-    rw [smul_pow, ← G.sum_pow_smul_spectralProj_eq_adjMatrix_pow k, ← spectrumMultiset_def]
+    rw [smul_pow, ← G.sum_pow_smul_spectralProj_eq_adjMatrix_pow k,
+      ← G.adjSpectrum_eq_roots_charpoly]
     ext u w
     simp only [Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul, Finset.mul_sum, Rat.smul_def,
       mul_pow]
@@ -319,11 +321,11 @@ theorem exp_smul_adjMatrix_eq_sum_spectralProj (G : SimpleGraph V) [DecidableEq 
   exact hexp.smul_const (G.spectralProj θ)
 
 /-- **Spectral projection formula for subgraph centrality**:
-`G.subgraphCentrality β v = ∑ θ ∈ G.spectrumMultiset.toFinset, E_θ(v, v) * exp(β * θ)`. -/
+`G.subgraphCentrality β v = ∑ θ ∈ G.adjSpectrum.toFinset, E_θ(v, v) * exp(β * θ)`. -/
 theorem subgraphCentrality_eq_sum_spectralProj (G : SimpleGraph V) [DecidableEq V]
     [DecidableRel G.Adj] (β : ℝ) (v : V) :
     G.subgraphCentrality β v =
-      ∑ θ ∈ G.spectrumMultiset.toFinset, G.spectralProj θ v v * Real.exp (β * θ) := by
+      ∑ θ ∈ G.adjSpectrum.toFinset, G.spectralProj θ v v * Real.exp (β * θ) := by
   rw [G.subgraphCentrality_eq_exp_adjMatrix_apply, G.exp_smul_adjMatrix_eq_sum_spectralProj]
   simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
   exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
@@ -335,7 +337,7 @@ theorem Iso.subgraphCentrality_eq {W : Type*} [Fintype W] {G : SimpleGraph V} {H
     H.subgraphCentrality β (e v) = G.subgraphCentrality β v := by
   classical
   rw [H.subgraphCentrality_eq_sum_spectralProj, G.subgraphCentrality_eq_sum_spectralProj,
-    e.spectrumMultiset_eq]
+    e.adjSpectrum_eq]
   exact Finset.sum_congr rfl fun θ _ ↦ by rw [e.spectralProj_apply]
 
 /-- **Orthonormal eigenbasis formula for subgraph centrality**: for any orthonormal basis `b` of
@@ -368,9 +370,10 @@ theorem subgraphCentrality_eq_sum_orthonormalBasis {ι : Type*} [Fintype ι] (G 
     simp only [Finset.sum_apply, Matrix.mulVec_smul, hproj_bk, Pi.smul_apply, smul_eq_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     split_ifs <;> simp [sq]
-  have hmem_spec : ∀ k : ι, lam k ∈ G.spectrumMultiset.toFinset := fun k ↦ by
-    rw [Multiset.mem_toFinset, G.mem_spectrumMultiset_iff_exists_eigenvector]
-    refine ⟨(b k).ofLp, fun h0 ↦ ?_, (G.mem_eigenspace_iff _ _).mpr (hb k)⟩
+  have hmem_spec : ∀ k : ι, lam k ∈ G.adjSpectrum.toFinset := fun k ↦ by
+    rw [Multiset.mem_toFinset, G.mem_adjSpectrum_iff,
+      Matrix.mem_spectrum_iff_exists_mulVec_eq_smul]
+    refine ⟨(b k).ofLp, fun h0 ↦ ?_, hb k⟩
     have hnorm := b.orthonormal.1 k
     simp [WithLp.ofLp_injective 2 h0] at hnorm
   rw [G.subgraphCentrality_eq_sum_spectralProj]
@@ -398,8 +401,8 @@ theorem subgraphCentrality_pos (G : SimpleGraph V) (β : ℝ) (v : V) :
   classical
   rw [G.subgraphCentrality_eq_sum_spectralProj]
   obtain ⟨θ₀, hθ₀⟩ := G.eigenvalueSupport_nonempty v
-  have hmem : θ₀ ∈ G.spectrumMultiset.toFinset :=
-    G.spectrumMultiset_def ▸ G.eigenvalueSupport_subset_roots v hθ₀
+  have hmem : θ₀ ∈ G.adjSpectrum.toFinset :=
+    G.adjSpectrum_eq_roots_charpoly.symm ▸ G.eigenvalueSupport_subset_roots v hθ₀
   exact Finset.sum_pos'
     (fun θ _ ↦ mul_nonneg (G.spectralProj_diag_nonneg θ v) (Real.exp_pos _).le)
     ⟨θ₀, hmem, mul_pos ((G.mem_eigenvalueSupport_iff_spectralProj_diag_pos v θ₀).mp hθ₀)
@@ -472,14 +475,14 @@ theorem iteratedDeriv_subgraphCentrality (G : SimpleGraph V) [DecidableEq V] [De
     iteratedDeriv k (fun t ↦ G.subgraphCentrality t v) β =
       (NormedSpace.exp (β • G.adjMatrix ℝ) * G.adjMatrix ℝ ^ k) v v := by
   have hfun : (fun t ↦ G.subgraphCentrality t v) =
-      fun t ↦ ∑ θ ∈ G.spectrumMultiset.toFinset, G.spectralProj θ v v * Real.exp (t * θ) :=
+      fun t ↦ ∑ θ ∈ G.adjSpectrum.toFinset, G.spectralProj θ v v * Real.exp (t * θ) :=
     funext fun t ↦ G.subgraphCentrality_eq_sum_spectralProj t v
   have hproj_pow : ∀ θ : ℝ,
       G.spectralProj θ * G.adjMatrix ℝ ^ k = θ ^ k • G.spectralProj θ := fun θ ↦ by
     have ht := congrArg Matrix.transpose (G.adjMatrix_pow_mul_spectralProj θ k)
     simpa only [Matrix.transpose_mul, Matrix.transpose_pow, transpose_adjMatrix,
       spectralProj_transpose, Matrix.transpose_smul] using ht
-  rw [hfun, congrFun (iteratedDeriv_sum_mul_exp G.spectrumMultiset.toFinset
+  rw [hfun, congrFun (iteratedDeriv_sum_mul_exp G.adjSpectrum.toFinset
       (fun θ ↦ G.spectralProj θ v v) k) β,
     G.exp_smul_adjMatrix_eq_sum_spectralProj, Matrix.sum_mul]
   simp only [Matrix.sum_apply, Matrix.smul_mul, hproj_pow, smul_smul, Matrix.smul_apply,
@@ -869,19 +872,20 @@ private def pathGraphThreeColoring : (pathGraph 3).Coloring Bool :=
   Coloring.mk (fun i ↦ decide (i.val = 1)) fun {u v} h ↦ by
     fin_cases u <;> fin_cases v <;> simp [pathGraph_adj] at h ⊢
 
-private lemma spectrumMultiset_toFinset_pathGraph_three :
-    (pathGraph 3).spectrumMultiset.toFinset = {0, Real.sqrt 2, -Real.sqrt 2} := by
+private lemma adjSpectrum_toFinset_pathGraph_three :
+    (pathGraph 3).adjSpectrum.toFinset = {0, Real.sqrt 2, -Real.sqrt 2} := by
   have hchar : ((pathGraph 3).adjMatrix ℝ).charpoly =
       Polynomial.X * ((Polynomial.X - Polynomial.C (Real.sqrt 2)) *
         (Polynomial.X - Polynomial.C (-Real.sqrt 2))) := by
-    rw [charpoly_adjMatrix_pathGraph_add_two ℝ 1, charpoly_adjMatrix_pathGraph_two ℝ,
-      charpoly_adjMatrix_pathGraph_one ℝ, map_neg, sub_neg_eq_add]
+    rw [charpoly_adjMatrix_pathGraph_add_two ℝ 1, charpoly_adjMatrix_pathGraph_add_two ℝ 0,
+      charpoly_adjMatrix_pathGraph_one ℝ, charpoly_adjMatrix_pathGraph_zero ℝ,
+      map_neg, sub_neg_eq_add]
     have hsq : Polynomial.C (Real.sqrt 2) ^ 2 = (2 : ℝ[X]) := by
       rw [sq, ← Polynomial.C_mul, Real.mul_self_sqrt (by positivity), Polynomial.C_ofNat]
     linear_combination Polynomial.X * hsq
   have h1 : Polynomial.X - Polynomial.C (Real.sqrt 2) ≠ 0 := Polynomial.X_sub_C_ne_zero _
   have h2 : Polynomial.X - Polynomial.C (-Real.sqrt 2) ≠ 0 := Polynomial.X_sub_C_ne_zero _
-  rw [spectrumMultiset_def, hchar,
+  rw [adjSpectrum_eq_roots_charpoly, hchar,
     Polynomial.roots_mul (mul_ne_zero Polynomial.X_ne_zero (mul_ne_zero h1 h2)),
     Polynomial.roots_mul (mul_ne_zero h1 h2), Polynomial.roots_X, Polynomial.roots_X_sub_C,
     Polynomial.roots_X_sub_C]
@@ -904,7 +908,7 @@ theorem walkEntropy_pathGraph_three_lt_log_three {β : ℝ} (hβ : β ≠ 0) :
       (pathGraph 3).spectralProj (-Real.sqrt 2) u u = 1 := fun u ↦ by
     have h := congrArg (fun M : Matrix (Fin 3) (Fin 3) ℝ ↦ M u u)
       (pathGraph 3).sum_spectralProj_eq_one
-    rw [← spectrumMultiset_def, spectrumMultiset_toFinset_pathGraph_three, Matrix.sum_apply,
+    rw [← adjSpectrum_eq_roots_charpoly, adjSpectrum_toFinset_pathGraph_three, Matrix.sum_apply,
       Matrix.one_apply_eq, Finset.sum_insert (by simp [hne01, hne02]),
       Finset.sum_insert (by simp [hne12]), Finset.sum_singleton] at h; linarith
   have hneg := pathGraphThreeColoring.spectralProj_neg_diag (Real.sqrt 2)
@@ -917,7 +921,7 @@ theorem walkEntropy_pathGraph_three_lt_log_three {β : ℝ} (hβ : β ≠ 0) :
         (pathGraph 3).spectralProj (Real.sqrt 2) u u * Real.exp (β * Real.sqrt 2) +
         (pathGraph 3).spectralProj (-Real.sqrt 2) u u * Real.exp (β * -Real.sqrt 2) := fun u ↦ by
     rw [(pathGraph 3).subgraphCentrality_eq_sum_spectralProj,
-      spectrumMultiset_toFinset_pathGraph_three, Finset.sum_insert (by simp [hne01, hne02]),
+      adjSpectrum_toFinset_pathGraph_three, Finset.sum_insert (by simp [hne01, hne02]),
       Finset.sum_insert (by simp [hne12]), Finset.sum_singleton]
     simp only [mul_zero, Real.exp_zero, mul_one]; ring
   have h0_s2 : (pathGraph 3).spectralProj (Real.sqrt 2) 0 0 = 1 / 4 := by

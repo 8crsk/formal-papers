@@ -271,10 +271,11 @@ lemma eLpNorm_le_glsENorm_mul {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} {ψ :
   exact le_iSup₂ (f := fun p _ ↦ eLpNorm f (ENNReal.ofReal p) μ / ENNReal.ofReal (ψ p)) p hp
 
 lemma MemGLS.memLp {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} {ψ : ℝ → ℝ} {f : α → ℝ}
-    (hf : MemGLS μ a b ψ f) {p : ℝ} (hp : p ∈ glsSupp a b) (hψp : 0 < ψ p) :
+    (hf : MemGLS μ a b ψ f) {p : ℝ} (hp : p ∈ glsSupp a b) (hp_pos : 0 < p) (hψp : 0 < ψ p) :
     MemLp f (ENNReal.ofReal p) μ :=
-  lt_of_le_of_lt (eLpNorm_le_glsENorm_mul hp hψp)
-    (ENNReal.mul_lt_top (memGLS_iff.mp hf).2 ENNReal.ofReal_lt_top)
+  (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp_pos)).mpr <|
+    lt_of_le_of_lt (eLpNorm_le_glsENorm_mul hp hψp)
+      (ENNReal.mul_lt_top (memGLS_iff.mp hf).2 ENNReal.ofReal_lt_top)
 
 lemma lpNorm_le_glsNorm_mul {μ : Measure α} {a : ℝ} {b : ℝ≥0∞} {ψ : ℝ → ℝ} {f : α → ℝ}
     (hf : glsENorm μ a b ψ f ≠ ⊤) {p : ℝ} (hp : p ∈ glsSupp a b) (hψp : 0 < ψ p) :

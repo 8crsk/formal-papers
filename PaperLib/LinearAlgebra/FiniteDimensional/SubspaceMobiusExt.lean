@@ -483,9 +483,9 @@ private lemma card_tuple_mem_eq {ι : Type*} [Fintype ι] (D : Submodule F V) :
   cases nonempty_fintype V
   classical
   have heq : { f : ι → V // Submodule.span F (Set.range f) ≤ D } ≃ (ι → D) :=
-    { toFun := fun f j ↦ ⟨f.1 j, f.2 (Submodule.subset_span (Set.mem_range_self j))⟩
-      invFun := fun g ↦ ⟨fun j ↦ (g j).1, Submodule.span_le.mpr <| by
-        rintro _ ⟨j, rfl⟩; exact (g j).2⟩
+    { toFun := fun f j ↦ ⟨f.val j, f.property (Submodule.subset_span (Set.mem_range_self j))⟩
+      invFun := fun g ↦ ⟨fun j ↦ (g j).val, Submodule.span_le.mpr <| by
+        rintro _ ⟨j, rfl⟩; exact (g j).property⟩
       left_inv := fun _ ↦ by ext; rfl
       right_inv := fun _ ↦ by ext; rfl }
   rw [Nat.card_congr heq, Nat.card_pi, Finset.prod_const, Finset.card_univ,
@@ -762,11 +762,11 @@ theorem natCard_colSpan_eq {F ρ ι : Type*} [Field F] [Fintype F]
   have heq :
       { M : Matrix ρ ι F // LinearMap.range M.mulVecLin = U } ≃
         { f : ι → (ρ → F) // Submodule.span F (Set.range f) = U } :=
-    { toFun := fun M ↦ ⟨M.1.col, (hrange M.1).symm.trans M.2⟩
-      invFun := fun f ↦ ⟨Matrix.of fun r j ↦ f.1 j r, by
-        have hcol : (Matrix.of fun r j ↦ f.1 j r).col = f.1 := by ext j r; rfl
+    { toFun := fun M ↦ ⟨M.val.col, (hrange M.val).symm.trans M.property⟩
+      invFun := fun f ↦ ⟨Matrix.of fun r j ↦ f.val j r, by
+        have hcol : (Matrix.of fun r j ↦ f.val j r).col = f.val := by ext j r; rfl
         rw [hrange, hcol]
-        exact f.2⟩
+        exact f.property⟩
       left_inv := fun M ↦ by ext r j; rfl
       right_inv := fun f ↦ by ext j r; rfl }
   rw [Nat.card_congr heq]

@@ -98,7 +98,7 @@ private theorem rayClassLFunctionData_heckeTateSpec (K : Type) [Field K] [Number
 private theorem heckeLFunctionC_primitive_one_eq {K : Type} [Field K] [NumberField K] :
     heckeLFunctionC (1 : PrimitiveRayClassCharacter K).character = dedekindZetaC K := by
   rw [PrimitiveRayClassCharacter.character_one, heckeLFunctionC_def, dedekindZetaC_def,
-    RayClassCharacter.toUnitaryIdealWeight_one_modulus_one,
+    RayClassCharacter.toUnitaryIdealWeight_one,
     TauCeti.UnitaryIdealWeight.toIdealArithmeticFunction_one]
   congr 1; funext s; exact (TauCeti.dedekindZeta_eq_LSeries_normCoeff_one K s).symm
 
@@ -219,7 +219,7 @@ theorem exists_classical_zeroFreeProfile_primitiveRayClass {K : Type} [Field K] 
           have hcpow : ((x : ℂ) ^ (Complex.I * (t : ℂ))) ^ m =
               Complex.exp ((Real.pi : ℂ) * Complex.I) := by
             rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hx_pos.ne'),
-              ← Complex.exp_nat_mul, ← Complex.ofReal_log hx_pos.le]
+              ← exp_natCast_mul, ← Complex.ofReal_log hx_pos.le]
             congr 1
             dsimp only [x]
             rw [Real.log_exp]

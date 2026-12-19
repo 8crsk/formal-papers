@@ -135,15 +135,15 @@ theorem exists_mem_support_factorialPair_ne_zero_of_pairIntertwines
   -- The transposed Gram matrix `M j i = coe(x^{Ψ + K_j}, φ x^{K_i})`.
   let M : Matrix κ κ ℝ := Matrix.of fun j i ↦ (φ * monomial (i : σ →₀ ℕ) 1).coeff (Ψ + j)
   have hF_coeff (β : κ → ℝ) (i : κ) : (F β).coeff i = β i := by
-    simp only [F, coeff_sum, coeff_smul, coeff_monomial, smul_eq_mul]
+    simp only [F, coeff_sum, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
     rw [Finset.sum_eq_single i]
     · simp
     · intro j _ hj
-      simp [Subtype.coe_injective.ne hj]
+      simp [Subtype.coe_injective.ne hj.symm]
     · simp
   have hφF (β : κ → ℝ) (m : σ →₀ ℕ) :
       (φ * F β).coeff m = ∑ i : κ, β i * (φ * monomial (i : σ →₀ ℕ) 1).coeff m := by
-    simp only [F, mul_sum, mul_smul_comm, coeff_sum, coeff_smul, smul_eq_mul]
+    simp only [F, mul_sum, mul_smul_comm, coeff_sum, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
   -- [Zhu2022, Claim 1]: the linear map `β ↦ M β` is injective, hence surjective.
   have hinj : Function.Injective M.mulVecLin := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']

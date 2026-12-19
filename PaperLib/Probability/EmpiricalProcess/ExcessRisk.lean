@@ -9,7 +9,10 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Kernel.Composition.ParallelComp
 import Mathlib.Probability.Kernel.Disintegration.Integral
-import TauCeti.Probability.Moments.Bernstein
+import TauCeti.Probability.Moments.Bernstein.Basic
+import TauCeti.Probability.Moments.Bernstein.Freedman
+import TauCeti.Probability.Moments.Bernstein.Maximal
+import TauCeti.Probability.Moments.Bernstein.Moment
 import TauCeti.Probability.Moments.SubGaussian.Basic
 
 /-!
@@ -27,7 +30,12 @@ concentration, and `[Nontrivial]` $\mathbb{R}$ witnesses.
 - `measureReal_empiricalSupDiscrepancy_gt_le_of_internalLpCoveringNumber`,
   `measureReal_sqRisk_excess_gt_le_gyorfi`, `measureReal_forall_sqRisk_excess_le_ge_gyorfi`.
 - `exists_nontrivial_sqRisk_excess_witness`, `exists_nontrivial_pollard_l1_covering_witness`,
-  `exists_nontrivial_gyorfi_relative_concentration_witness`. -/
+  `exists_nontrivial_gyorfi_relative_concentration_witness`.
+
+## References
+
+* Shao-Bo Lin, Kaidong Wang, Yao Wang, Ding-Xuan Zhou, *Universal Consistency of Deep
+  Convolutional Neural Networks*, arXiv:2106.12498 (2022) (source licensed under CC BY 4.0). -/
 @[expose] public section
 noncomputable section
 
@@ -1182,7 +1190,7 @@ theorem measureReal_sqRisk_excess_gt_le_gyorfi
   have hlog14 : 2 < Real.log 14 := by
     have h1 := lt_trans Real.exp_one_lt_d9 (by norm_num : (2.7182818286 : ℝ) < 2.8)
     have h2 : Real.exp 2 < 14 := by
-      rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) * 1 by norm_num, exp_natCast_mul]
       exact (pow_lt_pow_left₀ h1 (Real.exp_pos _).le two_ne_zero).trans (by norm_num)
     linarith [Real.log_exp 2, Real.log_lt_log (Real.exp_pos 2) h2]
   have h_big : 428 * B ^ 2 < ε ^ 2 * αp * (m : ℝ) := by

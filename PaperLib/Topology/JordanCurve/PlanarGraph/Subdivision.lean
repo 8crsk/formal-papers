@@ -57,6 +57,8 @@ subdivision under standard Lean axioms.
   229–233.
 * R. Diestel, *Graph Theory*, 5th ed., Springer, 2017, Chapter 4.
 * B. Mohar and C. Thomassen, *Graphs on Surfaces*, Johns Hopkins University Press, 2001.
+* Tuomas Laakkonen, Konstantinos Meichanetzidis, John van de Wetering, *Picturing Counting
+  Reductions with the ZH-Calculus*, arXiv:2304.02524 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -86,9 +86,14 @@ $\mathrm{GP}(10, 2)$), and strict hierarchy separation witnesses between levels 
   `SimpleGraph.isRegularOfDegree_fin8TwoPwrNotThreePwr`,
   `SimpleGraph.isWalkRegularUpTo_two_fin8TwoPwrNotThreePwr`,
   `SimpleGraph.not_isWalkRegularUpTo_three_fin8TwoPwrNotThreePwr`.
+
+## References
+
+* Aida Abiad, Benjamin Jany, *Eigenvalue bounds for the quantum chromatic number of graph
+  powers*, arXiv:2503.02367 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators Matrix Polynomial
 
@@ -101,7 +106,7 @@ section CoreAPI
 /-- A finite simple graph `G` is **`k`-partially walk-regular** if for every walk length
 `ℓ ≤ k` and all vertices `u, v : V`, the finite closed-walk sets `{p : G.Walk u u | p.length = ℓ}`
 and `{p : G.Walk v v | p.length = ℓ}` have equal cardinality. -/
-def IsWalkRegularUpTo {V : Type*} [Fintype V] (G : SimpleGraph V) (k : ℕ) : Prop := by
+@[expose] def IsWalkRegularUpTo {V : Type*} [Fintype V] (G : SimpleGraph V) (k : ℕ) : Prop := by
   classical
   exact ∀ ℓ : ℕ, ℓ ≤ k → ∀ u v : V,
     Fintype.card {p : G.Walk u u | p.length = ℓ} = Fintype.card {p : G.Walk v v | p.length = ℓ}
@@ -432,25 +437,25 @@ theorem isWalkRegular_kneserGraph (V : Type*) [Fintype V] (r : ℕ) :
     (kneserGraph V r).IsWalkRegular := by
   classical
   refine isWalkRegular_of_forall_exists_aut fun s t ↦ ?_
-  have hcs : Fintype.card {x : V // x ∈ s.1} + Fintype.card {x : V // x ∉ s.1} =
+  have hcs : Fintype.card {x : V // x ∈ s.val} + Fintype.card {x : V // x ∉ s.val} =
       Fintype.card V := by
-    rw [← Fintype.card_sum, Fintype.card_congr (Equiv.sumCompl (· ∈ s.1))]
-  have hct : Fintype.card {x : V // x ∈ t.1} + Fintype.card {x : V // x ∉ t.1} =
+    rw [← Fintype.card_sum, Fintype.card_congr (Equiv.sumCompl (· ∈ s.val))]
+  have hct : Fintype.card {x : V // x ∈ t.val} + Fintype.card {x : V // x ∉ t.val} =
       Fintype.card V := by
-    rw [← Fintype.card_sum, Fintype.card_congr (Equiv.sumCompl (· ∈ t.1))]
-  have hcard_st : Fintype.card {x : V // x ∈ s.1} = Fintype.card {x : V // x ∈ t.1} := by
-    simp only [Fintype.card_coe, s.2, t.2]
+    rw [← Fintype.card_sum, Fintype.card_congr (Equiv.sumCompl (· ∈ t.val))]
+  have hcard_st : Fintype.card {x : V // x ∈ s.val} = Fintype.card {x : V // x ∈ t.val} := by
+    simp only [Fintype.card_coe, s.property, t.property]
   have hcard_compl :
-      Fintype.card {x : V // x ∉ s.1} = Fintype.card {x : V // x ∉ t.1} := by
+      Fintype.card {x : V // x ∉ s.val} = Fintype.card {x : V // x ∉ t.val} := by
     omega
-  let e₁ : {x : V // x ∈ s.1} ≃ {x : V // x ∈ t.1} := Fintype.equivOfCardEq hcard_st
-  let e₂ : {x : V // x ∉ s.1} ≃ {x : V // x ∉ t.1} := Fintype.equivOfCardEq hcard_compl
+  let e₁ : {x : V // x ∈ s.val} ≃ {x : V // x ∈ t.val} := Fintype.equivOfCardEq hcard_st
+  let e₂ : {x : V // x ∉ s.val} ≃ {x : V // x ∉ t.val} := Fintype.equivOfCardEq hcard_compl
   let σ : V ≃ V :=
-    (Equiv.sumCompl (· ∈ s.1)).symm.trans
-      ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ t.1)))
-  have hσ_mem : ∀ {x : V} (hx : x ∈ s.1), σ x = (e₁ ⟨x, hx⟩ : V) := fun hx ↦ by
-    change Equiv.sumCompl (· ∈ t.1)
-      (Equiv.sumCongr e₁ e₂ ((Equiv.sumCompl (· ∈ s.1)).symm _)) = _
+    (Equiv.sumCompl (· ∈ s.val)).symm.trans
+      ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ t.val)))
+  have hσ_mem : ∀ {x : V} (hx : x ∈ s.val), σ x = (e₁ ⟨x, hx⟩ : V) := fun hx ↦ by
+    change Equiv.sumCompl (· ∈ t.val)
+      (Equiv.sumCongr e₁ e₂ ((Equiv.sumCompl (· ∈ s.val)).symm _)) = _
     rw [Equiv.sumCompl_symm_apply_of_pos hx, Equiv.sumCongr_apply, Sum.map_inl,
       Equiv.sumCompl_apply_inl]
   refine ⟨kneserGraphIso σ r, Subtype.ext ?_⟩
@@ -459,7 +464,7 @@ theorem isWalkRegular_kneserGraph (V : Type*) [Fintype V] (r : ℕ) :
   constructor
   · rintro ⟨x, hx, rfl⟩
     rw [hσ_mem hx]
-    exact (e₁ ⟨x, hx⟩).2
+    exact (e₁ ⟨x, hx⟩).property
   · intro hy
     obtain ⟨⟨x, hx⟩, hxy⟩ := e₁.surjective ⟨y, hy⟩
     exact ⟨x, hx, by rw [hσ_mem hx]; exact congrArg Subtype.val hxy⟩
@@ -691,7 +696,7 @@ theorem not_isWalkRegularUpTo_two_pathGraph_three :
 
 /-- The `8`-vertex cubic graph consisting of two copies of `K₄ - e` (on `{0, 1, 2, 3}` without
 `0 ~ 1` and on `{4, 5, 6, 7}` without `4 ~ 5`) joined by the two edges `0 ~ 4` and `1 ~ 5`. -/
-def fin8TwoPwrNotThreePwr : SimpleGraph (Fin 8) where
+@[expose] def fin8TwoPwrNotThreePwr : SimpleGraph (Fin 8) where
   Adj i j :=
     i ≠ j ∧
       ((i.val < 4 ∧ j.val < 4 ∧ ¬ ((i.val = 0 ∧ j.val = 1) ∨ (i.val = 1 ∧ j.val = 0))) ∨

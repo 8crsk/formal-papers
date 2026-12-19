@@ -46,6 +46,11 @@ multigraphs (`Graph.badEdges`, `Graph.goodEdges`, `Graph.pottsPartition`, `Graph
 * `Graph.banana_univ_tuttePoly`, `Graph.banana_univ_whitneyPoly`,
   `Graph.banana_univ_pottsPartition`, `Graph.banana_univ_isingPartition`: concrete evaluations on
   the two-edge loopless digon `Graph.banana false true (Set.univ : Set Bool)`.
+
+## References
+
+* Graham Farr, Kerri Morgan, *Graph polynomials: some questions on the edge*, arXiv:2406.15746
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -387,14 +392,15 @@ private noncomputable def subsetBadEdgesEquiv {A : Set β} (hA : A ⊆ E(G)) (q 
       {f : V(G) → Fin q // A ⊆ G.badEdges f} := by
   let H := G.restrict A
   let π : V(G) → H.toSimpleGraph.ConnectedComponent :=
-    fun u ↦ H.toSimpleGraph.connectedComponentMk ⟨u.1, (vertexSet_restrict G A).symm.subset u.2⟩
+    fun u ↦ H.toSimpleGraph.connectedComponentMk ⟨u.val,
+        (vertexSet_restrict G A).symm.subset u.property⟩
   refine
     { toFun := fun g ↦ ⟨g ∘ π, (subset_badEdges_iff_forall_reachable hA (g ∘ π)).mpr
         fun _ _ _ _ hr ↦ congrArg g (toSimpleGraph_connectedComponentMk_eq_iff.mpr hr)⟩
       invFun := fun f ↦ SimpleGraph.ConnectedComponent.lift
-        (fun z ↦ f.1 ⟨z.1, (vertexSet_restrict G A).subset z.2⟩)
-        (fun z w p _ ↦ (subset_badEdges_iff_forall_reachable hA f.1).mp f.2
-          ((vertexSet_restrict G A).subset z.2) ((vertexSet_restrict G A).subset w.2)
+        (fun z ↦ f.val ⟨z.val, (vertexSet_restrict G A).subset z.property⟩)
+        (fun z w p _ ↦ (subset_badEdges_iff_forall_reachable hA f.val).mp f.property
+          ((vertexSet_restrict G A).subset z.property) ((vertexSet_restrict G A).subset w.property)
           (toSimpleGraph_reachable_iff.mp p.reachable))
       left_inv := fun g ↦ funext fun C ↦ C.ind fun _ ↦ rfl
       right_inv := fun f ↦ Subtype.ext (funext fun _ ↦ rfl) }
@@ -423,7 +429,7 @@ theorem pottsPartition_eq_finsum_powerset [Finite V(G)] [Finite E(G)] (K : ℝ) 
       exact_mod_cast (G.ncard_badEdges_add_ncard_goodEdges f).symm
     have hsplit : -K * ((G.goodEdges f).ncard : ℝ) =
         -K * (E(G).ncard : ℝ) + ((G.badEdges f).ncard : ℝ) * K := by rw [hcard]; ring
-    rw [hsplit, Real.exp_add, Real.exp_nat_mul]; congr 1
+    rw [hsplit, Real.exp_add, Real.exp_natCast_mul]; congr 1
     have hBf : (G.badEdges f).Finite := hE.subset (G.badEdges_subset_edgeSet f)
     have hpow := add_one_pow_ncard_eq_sum_powerset hBf (Real.exp K - 1)
     rw [sub_add_cancel] at hpow; rw [hpow]
@@ -725,7 +731,7 @@ theorem banana_univ_pottsPartition (K : ℝ) (q : ℕ) :
     simp only [pow_one, map_add, map_ofNat, MvPolynomial.aeval_X, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_fin_one, Nat.cast_ofNat]
     have hexp2 : Real.exp (-2 * K) * (Real.exp K) ^ 2 = 1 := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]
       rw [show -2 * K + (2 : ℕ) * K = 0 by push_cast; ring, Real.exp_zero]
     rw [show Real.exp (-K * 2) = Real.exp (-2 * K) by ring_nf]
     linear_combination (q : ℝ) * Real.exp (-2 * K) * mul_div_cancel₀ (q : ℝ) hv_ne +

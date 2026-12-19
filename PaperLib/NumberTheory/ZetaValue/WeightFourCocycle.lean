@@ -16,7 +16,6 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import PaperLib.NumberTheory.BernoulliPolynomial.PeriodicBernoulli
 import PaperLib.NumberTheory.GaussSum.WeightFourReciprocity
-import PaperLib.NumberTheory.ZetaValue.ShintaniConeZeta
 
 /-!
 # The Weight-$4$ Eisenstein $\mathrm{GL}_2(\mathbb{Z})$ $1$-Cocycle and Telescoping Identity
@@ -155,7 +154,7 @@ private lemma matMul_fin2 (A B : Matrix (Fin 2) (Fin 2) ℤ) (i j : Fin 2) :
 
 private lemma gl_mul_apply (A B : GL (Fin 2) ℤ) (i j : Fin 2) :
     (A * B) i j = A i 0 * B 0 j + A i 1 * B 1 j :=
-  matMul_fin2 A.1 B.1 i j
+  matMul_fin2 A.val B.val i j
 
 private lemma gl_neg_apply (M : GL (Fin 2) ℤ) (i j : Fin 2) :
     (-M) i j = -M i j :=
@@ -163,7 +162,7 @@ private lemma gl_neg_apply (M : GL (Fin 2) ℤ) (i j : Fin 2) :
 
 private lemma gl_det_val (M : GL (Fin 2) ℤ) :
     (M.det : ℤ) = M 0 0 * M 1 1 - M 0 1 * M 1 0 :=
-  Matrix.det_fin_two M.1
+  Matrix.det_fin_two M.val
 
 private lemma gl_det_neg (M : GL (Fin 2) ℤ) : (-M).det = M.det := by
   apply Units.ext
@@ -1004,14 +1003,15 @@ theorem weightFourCocycle_eigen_collapse {M : GL (Fin 2) ℤ}
 
 /-- Shintani cone special value at $s = -1$ attached to a rational binary quadratic form. -/
 def BinaryQuadForm.shintaniNegOne (Q : BinaryQuadForm ℚ) : ℚ :=
-  PaperLib.NumberTheory.shintaniNegOne Q.a Q.b Q.c
+  (Q.b ^ 3 - 6 * Q.a * Q.b * Q.c) / (1440 * Q.a ^ 2) +
+    (Q.b ^ 3 - 6 * Q.a * Q.b * Q.c) / (1440 * Q.c ^ 2) + Q.b / 144
 
 /-- Definitional unfolding of `PaperLib.NumberTheory.BinaryQuadForm.shintaniNegOne`. -/
 theorem BinaryQuadForm.shintaniNegOne_def (Q : BinaryQuadForm ℚ) :
     Q.shintaniNegOne =
       (Q.b ^ 3 - 6 * Q.a * Q.b * Q.c) / (1440 * Q.a ^ 2) +
-        (Q.b ^ 3 - 6 * Q.a * Q.b * Q.c) / (1440 * Q.c ^ 2) + Q.b / 144 :=
-  PaperLib.NumberTheory.shintaniNegOne_def Q.a Q.b Q.c
+        (Q.b ^ 3 - 6 * Q.a * Q.b * Q.c) / (1440 * Q.c ^ 2) + Q.b / 144 := by
+  rfl
 
 /-- Coboundary potential $H(Q) = -(b^3 - 6 a b c) / (12 c^2)$ telescoping the cone steps. -/
 def coboundaryH (Q : BinaryQuadForm ℚ) : ℚ :=
@@ -1047,17 +1047,17 @@ acting on forms $Q_L, Q_{L-1}, \dots, Q_0$ with $Q_i = E_{n_i} \cdot Q_{i+1}$. -
 lemma weightFourCocycle_listProdMatE_chain :
     ∀ (ns : List ℤ) (Qend : BinaryQuadForm ℚ),
       (∀ i : Fin ns.length,
-        let Qi := listProdMatE (ns.drop (i.1 + 1)) • Qend
+        let Qi := listProdMatE (ns.drop (i.val + 1)) • Qend
         Qi.a ≠ 0 ∧ Qi.c ≠ 0) →
       weightFourCocycle (listProdMatE ns) Qend =
         -120 * ((List.finRange ns.length).map fun i ↦
-            (listProdMatE (ns.drop (i.1 + 1)) • Qend).shintaniNegOne).sum +
+            (listProdMatE (ns.drop (i.val + 1)) • Qend).shintaniNegOne).sum +
           coboundaryH (listProdMatE ns • Qend) - coboundaryH Qend
   | [], Qend, _ => by
     simp
   | n :: rest, Qend, hAC => by
     have hAC_rest : ∀ i : Fin rest.length,
-        let Qi := listProdMatE (rest.drop (i.1 + 1)) • Qend
+        let Qi := listProdMatE (rest.drop (i.val + 1)) • Qend
         Qi.a ≠ 0 ∧ Qi.c ≠ 0 := fun i ↦ by
       simpa using hAC i.succ
     have hih := weightFourCocycle_listProdMatE_chain rest Qend hAC_rest
@@ -1067,10 +1067,10 @@ lemma weightFourCocycle_listProdMatE_chain :
       weightFourCocycle_matE_eq_shintani n hQ1.1 hQ1.2, hih, ← mul_smul]
     have hsum :
         ((List.finRange (n :: rest).length).map fun i ↦
-            (listProdMatE ((n :: rest).drop (i.1 + 1)) • Qend).shintaniNegOne).sum =
+            (listProdMatE ((n :: rest).drop (i.val + 1)) • Qend).shintaniNegOne).sum =
           (listProdMatE rest • Qend).shintaniNegOne +
             ((List.finRange rest.length).map fun i ↦
-              (listProdMatE (rest.drop (i.1 + 1)) • Qend).shintaniNegOne).sum := by
+              (listProdMatE (rest.drop (i.val + 1)) • Qend).shintaniNegOne).sum := by
       rw [List.length_cons, List.finRange_succ, List.map_cons, List.sum_cons, List.map_map]
       rfl
     rw [hsum]
@@ -1087,14 +1087,14 @@ theorem weightFourCocycle_listProdMatE_closed (ns : List ℤ) (Q₀ : BinaryQuad
       Qk.a ≠ 0 ∧ Qk.c ≠ 0) :
     weightFourCocycle (listProdMatE ns) Q₀ =
       -120 * ((List.finRange ns.length).map fun i ↦
-          (listProdMatE (ns.drop (i.1 + 1)) • Q₀).shintaniNegOne).sum := by
+          (listProdMatE (ns.drop (i.val + 1)) • Q₀).shintaniNegOne).sum := by
   have hAC' : ∀ i : Fin ns.length,
-      let Qi := listProdMatE (ns.drop (i.1 + 1)) • Q₀
+      let Qi := listProdMatE (ns.drop (i.val + 1)) • Q₀
       Qi.a ≠ 0 ∧ Qi.c ≠ 0 := fun i ↦ by
-    by_cases hlt : i.1 + 1 < ns.length
-    · exact hAC (i.1 + 1) hlt
-    · have heq : ns.drop (i.1 + 1) = [] := List.drop_eq_nil_of_le (by omega)
-      have h0 := hAC 0 (Nat.zero_lt_of_lt i.2)
+    by_cases hlt : i.val + 1 < ns.length
+    · exact hAC (i.val + 1) hlt
+    · have heq : ns.drop (i.val + 1) = [] := List.drop_eq_nil_of_le (by omega)
+      have h0 := hAC 0 (Nat.zero_lt_of_lt i.isLt)
       simp only [List.drop_zero, hfix] at h0
       simpa only [heq, listProdMatE_nil, one_smul] using h0
   have h := weightFourCocycle_listProdMatE_chain ns Q₀ hAC'

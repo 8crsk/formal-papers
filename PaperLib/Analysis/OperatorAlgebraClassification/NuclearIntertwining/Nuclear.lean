@@ -7,6 +7,7 @@ import PaperLib.Analysis.OperatorSpace.CompletelyPositive
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Contractive Completely Positive Maps and Nuclear $C^*$-Algebras via CPAP
@@ -64,7 +65,7 @@ variable {A B C : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrdered
 /-- Zero completely positive map between non-unital $C^*$-algebras. -/
 instance instZero : Zero (A →CP B) where
   zero := { toLinearMap := 0
-            map_cstarMatrix_nonneg' _ M _ := by rw [show M.map (0 : A →ₗ[ℂ] B) = 0 by ext; simp] }
+            map_cstarMatrix_nonneg' _ M _ := by convert le_rfl; ext; simp }
 
 /-- Pointwise evaluation of the zero completely positive map. -/
 @[simp, grind =] theorem zero_apply (a : A) : (0 : A →CP B) a = 0 := rfl
@@ -86,11 +87,11 @@ theorem comp_def (ψ : B →CP C) (φ : A →CP B) :
 
 /-- Any non-unital $*$-homomorphism bundled as a completely positive map. -/
 def ofNonUnitalStarAlgHom (π : A →⋆ₙₐ[ℂ] B) : A →CP B :=
-  CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π
+  CompletelyPositiveMap.ofClass π
 
 /-- Definitional unfolding of `CompletelyPositiveMap.ofNonUnitalStarAlgHom`. -/
 theorem ofNonUnitalStarAlgHom_def (π : A →⋆ₙₐ[ℂ] B) :
-    ofNonUnitalStarAlgHom π = CompletelyPositiveMapClass.toCompletelyPositiveLinearMap π := rfl
+    ofNonUnitalStarAlgHom π = CompletelyPositiveMap.ofClass π := rfl
 
 /-- Pointwise evaluation of `CompletelyPositiveMap.ofNonUnitalStarAlgHom`. -/
 @[simp, grind =] theorem ofNonUnitalStarAlgHom_apply (π : A →⋆ₙₐ[ℂ] B) (a : A) :
@@ -159,7 +160,7 @@ theorem isContractive_conj {x : A} (hx : ‖x‖ ≤ 1) : (conj x).IsContractive
 
 /-- Projection compression `a ↦ star p * a * p` (`hp : IsStarProjection p`) is contractive. -/
 theorem isContractive_conj_of_isStarProjection {p : A} (hp : IsStarProjection p) :
-    (conj p).IsContractive := isContractive_conj (hp.norm_le p)
+    (conj p).IsContractive := isContractive_conj hp.norm_le
 end Basic
 
 section UnitalContractive
@@ -295,7 +296,7 @@ def compressLeftCP (k₁ k₂ : ℕ) :
       Fin.sum_univ_add]
     refine Fin.addCases (fun i ↦ Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) b)
       (fun i ↦ Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) b) a
-    · simp [one_apply, eq_comm]; rfl
+    · simp [Matrix.one_apply]; rfl
     · simp
     · simp
     · simp
@@ -541,7 +542,7 @@ theorem isContractive_cornerCompressionCP (p : A) (hp : IsStarProjection p) :
 
 /-- `cornerCompressionCP p hp` acts as the identity on elements of `cornerSubalgebra p hp`. -/
 @[simp, grind =] theorem cornerCompressionCP_subtype (p : A) (hp : IsStarProjection p)
-    (x : cornerSubalgebra p hp) : cornerCompressionCP p hp (x : A) = x := Subtype.ext x.2
+    (x : cornerSubalgebra p hp) : cornerCompressionCP p hp (x : A) = x := Subtype.ext x.property
 
 /-- Every projection corner `p A p` of a nuclear non-unital $C^*$-algebra `A` is nuclear. -/
 instance instIsNuclearCStarAlgebraCornerSubalgebra [IsNuclearCStarAlgebra A] (p : A)

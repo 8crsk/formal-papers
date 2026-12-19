@@ -54,6 +54,11 @@ over measurable subsets $A \subseteq \mathbb{R}^d$ (modeled canonically as
 - `Asymptotics.isEquivalent_mvLaplace_closedBall_sq_two`,
   `Asymptotics.not_integrableOn_mvLaplace_without_tail_gap`,
   `Asymptotics.not_isEquivalent_mvLaplace_discontinuous`: benchmark and sharpness counterexamples.
+
+## References
+
+* Yihan Zhang, Shashank Vatedka, *Multiple Packing:Lower Bounds via Infinite Constellations*,
+  arXiv:2211.04407 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

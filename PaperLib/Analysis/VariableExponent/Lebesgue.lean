@@ -1238,8 +1238,10 @@ theorem eVarLpNorm_const {c : ℝ} (hc : 1 ≤ c) {u : α → E} {μ : Measure �
 -/
 theorem memVarLp_const_iff_memLp {c : ℝ} (hc : 1 ≤ c) {u : α → E} {μ : Measure α} :
     MemVarLp (fun _ ↦ c) u μ ↔ MemLp u (ENNReal.ofReal c) μ :=
-  ⟨fun ⟨hu, hlt⟩ ↦ by rwa [MemLp, ← eVarLpNorm_const hc hu],
-    fun h ↦ ⟨h.aestronglyMeasurable, (eVarLpNorm_const hc h.aestronglyMeasurable).trans_lt h⟩⟩
+  have hcne : ENNReal.ofReal c ≠ 0 := (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hc)).ne'
+  ⟨fun ⟨hu, hlt⟩ ↦ (memLp_iff_eLpNorm_of_ne_zero hcne).2 (by rwa [← eVarLpNorm_const hc hu]),
+    fun h ↦ ⟨h.aestronglyMeasurable,
+      (eVarLpNorm_const hc h.aestronglyMeasurable).trans_lt h.eLpNorm_lt_top⟩⟩
 
 end ConstantExponent
 

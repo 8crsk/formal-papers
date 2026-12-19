@@ -152,7 +152,7 @@ private theorem derivation_edgeDiff_eq_C [DecidableEq V] {E : Finset (Sym2 V)} {
   obtain ⟨hne', he⟩ := mem_erase.mp he
   obtain ⟨heE, hin⟩ := mem_filter.mp he
   induction e using Sym2.ind with
-  | h p q =>
+  | mk p q =>
   simp only [Sym2.mem_iff] at hin
   have hd : p ≠ q := fun h ↦ hloop _ heE (by rw [h]; exact Sym2.mk_isDiag_iff.mpr rfl)
   have hone : (u = p ∨ v = p) ∨ (u = q ∨ v = q) := by tauto
@@ -204,15 +204,15 @@ theorem algCh_of_light_edge [DecidableEq V] {E : Finset (Sym2 V)} {b : ℕ} {u v
     hK'0 e fun he' ↦ (mem_filter.mp he').right (mem_filter.mp he).right
   refine ⟨K' + Finsupp.single s(u, v) m + Finsupp.single s(u, w) 1, fun e ↦ ?_, fun e he ↦ ?_,
     F' * (X u + X v) ^ m * (X u + X w), ?_, ?_⟩
-  · simp only [Finsupp.add_apply, Finsupp.single_apply]
+  · simp only [add_apply, Finsupp.single_apply]
     have := hK'b e
     split_ifs with h₁ h₂ h₂
-    · exact absurd (h₁.trans h₂.symm) hvw
-    · rw [← h₁, hK'D _ huvD]; omega
-    · rw [← h₂, hK'D _ huwD]; omega
+    · exact absurd (h₁.symm.trans h₂) hvw
+    · rw [h₁, hK'D _ huvD]; omega
+    · rw [h₂, hK'D _ huwD]; omega
     · omega
-  · have h₁ : s(u, v) ≠ e := fun h ↦ he (h ▸ huv)
-    have h₂ : s(u, w) ≠ e := fun h ↦ he (h ▸ huw)
+  · have h₁ : e ≠ s(u, v) := fun h ↦ he (h ▸ huv)
+    have h₂ : e ≠ s(u, w) := fun h ↦ he (h ▸ huw)
     simp [hK'0 e fun he' ↦ he (mem_filter.mp he').left, h₁, h₂]
   · refine edgeW_mul_mem (edgeW_mul_mem hF'W ?_) ?_
     · have := edgeSum_pow_mem_edgeW s(u, v) m

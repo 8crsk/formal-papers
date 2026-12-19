@@ -88,7 +88,7 @@ theorem walkK_eq_zero_of_chain {E : Finset (Sym2 V)} {a : V} {l : List V}
   | nil => rfl
   | cons b l ih =>
     rw [List.isChain_cons_cons] at h
-    rw [walkK, Finsupp.add_apply, ih h.right, Finsupp.single_apply]
+    rw [walkK, add_apply, ih h.right, Finsupp.single_apply]
     split_ifs with h'
     · subst h'; exact absurd h.left hf
     · rfl
@@ -279,15 +279,15 @@ theorem algCh_of_cover (hE : ∀ e ∈ E, ¬ e.IsDiag) {b : ℕ} (h₁ : AlgCh (
   rw [union_edgesJ] at key
   refine ⟨_, fun f ↦ ?_, fun f hf ↦ ?_, key⟩
   · have hKC := hb f
-    simp only [coverK, Finsupp.add_apply] at hKC ⊢
+    simp only [coverK, add_apply] at hKC ⊢
     by_cases hf : f ∈ edgesJ1 E J
     · have h0 := hb₁ f hf
-      simp only [coverK, Finsupp.add_apply] at h0
+      simp only [coverK, add_apply] at h0
       have := hKb f; omega
     · have := hK0 f hf; omega
   · have h1 : K f = 0 := hK0 f fun h ↦ hf (edgesJ1_subset h)
-    simp only [Finsupp.add_apply, h1, Finsupp.finsetSum_apply,
-      Finsupp.smul_apply, smul_eq_mul, zero_add]
+    simp only [add_apply, h1, sum_apply,
+      smul_apply, smul_eq_mul, zero_add]
     rw [sum_eq_zero, sum_eq_zero, sum_eq_zero]
     · simp
     · exact fun e he ↦ hK₄E e he f hf

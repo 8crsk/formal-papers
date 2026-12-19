@@ -167,29 +167,29 @@ theorem exists_mono_triangle_of_card_gt_schurRamseyBound
       · let σ : Equiv.Perm (Fin (k + 1)) := Equiv.swap c₀ (Fin.last k)
         let e' : T → T → Fin k := fun x y =>
           if hxy : x = y then ⟨0, hk_pos⟩
-          else ⟨(σ (e x.1 y.1)).1, by
-            have hne_c0 := hmono x.1 x.2 y.1 y.2 (fun h => hxy (Subtype.ext h))
-            have hne_last : σ (e x.1 y.1) ≠ Fin.last k := fun hEq =>
+          else ⟨(σ (e x.val y.val)).val, by
+            have hne_c0 := hmono x.val x.property y.val y.property (fun h => hxy (Subtype.ext h))
+            have hne_last : σ (e x.val y.val) ≠ Fin.last k := fun hEq =>
               hne_c0 (by simpa [σ] using congrArg σ.symm hEq)
-            have hlt := (σ (e x.1 y.1)).2
-            have hne_val : (σ (e x.1 y.1)).1 ≠ k := fun h => hne_last (Fin.ext h)
+            have hlt := (σ (e x.val y.val)).isLt
+            have hne_val : (σ (e x.val y.val)).val ≠ k := fun h => hne_last (Fin.ext h)
             omega⟩
         have he'_sym : ∀ x y : T, e' x y = e' y x := fun x y => by
           by_cases hxy : x = y
           · subst hxy; rfl
           · have hyx : y ≠ x := Ne.symm hxy; dsimp [e']; split_ifs
-            exact Fin.ext (congrArg (fun c => (σ c).1) (hsym x.1 y.1))
+            exact Fin.ext (congrArg (fun c => (σ c).val) (hsym x.val y.val))
         obtain ⟨col', u, v, w, huv, hvw, huw, heuv, hevw, heuw⟩ :=
           ih (by rw [Fintype.card_coe]; omega) e' he'_sym
         let col : Fin (k + 1) := σ.symm col'.castSucc
-        have hrec : ∀ x y : T, x ≠ y → e' x y = col' → e x.1 y.1 = col := fun x y hxy hval => by
-          have hσ_eq : σ (e x.1 y.1) = col'.castSucc := by
+        have hrec : ∀ x y : T, x ≠ y → e' x y = col' → e x.val y.val = col := fun x y hxy hval => by
+          have hσ_eq : σ (e x.val y.val) = col'.castSucc := by
             apply Fin.ext; have h1 := congrArg Fin.val hval
             dsimp [e'] at h1; split_ifs at h1 with h
             · exact (hxy h).elim
             · exact h1
           simpa [col] using congrArg σ.symm hσ_eq
-        exact ⟨col, u.1, v.1, w.1, fun h => huv (Subtype.ext h), fun h => hvw (Subtype.ext h),
+        exact ⟨col, u.val, v.val, w.val, fun h => huv (Subtype.ext h), fun h => hvw (Subtype.ext h),
           fun h => huw (Subtype.ext h), hrec u v huv heuv, hrec v w hvw hevw, hrec u w huw heuw⟩
 
 /-- `IsSchurRamsey N k` asserts that every `k`-coloring of `ℕ+` admits a monochromatic Schur
@@ -243,7 +243,8 @@ theorem isSchurRamsey_schurRamseyBound (k : ℕ) : IsSchurRamsey (schurRamseyBou
   let V := Fin (schurRamseyBound k + 1)
   let e : V → V → Fin k := fun u v =>
     if h : u = v then c 1
-    else c ⟨max u.1 v.1 - min u.1 v.1, by have : u.1 ≠ v.1 := fun heq => h (Fin.ext heq); omega⟩
+    else c ⟨max u.val v.val - min u.val v.val, by
+      have : u.val ≠ v.val := fun heq => h (Fin.ext heq); omega⟩
   have hsym : ∀ u v : V, e u v = e v u := fun u v => by
     by_cases huv : u = v
     · subst huv; rfl
@@ -254,29 +255,31 @@ theorem isSchurRamsey_schurRamseyBound (k : ℕ) : IsSchurRamsey (schurRamseyBou
   obtain ⟨a, b, d, hab, hbd, hset⟩ := exists_sorted_triple huv hvw huw
   have hdiff_col : ∀ (p q : V) (hpq : p < q),
       p ∈ ({u, v, w} : Set V) → q ∈ ({u, v, w} : Set V) →
-      c ⟨q.1 - p.1, Nat.sub_pos_of_lt hpq⟩ = col := fun p q hpq hp hq => by
+      c ⟨q.val - p.val, Nat.sub_pos_of_lt hpq⟩ = col := fun p q hpq hp hq => by
     have h1 : e p q = col := by
       have hpq' : p ≠ q := ne_of_lt hpq
       rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;>
         first | exact (hpq' rfl).elim | exact heuv | exact hevw | exact heuw | rwa [hsym]
-    have h2 : e p q = c ⟨q.1 - p.1, Nat.sub_pos_of_lt hpq⟩ := by
+    have h2 : e p q = c ⟨q.val - p.val, Nat.sub_pos_of_lt hpq⟩ := by
       dsimp [e]; split_ifs with h
       · exact (ne_of_lt hpq h).elim
-      · congr 1; apply Subtype.ext; have hle : p.1 ≤ q.1 := Nat.le_of_lt hpq
-        change max p.1 q.1 - min p.1 q.1 = q.1 - p.1; rw [max_eq_right hle, min_eq_left hle]
+      · congr 1; apply Subtype.ext; have hle : p.val ≤ q.val := Nat.le_of_lt hpq
+        change max p.val q.val - min p.val q.val =
+          q.val - p.val; rw [max_eq_right hle, min_eq_left hle]
     exact h2.symm.trans h1
   have ha_mem : a ∈ ({u, v, w} : Set V) := by rw [← hset]; simp
   have hb_mem : b ∈ ({u, v, w} : Set V) := by rw [← hset]; simp
   have hd_mem : d ∈ ({u, v, w} : Set V) := by rw [← hset]; simp
-  let x : ℕ+ := ⟨b.1 - a.1, Nat.sub_pos_of_lt hab⟩; let y : ℕ+ := ⟨d.1 - b.1, Nat.sub_pos_of_lt hbd⟩
-  have hab' : a.1 < b.1 := hab; have hbd' : b.1 < d.1 := hbd
-  have hxy_val : (x + y : ℕ+) = ⟨d.1 - a.1, Nat.sub_pos_of_lt (lt_trans hab hbd)⟩ :=
-    Subtype.ext (by change (b.1 - a.1) + (d.1 - b.1) = d.1 - a.1; omega)
+  let x : ℕ+ := ⟨b.val - a.val, Nat.sub_pos_of_lt hab⟩; let y : ℕ+ :=
+    ⟨d.val - b.val, Nat.sub_pos_of_lt hbd⟩
+  have hab' : a.val < b.val := hab; have hbd' : b.val < d.val := hbd
+  have hxy_val : (x + y : ℕ+) = ⟨d.val - a.val, Nat.sub_pos_of_lt (lt_trans hab hbd)⟩ :=
+    Subtype.ext (by change (b.val - a.val) + (d.val - b.val) = d.val - a.val; omega)
   have hcx := hdiff_col a b hab ha_mem hb_mem
   have hcy := hdiff_col b d hbd hb_mem hd_mem
   have hcxy : c (x + y) = col := hxy_val ▸ hdiff_col a d (lt_trans hab hbd) ha_mem hd_mem
-  have hd_le : d.1 ≤ schurRamseyBound k := Nat.lt_succ_iff.mp d.2
-  exact ⟨x, y, by change (b.1 - a.1) + (d.1 - b.1) ≤ schurRamseyBound k; omega,
+  have hd_le : d.val ≤ schurRamseyBound k := Nat.lt_succ_iff.mp d.isLt
+  exact ⟨x, y, by change (b.val - a.val) + (d.val - b.val) ≤ schurRamseyBound k; omega,
     hcx.trans hcy.symm, hcy.trans hcxy.symm⟩
 
 /-- `schurNumber k` itself satisfies the Schur Ramsey property. -/
@@ -479,7 +482,7 @@ private theorem folkman_multicolor_step {r : ℕ} {W : ℕ → ℕ}
           · have hfilt : Finset.univ.filter (· < Fin.last k) = Finset.univ.map Fin.castSuccEmb := by
               ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
                 Fin.castSuccEmb_apply]
-              exact ⟨fun hj => ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨j', hj'⟩ => hj' ▸ j'.isLt⟩
+              exact ⟨fun hj => ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨j', hj'⟩ => hj' ▸ j'.isLt⟩
             rw [hfilt, Finset.sum_map,
               show (x₀ (Fin.last k) : ℕ) =
                 (a : ℕ) + M₁ * (d : ℕ) by dsimp [x₀]; rw [Fin.snoc_last]; rfl]
@@ -493,7 +496,8 @@ private theorem folkman_multicolor_step {r : ℕ} {W : ℕ → ℕ}
                 (Finset.univ.filter (· < j)).map Fin.castSuccEmb := by
               ext l; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
                 Fin.castSuccEmb_apply]
-              exact ⟨fun hl => ⟨⟨l.1, lt_trans hl j.2⟩, hl, rfl⟩, fun ⟨l', hl', heq⟩ => heq ▸ hl'⟩
+              exact ⟨fun hl => ⟨⟨l.val, lt_trans hl j.isLt⟩, hl, rfl⟩, fun ⟨l', hl',
+                heq⟩ => heq ▸ hl'⟩
             rw [hfilt, Finset.sum_map]
             simp only [Fin.castSuccEmb_apply, x₀, Fin.snoc_castSucc, PNat.mul_coe, ← Finset.mul_sum]
             exact Nat.mul_lt_mul_of_pos_left (hy_sup j) d.pos
@@ -583,7 +587,7 @@ private theorem vdw_pnat_bound (r k : ℕ) (hk : 1 ≤ k) (c : ℕ+ → Fin r) :
     ∃ (col : Fin r) (a d : ℕ+), (a : ℕ) + (k - 1) * (d : ℕ) ≤ Nat.vanDerWaerden r k ∧
       ∀ u < k, c ⟨(a : ℕ) + u * (d : ℕ), Nat.add_pos_left a.pos _⟩ = col := by
   have hram := (Nat.isArithProgRamsey_iff_iccOne).mp (Nat.isArithProgRamsey_vanDerWaerden r k)
-  obtain ⟨col, a, d, ha, hd, hap⟩ := hram (fun x => c ⟨x.1, x.2.1⟩)
+  obtain ⟨col, a, d, ha, hd, hap⟩ := hram (fun x => c ⟨x.val, x.property.1⟩)
   exact ⟨col, ⟨a, ha⟩, ⟨d, hd⟩, (hap (k - 1) (by omega)).1.2, fun u hu => (hap u hu).2⟩
 
 /-- Quantitative Folkman-Sanders finite-sums theorem with the explicit Van der Waerden bound
@@ -968,7 +972,7 @@ theorem satisfiesColumnsCondition_iff_head_zero_and_tail_span
     SatisfiesColumnsCondition A ↔ ∃ (t : ℕ) (B : Fin t → Finset n), (∀ s, (B s).Nonempty) ∧
       (∀ s₁ s₂, s₁ ≠ s₂ → Disjoint (B s₁) (B s₂)) ∧ (∀ j : n, ∃ s, j ∈ B s) ∧
       (∀ ht : 0 < t, ∑ j ∈ B ⟨0, ht⟩, A.col j = 0) ∧
-      (∀ s : Fin t, 0 < s.1 → (∑ j ∈ B s, A.col j) ∈
+      (∀ s : Fin t, 0 < s.val → (∑ j ∈ B s, A.col j) ∈
         Submodule.span K {v : m → K | ∃ u < s, ∃ j ∈ B u, A.col j = v}) := by
   constructor
   · rintro ⟨t, B, hne, hdisj, hcov, hspan⟩
@@ -976,12 +980,12 @@ theorem satisfiesColumnsCondition_iff_head_zero_and_tail_span
     have h0 := hspan ⟨0, ht⟩
     have hempty : {v : m → K | ∃ u < (⟨0, ht⟩ : Fin t), ∃ j ∈ B u, A.col j = v} = ∅ := by
       ext v; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists]
-      rintro u ⟨hu, -⟩; exact Nat.not_lt_zero u.1 hu
+      rintro u ⟨hu, -⟩; exact Nat.not_lt_zero u.val hu
     rw [hempty, Submodule.span_empty, Submodule.mem_bot] at h0; exact h0
   · rintro ⟨t, B, hne, hdisj, hcov, hhead, htail⟩
     refine ⟨t, B, hne, hdisj, hcov, fun s => ?_⟩
-    rcases Nat.eq_zero_or_pos s.1 with hs0 | hs_pos
-    · have ht : 0 < t := Nat.lt_of_le_of_lt (Nat.zero_le _) s.2
+    rcases Nat.eq_zero_or_pos s.val with hs0 | hs_pos
+    · have ht : 0 < t := Nat.lt_of_le_of_lt (Nat.zero_le _) s.isLt
       rw [show s = ⟨0, ht⟩ from Fin.ext hs0, hhead ht]; exact Submodule.zero_mem _
     · exact htail s hs_pos
 
@@ -1060,7 +1064,7 @@ def pAdicLeadingDigitColoring (p : ℕ) (hp : 2 ≤ p) (x : ℕ+) : Fin (p - 1) 
 `q · p^v` with `p ∤ q` and `q % p = col + 1`. -/
 theorem exists_pow_mul_eq_of_pAdicLeadingDigitColoring (p : ℕ) (hp : 2 ≤ p) (x : ℕ+) :
     ∃ (v q : ℕ), (x : ℕ) = q * p ^ v ∧ ¬ p ∣ q ∧
-      q % p = (pAdicLeadingDigitColoring p hp x).1 + 1 := by
+      q % p = (pAdicLeadingDigitColoring p hp x).val + 1 := by
   obtain ⟨hmul, hndvd, hpos, -⟩ := pAdic_decomp_aux p hp x
   exact ⟨padicValNat p (x : ℕ), (x : ℕ) / p ^ padicValNat p (x : ℕ), hmul, hndvd,
     by change _ % p = (_ % p - 1) + 1; omega⟩
@@ -1130,7 +1134,7 @@ theorem satisfiesColumnsCondition_of_isPartitionRegularMatrix
   have : Nonempty (Fin (p - 1)) := ⟨⟨0, by omega⟩⟩
   obtain ⟨col, x, hx_col, hx_zero⟩ := hPR (Fin (p - 1)) (pAdicLeadingDigitColoring p hp_two)
   have hdecomp : ∀ j : n, ∃ (v q : ℕ),
-      (x j : ℕ) = q * p ^ v ∧ ¬ p ∣ q ∧ q % p = col.1 + 1 := fun j => by
+      (x j : ℕ) = q * p ^ v ∧ ¬ p ∣ q ∧ q % p = col.val + 1 := fun j => by
     obtain ⟨v, q, hxq, hndvd, hmod⟩ := exists_pow_mul_eq_of_pAdicLeadingDigitColoring p hp_two (x j)
     rw [hx_col j] at hmod; exact ⟨v, q, hxq, hndvd, hmod⟩
   choose v q hxq _ hq_mod using hdecomp
@@ -1212,13 +1216,13 @@ theorem satisfiesColumnsCondition_of_isPartitionRegularMatrix
       -(∑ j ∈ R_hi, coeff j * ((q j : ℤ) * (p : ℤ) ^ (v j - e))) by linarith]
     exact dvd_neg.mpr (Finset.dvd_sum fun j hj => dvd_mul_of_dvd_right (dvd_mul_of_dvd_right
       (dvd_pow_self _ (by have := (Finset.mem_filter.mp hj).2; omega)) _) _)
-  let d₀ : ℤ := (col.1 + 1 : ℕ)
+  let d₀ : ℤ := (col.val + 1 : ℕ)
   have hp_dvd_diff : (p : ℤ) ∣ ∑ j ∈ S, coeff j * ((q j : ℤ) - d₀) :=
     Finset.dvd_sum fun j _ => by
       have hdiv := Nat.div_add_mod (q j) p; rw [hq_mod j] at hdiv
-      have hdvd_nat : p ∣ q j - (col.1 + 1) := ⟨q j / p, by omega⟩
-      have hcast : ((q j - (col.1 + 1) : ℕ) : ℤ) = (q j : ℤ) - d₀ := by
-        dsimp [d₀]; exact_mod_cast Nat.cast_sub (R := ℤ) (by omega : col.1 + 1 ≤ q j)
+      have hdvd_nat : p ∣ q j - (col.val + 1) := ⟨q j / p, by omega⟩
+      have hcast : ((q j - (col.val + 1) : ℕ) : ℤ) = (q j : ℤ) - d₀ := by
+        dsimp [d₀]; exact_mod_cast Nat.cast_sub (R := ℤ) (by omega : col.val + 1 ≤ q j)
       exact dvd_mul_of_dvd_right (hcast ▸ (by exact_mod_cast hdvd_nat)) _
   have hp_dvd_Sd0 : (p : ℤ) ∣ (∑ j ∈ S, coeff j) * d₀ := by
     rw [show (∑ j ∈ S, coeff j) * d₀ = (∑ j ∈ S, coeff j * (q j : ℤ)) -
@@ -1228,7 +1232,7 @@ theorem satisfiesColumnsCondition_of_isPartitionRegularMatrix
     exact dvd_sub hp_dvd_Sq hp_dvd_diff
   have hp_ndvd_d0 : ¬ ((p : ℤ) ∣ d₀) := fun hdvd => by
     dsimp [d₀] at hdvd
-    have hle := Nat.le_of_dvd (Nat.succ_pos _) (by exact_mod_cast hdvd : p ∣ col.1 + 1); omega
+    have hle := Nat.le_of_dvd (Nat.succ_pos _) (by exact_mod_cast hdvd : p ∣ col.val + 1); omega
   have hp_dvd_S := ((Nat.prime_iff_prime_int.mp hp_prime).dvd_or_dvd hp_dvd_Sd0).resolve_right
     hp_ndvd_d0
   have hswap : ∑ j ∈ S, coeff j = ∑ i : m, w i * ∑ j ∈ S, A i j := by
@@ -1254,7 +1258,7 @@ private theorem exists_nonempty_zero_subset_of_row_columnsCondition {n : Type*} 
   obtain ⟨t, B, hne, -, hcov, hhead, -⟩ :=
     (satisfiesColumnsCondition_iff_head_zero_and_tail_span _).mp hCC
   obtain ⟨i₀⟩ := ‹Nonempty n›; obtain ⟨s₀, -⟩ := hcov i₀
-  have ht : 0 < t := Nat.lt_of_le_of_lt (Nat.zero_le _) s₀.2
+  have ht : 0 < t := Nat.lt_of_le_of_lt (Nat.zero_le _) s₀.isLt
   refine ⟨B ⟨0, ht⟩, hne ⟨0, ht⟩, ?_⟩
   have hzeroQ := congrFun (hhead ht) 0
   simp only [Finset.sum_apply, Matrix.col_apply, Matrix.map_apply, Matrix.of_apply,

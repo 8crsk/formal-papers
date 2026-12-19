@@ -60,6 +60,11 @@ canonical `Descriptive.tree A` (`Mathlib.SetTheory.Descriptive.Tree`), `TauCeti`
   `Descriptive.Tree.isCompact_body_of_finitelyBranching`, `Descriptive.Tree.isCompact_body`,
   `Descriptive.Tree.polishSpace_body`, `Descriptive.Tree.rootOnlyTree`: cylinder decomposition,
   compactness, Polishness, and `[Nontrivial]` witnesses.
+
+## References
+
+* Vera Fischer, Corey Bacal Switzer, *Cohen Preservation and Independence*, arXiv:2208.09854
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,29 +304,29 @@ noncomputable def IsPruned.prefixNodeSeq (hP : IsPruned T) (h0 : [] ∈ T) : ℕ
   | 0 => ⟨[], h0⟩
   | n + 1 =>
     let u := hP.prefixNodeSeq h0 n
-    ⟨u.1 ++ [(hP u.2).choose], (hP u.2).choose_spec⟩
+    ⟨u.val ++ [(hP u.property).choose], (hP u.property).choose_spec⟩
 
 /-- Canonical infinite branch extracted from a nonempty pruned tree (`[] ∈ T`) by Dependent
 Choice. -/
 noncomputable def IsPruned.branch (hP : IsPruned T) (h0 : [] ∈ T) (n : ℕ) : A :=
-  (hP (hP.prefixNodeSeq h0 n).2).choose
+  (hP (hP.prefixNodeSeq h0 n).property).choose
 
 lemma IsPruned.branch_def (hP : IsPruned T) (h0 : [] ∈ T) (n : ℕ) :
-    hP.branch h0 n = (hP (hP.prefixNodeSeq h0 n).2).choose :=
+    hP.branch h0 n = (hP (hP.prefixNodeSeq h0 n).property).choose :=
   rfl
 
 @[simp]
 lemma IsPruned.val_prefixNodeSeq_zero (hP : IsPruned T) (h0 : [] ∈ T) :
-    (hP.prefixNodeSeq h0 0).1 = [] :=
+    (hP.prefixNodeSeq h0 0).val = [] :=
   rfl
 
 @[simp]
 lemma IsPruned.val_prefixNodeSeq_succ (hP : IsPruned T) (h0 : [] ∈ T) (n : ℕ) :
-    (hP.prefixNodeSeq h0 (n + 1)).1 = (hP.prefixNodeSeq h0 n).1 ++ [hP.branch h0 n] :=
+    (hP.prefixNodeSeq h0 (n + 1)).val = (hP.prefixNodeSeq h0 n).val ++ [hP.branch h0 n] :=
   rfl
 
 lemma IsPruned.val_prefixNodeSeq_eq_seqPrefix (hP : IsPruned T) (h0 : [] ∈ T) (n : ℕ) :
-    (hP.prefixNodeSeq h0 n).1 = seqPrefix (hP.branch h0) n := by
+    (hP.prefixNodeSeq h0 n).val = seqPrefix (hP.branch h0) n := by
   induction n with
   | zero => simp
   | succ n ih => rw [val_prefixNodeSeq_succ, ih, seqPrefix_succ]
@@ -331,7 +336,7 @@ theorem IsPruned.branch_mem_body (hP : IsPruned T) (h0 : [] ∈ T) :
     hP.branch h0 ∈ body T := by
   intro n
   rw [← hP.val_prefixNodeSeq_eq_seqPrefix h0 n]
-  exact (hP.prefixNodeSeq h0 n).2
+  exact (hP.prefixNodeSeq h0 n).property
 
 /-- Every nonempty pruned tree (`[] ∈ T`) has a nonempty body. -/
 theorem IsPruned.nonempty_body (hP : IsPruned T) (h0 : [] ∈ T) : (body T).Nonempty :=
@@ -484,26 +489,26 @@ discrete alphabet `A`, mapping `T` to `⟨body T, isClosed_body T⟩` and `F` to
 `⟨prefixTree F, isPruned_prefixTree F⟩`. -/
 def prunedTreeOrderIsoCloseds (A : Type*) [TopologicalSpace A] [DiscreteTopology A] :
     {T : tree A // IsPruned T} ≃o Closeds (ℕ → A) where
-  toFun T := ⟨body T.1, isClosed_body T.1⟩
-  invFun F := ⟨prefixTree F.1, isPruned_prefixTree F.1⟩
-  left_inv T := Subtype.ext (prefixTree_body_eq_of_isPruned T.2)
-  right_inv F := Closeds.ext (body_prefixTree_eq_of_isClosed F.2)
+  toFun T := ⟨body T.val, isClosed_body T.val⟩
+  invFun F := ⟨prefixTree F.carrier, isPruned_prefixTree F.carrier⟩
+  left_inv T := Subtype.ext (prefixTree_body_eq_of_isPruned T.property)
+  right_inv F := Closeds.ext (body_prefixTree_eq_of_isClosed F.isClosed')
   map_rel_iff' {T₁ T₂} := by
-    change body T₁.1 ⊆ body T₂.1 ↔ T₁.1 ≤ T₂.1
+    change body T₁.val ⊆ body T₂.val ↔ T₁.val ≤ T₂.val
     refine ⟨fun h ↦ ?_, body_mono⟩
-    rw [← prefixTree_body_eq_of_isPruned T₁.2, prefixTree_le_iff_subset_body]
+    rw [← prefixTree_body_eq_of_isPruned T₁.property, prefixTree_le_iff_subset_body]
     exact h
 
 @[simp, grind =]
 lemma coe_prunedTreeOrderIsoCloseds_apply [TopologicalSpace A] [DiscreteTopology A]
     (T : {T : tree A // IsPruned T}) :
-    ((prunedTreeOrderIsoCloseds A T : Closeds (ℕ → A)) : Set (ℕ → A)) = body T.1 :=
+    ((prunedTreeOrderIsoCloseds A T : Closeds (ℕ → A)) : Set (ℕ → A)) = body T.val :=
   rfl
 
 @[simp, grind =]
 lemma coe_prunedTreeOrderIsoCloseds_symm_apply [TopologicalSpace A] [DiscreteTopology A]
     (F : Closeds (ℕ → A)) :
-    ((prunedTreeOrderIsoCloseds A).symm F).1 = prefixTree (F : Set (ℕ → A)) :=
+    ((prunedTreeOrderIsoCloseds A).symm F).val = prefixTree (F : Set (ℕ → A)) :=
   rfl
 
 end ClosedCorrespondence

@@ -1,5 +1,9 @@
 module
 
+public import TauCeti.GroupTheory.QuotientGroup.Basic
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+public import TauCeti.Topology.Algebra.Group.Subgroup
+
 public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.Homeomorph.Quotient
@@ -7,6 +11,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import Mathlib.Topology.Algebra.Order.Archimedean
 import Mathlib.Topology.Instances.AddCircle.Real
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
@@ -42,7 +47,7 @@ $G$. This module develops cocompact subgroups and uniform lattices in multiplica
 
 * `Subgroup.IsCocompact`, `AddSubgroup.IsCocompact`, `Subgroup.isCocompact_iff`,
   `QuotientGroup.quotientBotContinuousMulEquiv`, `Subgroup.isCocompact_bot_iff`.
-* `QuotientGroup.image_mk_eq_univ_iff`, `Subgroup.IsCocompact.of_isCompact_mul_eq_univ`,
+* `Subgroup.IsCocompact.of_isCompact_mul_eq_univ`,
   `Subgroup.IsCocompact.of_isCompact_coe_mul_eq_univ`,
   `Subgroup.isCocompact_iff_exists_isCompact_mul_eq_univ`,
   `Subgroup.isCocompact_iff_exists_isCompact_coe_mul_eq_univ`.
@@ -57,9 +62,8 @@ $G$. This module develops cocompact subgroups and uniform lattices in multiplica
   `Subgroup.isCocompact_map_continuousMulEquiv_iff`,
   `Subgroup.isUniformLattice_map_continuousMulEquiv_iff`,
   `Subgroup.isCocompact_mulAut_conj_smul_iff`, `Subgroup.isUniformLattice_mulAut_conj_smul_iff`,
-  `QuotientGroup.prodHomeomorph`, `Subgroup.prodContinuousMulEquiv`,
-  `Subgroup.isCocompact_prod_iff`, `Subgroup.isUniformLattice_prod_iff`,
-  `Subgroup.discreteTopology_iff_finite_of_compactSpace`,
+  `QuotientGroup.prodHomeomorph`, `Subgroup.isCocompact_prod_iff`,
+  `Subgroup.isUniformLattice_prod_iff`, `Subgroup.discreteTopology_iff_finite_of_compactSpace`,
   `Subgroup.isUniformLattice_iff_finite_of_compactSpace`.
 * `Subgroup.indiscreteTopology_quotient_of_dense`,
   `AddSubgroup.instIsUniformLatticeZMultiplesOneReal`, `AddSubgroup.not_isCocompact_bot_real`,
@@ -69,6 +73,11 @@ $G$. This module develops cocompact subgroups and uniform lattices in multiplica
   `AddSubgroup.not_discreteTopology_range_ratCast_real`,
   `AddSubgroup.exists_isUniformLattice_real`, `AddSubgroup.exists_discrete_not_isCocompact_real`,
   `AddSubgroup.exists_isCocompact_not_discrete_real`.
+
+## References
+
+* Philip Engel, Salim Tayou, *On the non-abelian Hodge locus I*, arXiv:2305.00943 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,20 +141,6 @@ coset in `G ⧸ ⊥`. -/]
 theorem quotientBotContinuousMulEquiv_symm_apply (g : G) :
     quotientBotContinuousMulEquiv.symm g = (g : G ⧸ (⊥ : Subgroup G)) := by rfl
 end QuotientBot
-
-/-- A subset `K ⊆ G` projects onto `G ⧸ H` under `QuotientGroup.mk` if and only if
-`K * (H : Set G) = Set.univ`. -/
-@[to_additive /-- A subset `K ⊆ G` projects onto `G ⧸ H` under `QuotientAddGroup.mk` if and only if
-`K + (H : Set G) = Set.univ`. -/]
-theorem image_mk_eq_univ_iff {G : Type*} [Group G] (H : Subgroup G) (K : Set G) :
-    (QuotientGroup.mk : G → G ⧸ H) '' K = Set.univ ↔ K * (H : Set G) = Set.univ := by
-  rw [Set.eq_univ_iff_forall, Set.eq_univ_iff_forall]
-  refine ⟨fun h g ↦ ?_, fun h q ↦ ?_⟩
-  · obtain ⟨k, hk, hkg⟩ := h (QuotientGroup.mk g)
-    exact ⟨k, hk, k⁻¹ * g, QuotientGroup.eq.mp hkg, mul_inv_cancel_left k g⟩
-  · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    obtain ⟨k, hk, x, hx, rfl⟩ := Set.mem_mul.mp (h g)
-    exact ⟨k, hk, QuotientGroup.eq.mpr (by simpa using hx)⟩
 end QuotientGroup
 
 namespace Subgroup
@@ -226,7 +221,7 @@ theorem IsCocompact.of_isCompact_image_mk_eq_univ {G : Type*} [Group G] [Topolog
 theorem IsCocompact.of_isCompact_mul_eq_univ {G : Type*} [Group G] [TopologicalSpace G]
     {H : Subgroup G} {K : Set G} (hK : IsCompact K) (hKH : K * (H : Set G) = Set.univ) :
     H.IsCocompact :=
-  IsCocompact.of_isCompact_image_mk_eq_univ hK ((QuotientGroup.image_mk_eq_univ_iff H K).mpr hKH)
+  IsCocompact.of_isCompact_image_mk_eq_univ hK (QuotientGroup.image_mk_eq_univ_iff.mpr hKH)
 
 /-- In a group with continuous inversion, if `K ⊆ G` is compact and `H * K = Set.univ`, then `H` is
 cocompact in `G`. -/
@@ -393,29 +388,13 @@ end UniformBasic
 /-! ### Upward containment, finite-index descent, and commensurability invariance -/
 
 section ContainmentAndCommensurability
-/-- The canonical coset projection `G ⧸ H → G ⧸ K` induced by `H ≤ K` is continuous. -/
-@[to_additive /-- The canonical additive coset projection `G ⧸ H → G ⧸ K` induced by `H ≤ K` is
-continuous. -/]
-theorem continuous_quotientMapOfLE {G : Type*} [Group G] [TopologicalSpace G]
-    {H K : Subgroup G} (hHK : H ≤ K) : Continuous (quotientMapOfLE hHK) :=
-  (QuotientGroup.isQuotientMap_mk H).continuous_iff.mpr <|
-    QuotientGroup.continuous_mk.congr fun g ↦ (quotientMapOfLE_apply_mk hHK g).symm
-
-/-- The canonical coset projection `G ⧸ H → G ⧸ K` induced by `H ≤ K` is surjective. -/
-@[to_additive /-- The canonical additive coset projection `G ⧸ H → G ⧸ K` induced by `H ≤ K` is
-surjective. -/]
-theorem surjective_quotientMapOfLE {G : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K) :
-    Function.Surjective (quotientMapOfLE hHK) := fun q ↦ by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-  exact ⟨QuotientGroup.mk g, quotientMapOfLE_apply_mk hHK g⟩
-
 /-- **Upward containment of cocompactness.** If `H ≤ K` and `H` is cocompact in `G`, then `K` is
 cocompact in `G`. -/
 @[to_additive /-- **Upward containment of cocompactness.** If `H ≤ K` are additive subgroups and `H`
 is cocompact in `G`, then `K` is cocompact in `G`. -/]
 theorem IsCocompact.mono {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
     (hHK : H ≤ K) [H.IsCocompact] : K.IsCocompact :=
-  ⟨(surjective_quotientMapOfLE hHK).compactSpace (continuous_quotientMapOfLE hHK)⟩
+  ⟨compactSpace_quotient_of_le hHK⟩
 
 /-- **Finite-transversal compact-cover descent.** In a group `G` with separately continuous
 multiplication, if `K ⊆ G` is compact with `K * H = Set.univ` and `F ⊆ G` is finite with
@@ -459,8 +438,8 @@ theorem exists_isCompact_mul_eq_univ_of_isFiniteRelIndex {G : Type*} [Group G]
   have hFL : (H : Set G) = F * ((L ⊓ H : Subgroup G) : Set G) := Set.ext fun x ↦
     ⟨fun hx ↦ let q : H ⧸ L.subgroupOf H := QuotientGroup.mk ⟨x, hx⟩
       ⟨_, ⟨q, rfl⟩, _, ⟨mem_subgroupOf.mp (QuotientGroup.eq.mp (QuotientGroup.out_eq' q)),
-        H.mul_mem (H.inv_mem (Quotient.out q).2) hx⟩, mul_inv_cancel_left _ x⟩,
-      fun ⟨_, ⟨q, rfl⟩, _, hy, hxy⟩ ↦ hxy ▸ H.mul_mem (Quotient.out q).2 hy.2⟩
+        H.mul_mem (H.inv_mem (Quotient.out q).property) hx⟩, mul_inv_cancel_left _ x⟩,
+      fun ⟨_, ⟨q, rfl⟩, _, hy, hxy⟩ ↦ hxy ▸ H.mul_mem (Quotient.out q).property hy.2⟩
   obtain ⟨hKF, hKFL⟩ :=
     isCompact_mul_and_mul_eq_univ_of_finite_mul_eq hK hKH (Set.finite_range _) hFL
   exact ⟨K * F, hKF, Set.univ_subset_iff.mp
@@ -593,8 +572,8 @@ theorem quotientHomeomorph_symm_mk (e : G ≃ₜ* G') (H : Subgroup G) (g' : G')
 def subgroupMapEquiv (e : G ≃ₜ* G') (H : Subgroup G) :
     H ≃ₜ* H.map ((e : G ≃* G') : G →* G') where
   toMulEquiv := (e : G ≃* G').subgroupMap H
-  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- `e.subgroupMapEquiv H` acts on underlying elements as `e`. -/
 @[to_additive (attr := simp) /-- `e.addSubgroupMapEquiv H` acts on underlying elements as `e`. -/]
@@ -787,34 +766,6 @@ namespace Subgroup
 
 section Prod
 variable {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁] [Group G₂] [TopologicalSpace G₂]
-
-/-- The product subgroup `H₁.prod H₂ ≤ G₁ × G₂` is canonically isomorphic as a topological group to
-`H₁ × H₂`, upgrading `Subgroup.prodEquiv` to a `ContinuousMulEquiv`. -/
-@[to_additive /-- The product additive subgroup `H₁.prod H₂ ≤ G₁ × G₂` is canonically isomorphic as
-a topological additive group to `H₁ × H₂`, upgrading `AddSubgroup.prodEquiv` to a
-`ContinuousAddEquiv`. -/]
-def prodContinuousMulEquiv (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) :
-    ↥(H₁.prod H₂) ≃ₜ* H₁ × H₂ where
-  toMulEquiv := H₁.prodEquiv H₂
-  continuous_toFun :=
-    ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-      ((continuous_snd.comp continuous_subtype_val).subtype_mk _)
-  continuous_invFun :=
-    ((continuous_subtype_val.comp continuous_fst).prodMk
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk _
-
-/-- `prodContinuousMulEquiv H₁ H₂` splits an element of `H₁.prod H₂` into its coordinates in
-`H₁ × H₂`. -/
-@[to_additive (attr := simp) /-- `sumContinuousAddEquiv H₁ H₂` splits an element of `H₁.prod H₂`
-into its coordinates in `H₁ × H₂`. -/]
-theorem prodContinuousMulEquiv_apply (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) (x : H₁.prod H₂) :
-    prodContinuousMulEquiv H₁ H₂ x = (⟨x.1.1, x.2.1⟩, ⟨x.1.2, x.2.2⟩) := by rfl
-
-/-- The inverse of `prodContinuousMulEquiv H₁ H₂` coerces to the product of the coercions. -/
-@[to_additive (attr := simp) /-- The inverse of `sumContinuousAddEquiv H₁ H₂` coerces to the
-product of the coercions. -/]
-theorem coe_prodContinuousMulEquiv_symm_apply (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) (x : H₁ × H₂) :
-    ((prodContinuousMulEquiv H₁ H₂).symm x : G₁ × G₂) = ((x.1 : G₁), (x.2 : G₂)) := by rfl
 
 /-- The product subgroup `H₁.prod H₂` is discrete iff both `H₁` and `H₂` are discrete. -/
 @[to_additive (attr := simp) /-- The product additive subgroup `H₁.prod H₂` is discrete iff both
@@ -1014,12 +965,12 @@ namespace Subgroup
 
 private def toSubgroupHomeomorph {A : Type*} [AddGroup A] [TopologicalSpace A]
     (H : AddSubgroup A) : ↥(AddSubgroup.toSubgroup H) ≃ₜ H where
-  toFun x := ⟨Multiplicative.toAdd x.1, x.2⟩
-  invFun y := ⟨Multiplicative.ofAdd y.1, y.2⟩
+  toFun x := ⟨Multiplicative.toAdd x.val, x.property⟩
+  invFun y := ⟨Multiplicative.ofAdd y.val, y.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
-  continuous_toFun := (continuous_toAdd.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_ofAdd.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (continuous_toAdd.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_ofAdd.comp continuous_subtypeVal).subtype_mk _
 
 private def quotientToSubgroupHomeomorph {A : Type*} [AddGroup A] [TopologicalSpace A]
     (H : AddSubgroup A) : Multiplicative A ⧸ AddSubgroup.toSubgroup H ≃ₜ A ⧸ H :=

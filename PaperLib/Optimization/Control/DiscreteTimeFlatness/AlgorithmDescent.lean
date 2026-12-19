@@ -1202,8 +1202,10 @@ theorem algorithmSequenceOn_descend_decomposed {n₁ m₂ m₁ μ : ℕ}
             rw [hk1_eq] at hE_comap
             have hfr_comap : Module.finrank ℝ ↥(E_K K (x₁₀, z₀)) = dimΔ_K K + m_hat := by
               let e_c : ↥(E_K K (x₁₀, z₀)) ≃ₗ[ℝ] (↥(Δ_K K x₁₀) × (Fin m_hat → ℝ)) :=
-                { toFun := fun v ↦ (⟨v.1.1, (SetLike.ext_iff.mp hE_comap v.1).mp v.2⟩, v.1.2)
-                  invFun := fun w ↦ ⟨(w.1.1, w.2), (SetLike.ext_iff.mp hE_comap _).mpr w.1.2⟩
+                { toFun := fun v ↦ (⟨v.val.1, (SetLike.ext_iff.mp hE_comap v.val).mp v.property⟩,
+                    v.val.2)
+                  invFun := fun w ↦ ⟨(w.1.val, w.2),
+                      (SetLike.ext_iff.mp hE_comap _).mpr w.1.property⟩
                   map_add' := fun _ _ ↦ rfl
                   map_smul' := fun _ _ ↦ rfl
                   left_inv := fun _ ↦ rfl

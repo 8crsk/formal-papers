@@ -43,14 +43,14 @@ theorem isCoordLattice_malcevStructConst {s d : ℕ} {G : Type*} [Group G] [Metr
     IsCoordLattice (malcevStructConst X) := by
   constructor
   · intro x y r
-    have hx : malcevCoordInv X (fun i ↦ (x i : ℝ)) ∈ Γ := (malcevIntEquiv hX x).2
-    have hy : malcevCoordInv X (fun i ↦ (y i : ℝ)) ∈ Γ := (malcevIntEquiv hX y).2
+    have hx : malcevCoordInv X (fun i ↦ (x i : ℝ)) ∈ Γ := (malcevIntEquiv hX x).property
+    have hy : malcevCoordInv X (fun i ↦ (y i : ℝ)) ∈ Γ := (malcevIntEquiv hX y).property
     have hmul : malcevCoordInv X
         (malcevMul (malcevStructConst X) (fun i ↦ (x i : ℝ)) (fun i ↦ (y i : ℝ))) ∈ Γ := by
       rw [malcevCoordInv_malcevMul X hstrict]; exact Γ.mul_mem hx hy
     simpa only [malcevPsi_malcevCoordInv hX] using (malcevPsi_mem_lattice_iff hX _).mp hmul r
   · intro x r
-    have hx : malcevCoordInv X (fun i ↦ (x i : ℝ)) ∈ Γ := (malcevIntEquiv hX x).2
+    have hx : malcevCoordInv X (fun i ↦ (x i : ℝ)) ∈ Γ := (malcevIntEquiv hX x).property
     have hinv : malcevCoordInv X (malcevInv (malcevStructConst X) (fun i ↦ (x i : ℝ))) ∈ Γ := by
       rw [malcevCoordInv_malcevInv X hstrict]; exact Γ.inv_mem hx
     simpa only [malcevPsi_malcevCoordInv hX] using (malcevPsi_mem_lattice_iff hX _).mp hinv r

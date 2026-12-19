@@ -41,6 +41,11 @@ Reference: N. L. Biggs, *Chip-firing and the critical group of a graph*, J. Alge
 - `SimpleGraph.addSubgroup_closure_biggsWheelGen_fin3_witness`,
   `SimpleGraph.not_addSubgroup_closure_adjacentPairWheelGen_eq_top_fin4`: concrete positive
   witness on `W₃` and sharpness obstruction on even `W₄` (order `45`, index-`5` subgroup).
+
+## References
+
+* Krisztián Dsupin, Szabolcs Tengely, *Discrete logarithm problem in some families of sandpile
+  groups*, arXiv:2011.08296 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,19 +69,19 @@ def wheelLiftDegZero (n : ℕ) : (Fin n → ℤ) →+ degZeroDivisors (Option (F
     cases x <;> simp [Finset.sum_add_distrib]; ring
 
 theorem wheelLiftDegZero_def (n : ℕ) (v : Fin n → ℤ) :
-    (wheelLiftDegZero n v).1 = Option.elim' (-∑ i : Fin n, v i) v := by rfl
+    (wheelLiftDegZero n v).val = Option.elim' (-∑ i : Fin n, v i) v := by rfl
 
 @[simp, grind =]
 theorem wheelLiftDegZero_apply_none (n : ℕ) (v : Fin n → ℤ) :
-    (wheelLiftDegZero n v).1 none = -∑ i : Fin n, v i := by rfl
+    (wheelLiftDegZero n v).val none = -∑ i : Fin n, v i := by rfl
 
 @[simp, grind =]
 theorem wheelLiftDegZero_apply_some (n : ℕ) (v : Fin n → ℤ) (i : Fin n) :
-    (wheelLiftDegZero n v).1 (some i) = v i := by rfl
+    (wheelLiftDegZero n v).val (some i) = v i := by rfl
 
 private lemma lapMatrix_wheelGraph_elim_zero {n : ℕ} (u : Fin n → ℤ) :
     (wheelGraph n).lapMatrix ℤ *ᵥ Option.elim' 0 u =
-      (wheelLiftDegZero n (wheelReducedLaplacian n *ᵥ u)).1 := by
+      (wheelLiftDegZero n (wheelReducedLaplacian n *ᵥ u)).val := by
   have hs : ∀ i : Fin n,
       ((wheelGraph n).lapMatrix ℤ *ᵥ Option.elim' 0 u) (some i) =
         (wheelReducedLaplacian n *ᵥ u) i := fun i ↦ by
@@ -138,8 +143,8 @@ noncomputable def wheelCriticalGroupEquivCriticalGroup (n : ℕ) :
       ext i; rfl
   have hsurj : Function.Surjective fwd := fun y ↦ by
     obtain ⟨D, rfl⟩ := hconn.toCriticalGroup_surjective y
-    refine ⟨Submodule.Quotient.mk (fun i ↦ D.1 (some i)), ?_⟩
-    change hconn.toCriticalGroup (wheelLiftDegZero n (fun i ↦ D.1 (some i))) =
+    refine ⟨Submodule.Quotient.mk (fun i ↦ D.val (some i)), ?_⟩
+    change hconn.toCriticalGroup (wheelLiftDegZero n (fun i ↦ D.val (some i))) =
       hconn.toCriticalGroup D
     congr 1
     apply Subtype.ext
@@ -147,7 +152,7 @@ noncomputable def wheelCriticalGroupEquivCriticalGroup (n : ℕ) :
     cases x with
     | some i => rfl
     | none =>
-      have hdeg := D.2
+      have hdeg := D.property
       rw [mem_degZeroDivisors_iff, divisorDeg_def, Fintype.sum_option] at hdeg
       rw [wheelLiftDegZero_apply_none]
       linarith
@@ -162,14 +167,14 @@ theorem wheelCriticalGroupEquivCriticalGroup_mk (n : ℕ) (v : Fin n → ℤ) :
 theorem wheelCriticalGroupEquivCriticalGroup_symm_toCriticalGroup (n : ℕ)
     (D : degZeroDivisors (Option (Fin n))) :
     (wheelCriticalGroupEquivCriticalGroup n).symm ((wheelGraph_connected n).toCriticalGroup D) =
-      Submodule.Quotient.mk (fun i ↦ D.1 (some i)) := by
+      Submodule.Quotient.mk (fun i ↦ D.val (some i)) := by
   apply (wheelCriticalGroupEquivCriticalGroup n).injective
   rw [AddEquiv.apply_symm_apply, wheelCriticalGroupEquivCriticalGroup_mk]
   congr 1; apply Subtype.ext; ext x
   cases x with
   | some i => rfl
   | none =>
-    have hdeg := D.2
+    have hdeg := D.property
     rw [mem_degZeroDivisors_iff, divisorDeg_def, Fintype.sum_option] at hdeg
     rw [wheelLiftDegZero_apply_none]; linarith
 

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.CStarAlgebra.Quotient
 import PaperLib.Analysis.OperatorSpace.Choi
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.Analysis.LocallyConvex.Separation
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Bipartite Quantum Correlations, Lance's WEP, Kirchberg's QWEP, and Connes's Embedding Problem
@@ -1077,11 +1078,11 @@ end ConnesEmbeddable
 
 private def topEuclideanEquivCStarMatrix (k : ℕ) :
     (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin k))) ≃⋆ₐ[ℂ] CStarMatrix (Fin k) (Fin k) ℂ where
-  toFun T := CStarMatrix.ofMatrix (Matrix.of fun i j ↦ T.1 (PiLp.single 2 j (1 : ℂ)) i)
+  toFun T := CStarMatrix.ofMatrix (Matrix.of fun i j ↦ T.val (PiLp.single 2 j (1 : ℂ)) i)
   invFun M := ⟨LinearMap.toContinuousLinearMap
     (Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm M)), mem_top⟩
   left_inv T := Subtype.ext <| by
-    ext v i; change ((Matrix.of fun r s ↦ T.1 (PiLp.single 2 s 1) r) *ᵥ v.ofLp) i = T.1 v i
+    ext v i; change ((Matrix.of fun r s ↦ T.val (PiLp.single 2 s 1) r) *ᵥ v.ofLp) i = T.val v i
     simp only [Matrix.mulVec, dotProduct, Matrix.of_apply]
     conv_rhs => rw [CStarAlgebra.clm_euclideanSpace_apply]
     exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
@@ -1092,13 +1093,13 @@ private def topEuclideanEquivCStarMatrix (k : ℕ) :
     simp only [Matrix.mulVec, dotProduct, PiLp.ofLp_single]
     rw [Finset.sum_eq_single j (fun r _ hr ↦ by simp [Pi.single_eq_of_ne hr]) (by simp)]; simp
   map_mul' T S := by
-    ext i j; change (T.1 (S.1 (PiLp.single 2 j 1))) i =
-      ∑ r : Fin k, T.1 (PiLp.single 2 r 1) i * S.1 (PiLp.single 2 j 1) r
+    ext i j; change (T.val (S.val (PiLp.single 2 j 1))) i =
+      ∑ r : Fin k, T.val (PiLp.single 2 r 1) i * S.val (PiLp.single 2 j 1) r
     rw [CStarAlgebra.clm_euclideanSpace_apply]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   map_add' _ _ := by ext i j; rfl
   map_smul' _ _ := by ext i j; rfl
   map_star' T := by
-    ext i j; change (star T.1 (PiLp.single 2 j 1)) i = star (T.1 (PiLp.single 2 i 1) j)
+    ext i j; change (star T.val (PiLp.single 2 j 1)) i = star (T.val (PiLp.single 2 i 1) j)
     have hs (v : EuclideanSpace ℂ (Fin k)) (r : Fin k) : v r = ⟪PiLp.single 2 r 1, v⟫_ℂ := by
       rw [EuclideanSpace.inner_single_left]; simp
     rw [hs, hs, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right,

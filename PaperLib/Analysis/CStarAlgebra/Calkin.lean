@@ -228,7 +228,7 @@ theorem IsEssentiallyNormal.sSup_norm_essentialSpectrum_eq
   have hspec_ne : (spectrum ℂ (calkinMk ℂ H T)).Nonempty :=
     essentialSpectrum_eq_spectrum_calkinMk T ▸ hne
   obtain ⟨μ₀, hμ₀, hmax⟩ :=
-    spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty (𝕜 := ℂ) hspec_ne
+    exists_eNorm_spectrum_eq_spectralRadius_of_nonempty (𝕜 := ℂ) hspec_ne
   have hrad := hT.spectralRadius_calkinMk_eq_nnnorm
   have hnn : ‖μ₀‖₊ = ‖calkinMk ℂ H T‖₊ := ENNReal.coe_inj.mp (hmax.trans hrad)
   have hμ₀_ess : μ₀ ∈ essentialSpectrum ℂ T :=
@@ -338,7 +338,7 @@ theorem eq_bot_or_eq_top_of_isClosed_compactTwoSidedIdeal
       compactTwoSidedIdeal_le_of_ne_bot hamb_ne
     ext K
     simp only [TwoSidedIdeal.mem_top, iff_true]
-    exact J.coe_mem_toAmbient_iff.mp (hle K.2)
+    exact J.coe_mem_toAmbient_iff.mp (hle K.property)
 
 end Simplicity
 

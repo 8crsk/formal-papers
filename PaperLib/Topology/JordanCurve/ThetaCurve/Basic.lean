@@ -421,7 +421,7 @@ theorem IsThetaTriad.isOpen_preimage_image_Ioo_left [T2Space X] {p q : X} {γ₁
     · exact (hnot (Or.inl (image_subset_range _ _ hz2))).elim
     · exact (hnot (Or.inr (image_subset_range _ _ hz3))).elim
   rw [heq]
-  exact hclosed.isOpen_compl.preimage continuous_subtype_val
+  exact hclosed.isOpen_compl.preimage continuous_subtypeVal
 
 /-- In a Hausdorff space, `γ₂ '' (0, 1)` is relatively open in `↥(thetaSet γ₁ γ₂ γ₃ \ {p, q})`. -/
 theorem IsThetaTriad.isOpen_preimage_image_Ioo_mid [T2Space X] {p q : X} {γ₁ γ₂ γ₃ : Path p q}

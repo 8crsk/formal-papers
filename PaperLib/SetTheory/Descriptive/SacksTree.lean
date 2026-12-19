@@ -57,6 +57,11 @@ even-coordinate pinned subtrees on `Descriptive.tree A`, organized into six sect
 - `Descriptive.Tree.isSacksTree_top_zmod2`,
   `Descriptive.Tree.not_isSacksTree_prefixTree_singleton_zmod2`,
   `Descriptive.Tree.isSomewhereDenseIn_top_and_isNowhereDenseIn_cones_zmod2`.
+
+## References
+
+* Joerg Brendle, Wolfgang Wohofsky, *Borel Conjecture for the Marczewski ideal*,
+  arXiv:2401.04300 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -248,7 +253,7 @@ theorem IsSacksTree.nonempty_body (hT : IsSacksTree T) : (body T).Nonempty :=
 
 /-- Over a finite discrete alphabet `A`, the body of every Sacks tree is compact in `ℕ → A`. -/
 theorem IsSacksTree.isCompact_body [TopologicalSpace A] [DiscreteTopology A] [Finite A]
-    (hT : IsSacksTree T) : IsCompact (body T) := hT.perfect_body.closed.isCompact
+    (hT : IsSacksTree T) : IsCompact (body T) := hT.perfect_body.isClosed.isCompact
 
 /-- Over a discrete alphabet `A`, `prefixTree P` of any nonempty perfect set `P` is a Sacks tree. -/
 theorem isSacksTree_prefixTree_of_perfect_nonempty [TopologicalSpace A] [DiscreteTopology A]
@@ -257,7 +262,8 @@ theorem isSacksTree_prefixTree_of_perfect_nonempty [TopologicalSpace A] [Discret
   obtain ⟨x, hxP, hxu⟩ := mem_prefixTree_iff_length.mp hu
   have hx_cyl : x ∈ wordCylinder u := mem_wordCylinder_iff_seqPrefix_eq.mpr hxu
   obtain ⟨y, ⟨hy_cyl, hyP⟩, hyx⟩ :=
-    preperfect_iff_nhds.mp hP.acc x hxP (wordCylinder u) ((isOpen_wordCylinder u).mem_nhds hx_cyl)
+    preperfect_iff_nhds.mp hP.preperfect x hxP (wordCylinder u)
+        ((isOpen_wordCylinder u).mem_nhds hx_cyl)
   have hne_coord : ∃ k : ℕ, y k ≠ x k := Function.ne_iff.mp hyx
   classical
   let k := Nat.find hne_coord
@@ -276,7 +282,7 @@ theorem isSacksTree_prefixTree_of_perfect_nonempty [TopologicalSpace A] [Discret
 /-- Over a discrete alphabet `A`, `body (prefixTree P) = P` for every perfect set `P`. -/
 theorem body_prefixTree_eq_of_perfect [TopologicalSpace A] [DiscreteTopology A]
     {P : Set (ℕ → A)} (hP : Perfect P) : body (prefixTree P) = P :=
-  body_prefixTree_eq_of_isClosed hP.closed
+  body_prefixTree_eq_of_isClosed hP.isClosed
 
 /-- For any pruned tree `S` and arbitrary tree `T`, `S ≤ T ↔ body S ⊆ body T`. -/
 theorem IsPruned.le_iff_body_subset (hS : IsPruned S) : S ≤ T ↔ body S ⊆ body T :=
@@ -290,22 +296,23 @@ theorem IsSacksTree.le_iff_body_subset (hS : IsSacksTree S) : S ≤ T ↔ body S
 perfect subsets of `ℕ → A`**. -/
 def sacksTreeOrderIsoPerfectNonempty (A : Type*) [TopologicalSpace A] [DiscreteTopology A] :
     {T : tree A // IsSacksTree T} ≃o {P : Set (ℕ → A) // Perfect P ∧ P.Nonempty} where
-  toFun T := ⟨body T.1, T.2.perfect_body, T.2.nonempty_body⟩
-  invFun P := ⟨prefixTree P.1, isSacksTree_prefixTree_of_perfect_nonempty P.2.1 P.2.2⟩
-  left_inv T := Subtype.ext (prefixTree_body_eq_of_isPruned T.2.isPruned)
-  right_inv P := Subtype.ext (body_prefixTree_eq_of_isClosed P.2.1.closed)
-  map_rel_iff' {T₁ _} := T₁.2.le_iff_body_subset.symm
+  toFun T := ⟨body T.val, T.property.perfect_body, T.property.nonempty_body⟩
+  invFun P := ⟨prefixTree P.val, isSacksTree_prefixTree_of_perfect_nonempty P.property.1
+      P.property.2⟩
+  left_inv T := Subtype.ext (prefixTree_body_eq_of_isPruned T.property.isPruned)
+  right_inv P := Subtype.ext (body_prefixTree_eq_of_isClosed P.property.1.isClosed)
+  map_rel_iff' {T₁ _} := T₁.property.le_iff_body_subset.symm
 
 @[simp, grind =]
 lemma coe_sacksTreeOrderIsoPerfectNonempty_apply [TopologicalSpace A] [DiscreteTopology A]
     (T : {T : tree A // IsSacksTree T}) :
     ((sacksTreeOrderIsoPerfectNonempty A T : {P : Set (ℕ → A) // Perfect P ∧ P.Nonempty}) :
-      Set (ℕ → A)) = body T.1 := rfl
+      Set (ℕ → A)) = body T.val := rfl
 
 @[simp, grind =]
 lemma coe_sacksTreeOrderIsoPerfectNonempty_symm_apply [TopologicalSpace A] [DiscreteTopology A]
     (P : {P : Set (ℕ → A) // Perfect P ∧ P.Nonempty}) :
-    ((sacksTreeOrderIsoPerfectNonempty A).symm P).1 = prefixTree P.1 := rfl
+    ((sacksTreeOrderIsoPerfectNonempty A).symm P).val = prefixTree P.val := rfl
 
 /-- **Sacks forcing compatibility criterion**: over a countable discrete alphabet `A`, two trees
 `S` and `T` admit a common Sacks subtree iff `body S ∩ body T` is uncountable. -/
@@ -802,23 +809,23 @@ theorem isNowhereDenseIn_iff_isNowhereDense_body [TopologicalSpace A] [DiscreteT
     IsNowhereDenseIn S T ↔
       IsNowhereDense ((Subtype.val : body T → ℕ → A) ⁻¹' body S) := by
   have hcl : IsClosed ((Subtype.val : body T → ℕ → A) ⁻¹' body S) :=
-    (isClosed_body S).preimage continuous_subtype_val
+    (isClosed_body S).preimage continuous_subtypeVal
   rw [IsNowhereDense, hcl.closure_eq]
   refine ⟨fun h ↦ eq_empty_iff_forall_notMem.mpr fun x hx ↦ ?_, fun h s hs hsub ↦ ?_⟩
   · obtain ⟨U, hU_sub, hU_open, hxU⟩ := mem_interior.mp hx
     obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.mp hU_open
     obtain ⟨n, hn⟩ := exists_wordCylinder_seqPrefix_subset hV_open hxU
-    have hbody_sub : body (coneSubtree T (seqPrefix x.1 n)) ⊆ body S := by
+    have hbody_sub : body (coneSubtree T (seqPrefix x.val n)) ⊆ body S := by
       rw [body_coneSubtree]; rintro y ⟨hyT, hys⟩
       exact hU_sub (show (⟨y, hyT⟩ : body T) ∈ Subtype.val ⁻¹' V from hn hys)
-    exact h _ (x.2 n) ((hT.coneSubtree (x.2 n)).le_iff_body_subset.mpr hbody_sub)
+    exact h _ (x.property n) ((hT.coneSubtree (x.property n)).le_iff_body_subset.mpr hbody_sub)
   · obtain ⟨x, hxs, hxT⟩ := hT.mem_iff_nonempty_wordCylinder_inter_body.mp hs
     have hx_int : (⟨x, hxT⟩ : body T) ∈
         interior ((Subtype.val : body T → ℕ → A) ⁻¹' body S) :=
       mem_interior.mpr ⟨(Subtype.val : body T → ℕ → A) ⁻¹' wordCylinder s,
         fun ⟨y, hyT⟩ hy_cyl ↦ body_mono hsub
           (by rw [body_coneSubtree]; exact ⟨hyT, hy_cyl⟩),
-        (isOpen_wordCylinder s).preimage continuous_subtype_val, hxs⟩
+        (isOpen_wordCylinder s).preimage continuous_subtypeVal, hxs⟩
     rw [h] at hx_int; exact hx_int
 
 /-- **Splitting-speed nowhere-density criterion**: on a finite alphabet `A`, if `IsSacksTree T` and

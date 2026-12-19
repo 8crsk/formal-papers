@@ -251,7 +251,7 @@ theorem realSpectralRadius_neg (A : Matrix V V ℝ) :
       rw [hmap, Matrix.neg_mulVec, hAv, neg_smul]
   rw [realSpectralRadius_def, realSpectralRadius_def, spectralRadius_eq_of_unital,
     spectralRadius_eq_of_unital, hspec, iSup_image]
-  simp only [nnNorm_neg]
+  simp only [eNorm_neg]
 
 /-- Reindexing a real square matrix along an equivalence `e : V ≃ W` preserves
 `Matrix.realSpectralRadius`. -/
@@ -463,7 +463,7 @@ theorem realSpectralRadius_eq_maxEigenvalue_skewSymmBlockMatrix [Nonempty V] {S 
       have hnorm : ‖z‖ ≤ hM.maxEigenvalue := by
         rw [hz_eq, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]
         exact abs_le.mpr ⟨by linarith, h1⟩
-      rw [ENNReal.coe_nnreal_eq, coe_nnNorm]
+      rw [eNorm_eq_nnNorm, ENNReal.coe_nnreal_eq, coe_nnNorm]
       exact ENNReal.ofReal_le_ofReal hnorm
     exact (ENNReal.ofReal_le_ofReal_iff hM_nonneg).mp hof
   · obtain ⟨u, hu1, hMu⟩ := hM.exists_unit_eigenvector_maxEigenvalue

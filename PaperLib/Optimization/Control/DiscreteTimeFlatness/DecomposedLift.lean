@@ -223,10 +223,10 @@ theorem StateForwardFlat.lift_decomposed {n₁ m₂ m₁ μ : ℕ}
   -- Continuous linear projections from `ShiftJet (m₁ + m₂) 0 (R₂ - 1)` to `y_hat` and `y_tilde`.
   let proj_hat_u : ShiftJet (m₁ + m₂) (fun _ ↦ (0 : ℤ)) (fun k ↦ (R₂ k : ℤ) - 1) →L[ℝ]
       ShiftJet m_hat (fun _ ↦ (0 : ℤ)) (fun j ↦ (R₂_hat j : ℤ)) :=
-    { toFun := fun w idx ↦ w ⟨e_m (Fin.castAdd μ idx.1), idx.2.1,
-        ⟨idx.2.2.1, by
+    { toFun := fun w idx ↦ w ⟨e_m (Fin.castAdd μ idx.1), idx.2.val,
+        ⟨idx.2.property.1, by
           dsimp only; rw [hR₂_hat_eq]
-          have h2 : idx.2.1 ≤ (R₂_hat idx.1 : ℤ) := idx.2.2.2
+          have h2 : idx.2.val ≤ (R₂_hat idx.1 : ℤ) := idx.2.property.2
           push_cast; omega⟩⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl

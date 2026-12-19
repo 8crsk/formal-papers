@@ -56,6 +56,11 @@ Seidel and adjacency eigenvalues for finite simple graphs on top of the canonica
   `SimpleGraph.seidelEnergy_starGraph_fin_four`,
   `SimpleGraph.seidelSwitch_starGraph_fin_four_ne_self`,
   `SimpleGraph.seidelEnergy_seidelSwitch_starGraph_fin_four`.
+
+## References
+
+* M. Einollahzadeh, M. A. Nematollahi, *An improved lower bound for the Seidel energy of tree
+  graphs*, arXiv:2109.04826 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,7 +198,7 @@ private lemma posSemidef_allOnes {V : Type*} :
     (Matrix.of (fun _ _ : V ↦ (1 : ℝ))).PosSemidef := by
   rw [allOnes_eq_conjTranspose_mul]; exact Matrix.posSemidef_conjTranspose_mul_self _
 
-private lemma rank_allOnes_le_one {V : Type*} [Fintype V] :
+private lemma rank_allOnes_le_one {V : Type*} [Finite V] :
     (Matrix.of (fun _ _ : V ↦ (1 : ℝ))).rank ≤ 1 :=
   (Matrix.rank_le_iff_exists_eq_mul _ 1).mpr ⟨_, _, allOnes_eq_conjTranspose_mul⟩
 

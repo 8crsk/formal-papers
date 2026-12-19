@@ -3,12 +3,11 @@ module
 public import PaperLib.Probability.LogSobolev.Tensorization
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.Probability.Concentration.Poincare.Constant
-public import TauCeti.Probability.Concentration.Poincare.Linear
+public import Mathlib.Probability.Moments.CovarianceBilin
 
 import PaperLib.Probability.Concentration.GaussianHolder
 import PaperLib.Probability.LogSobolev.Gaussian
-import TauCeti.Probability.Concentration.Poincare.Lipschitz
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 
 /-!
 # Rothaus Linearization, Holley–Stroock Perturbations, and Otto–Reznikoff Diagonal Dominance
@@ -44,7 +43,12 @@ real normed spaces and general measurable spaces:
 ## Main declarations
 
 * `MeasureTheory.Measure.LogSobolevInequality.toPoincareInequality`,
+  `MeasureTheory.Measure.poincareConstant`, `MeasureTheory.Measure.poincareConstant_def`,
+  `MeasureTheory.Measure.PoincareInequality.poincareConstant_le`,
+  `MeasureTheory.Measure.poincareConstant_le_iff`,
+  `MeasureTheory.Measure.PoincareInequality.covarianceBilin_self_le`,
   `MeasureTheory.Measure.LogSobolevInequality.covarianceBilin_self_le`,
+  `MeasureTheory.Measure.PoincareInequality.variance_le_of_lipschitzWith`,
   `MeasureTheory.Measure.LogSobolevInequality.variance_le_of_lipschitzWith`,
   `MeasureTheory.Measure.poincareConstant_le_logSobolevConstant`: Rothaus linearization and
   consequences.
@@ -87,45 +91,28 @@ section SmoothSaturation
 
 private noncomputable def satBumpHS (u : ℝ) : ℝ :=
   Real.smoothTransition (2 - u) * Real.smoothTransition (2 + u)
-
 private lemma satBumpHS_apply (u : ℝ) :
     satBumpHS u = Real.smoothTransition (2 - u) * Real.smoothTransition (2 + u) := rfl
-
-private lemma contDiff_satBumpHS : ContDiff ℝ ∞ satBumpHS := by
-  have h : satBumpHS = fun u ↦ Real.smoothTransition (2 - u) * Real.smoothTransition (2 + u) :=
-    rfl
-  rw [h]
-  exact (Real.smoothTransition.contDiff.comp (by fun_prop)).mul
+private lemma contDiff_satBumpHS : ContDiff ℝ ∞ satBumpHS :=
+  (Real.smoothTransition.contDiff.comp (by fun_prop)).mul
     (Real.smoothTransition.contDiff.comp (by fun_prop))
-
 private lemma satBumpHS_nonneg (u : ℝ) : 0 ≤ satBumpHS u :=
   mul_nonneg (Real.smoothTransition.nonneg _) (Real.smoothTransition.nonneg _)
-
-private lemma satBumpHS_le_one (u : ℝ) : satBumpHS u ≤ 1 := by
-  calc satBumpHS u = Real.smoothTransition (2 - u) * Real.smoothTransition (2 + u) := rfl
-    _ ≤ 1 * 1 := mul_le_mul (Real.smoothTransition.le_one _) (Real.smoothTransition.le_one _)
-        (Real.smoothTransition.nonneg _) zero_le_one
-    _ = 1 := one_mul 1
-
+private lemma satBumpHS_le_one (u : ℝ) : satBumpHS u ≤ 1 :=
+  (mul_le_mul (Real.smoothTransition.le_one _) (Real.smoothTransition.le_one _)
+    (Real.smoothTransition.nonneg _) zero_le_one).trans_eq (one_mul 1)
 private lemma satBumpHS_even (u : ℝ) : satBumpHS (-u) = satBumpHS u := by
   rw [satBumpHS_apply, satBumpHS_apply, sub_neg_eq_add, show 2 + -u = 2 - u by ring, mul_comm]
-
 private lemma satBumpHS_eq_one_of_abs_le_one {u : ℝ} (hu : |u| ≤ 1) : satBumpHS u = 1 := by
   have hle : -1 ≤ u ∧ u ≤ 1 := abs_le.mp hu
   simp [satBumpHS_apply, Real.smoothTransition.one_of_one_le (by linarith : 1 ≤ 2 - u),
     Real.smoothTransition.one_of_one_le (by linarith : 1 ≤ 2 + u)]
-
-private noncomputable def smoothSatHS (t : ℝ) : ℝ :=
-  ∫ u in (0 : ℝ)..t, satBumpHS u
-
+private noncomputable def smoothSatHS (t : ℝ) : ℝ := ∫ u in (0 : ℝ)..t, satBumpHS u
 private lemma smoothSatHS_apply (t : ℝ) : smoothSatHS t = ∫ u in (0 : ℝ)..t, satBumpHS u := rfl
-
 private lemma hasDerivAt_smoothSatHS (t : ℝ) : HasDerivAt smoothSatHS (satBumpHS t) t :=
-  intervalIntegral.integral_hasDerivAt_right
-    (contDiff_satBumpHS.continuous.intervalIntegrable 0 t)
+  intervalIntegral.integral_hasDerivAt_right (contDiff_satBumpHS.continuous.intervalIntegrable 0 t)
     (contDiff_satBumpHS.continuous.stronglyMeasurableAtFilter _ _)
     contDiff_satBumpHS.continuous.continuousAt
-
 private lemma contDiff_smoothSatHS : ContDiff ℝ ∞ smoothSatHS :=
   contDiff_infty_iff_deriv.mpr ⟨fun t ↦ (hasDerivAt_smoothSatHS t).differentiableAt,
     by simpa [funext fun t ↦ (hasDerivAt_smoothSatHS t).deriv] using contDiff_satBumpHS⟩
@@ -642,6 +629,55 @@ theorem LogSobolevInequality.toPoincareInequality {E : Type*} [NormedAddCommGrou
       (.of_forall (tendsto_norm_fderiv_truncSatHS hf))
   exact le_of_tendsto_of_tendsto hvar (hgrad.const_mul C) (.of_forall hstep)
 
+/-- The optimal Poincaré constant of a measure `μ` on a real normed space. -/
+def poincareConstant {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    (μ : Measure E) : ℝ≥0∞ :=
+  ⨅ (C : ℝ≥0) (_ : μ.PoincareInequality C), (C : ℝ≥0∞)
+
+/-- Definitional unfolding of `poincareConstant`. -/
+theorem poincareConstant_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] (μ : Measure E) :
+    poincareConstant μ = ⨅ (C : ℝ≥0) (_ : μ.PoincareInequality C), (C : ℝ≥0∞) := by
+  rw [poincareConstant]
+
+/-- If `μ` satisfies `PoincareInequality μ C` (`C : ℝ≥0`), then `poincareConstant μ ≤ C`. -/
+theorem PoincareInequality.poincareConstant_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] {μ : Measure E} {C : ℝ≥0}
+    (hP : μ.PoincareInequality C) : poincareConstant μ ≤ C := iInf₂_le C hP
+
+/-- `poincareConstant μ ≤ C` holds if and only if `μ.PoincareInequality C`. -/
+theorem poincareConstant_le_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] {μ : Measure E} {C : ℝ≥0} :
+    poincareConstant μ ≤ C ↔ μ.PoincareInequality C := by
+  refine ⟨fun h ↦ (PoincareInequality_def _ _).mpr fun f hf hfL hdf ↦ ?_,
+    PoincareInequality.poincareConstant_le⟩
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  have hden : 0 < ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ + 1 :=
+    add_pos_of_nonneg_of_pos (integral_nonneg fun _ ↦ sq_nonneg _) zero_lt_one
+  let ε' : ℝ≥0 := ⟨ε / (∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ + 1), div_nonneg hε.le hden.le⟩
+  have hlt : poincareConstant μ < ((C + ε' : ℝ≥0) : ℝ≥0∞) :=
+    h.trans_lt (ENNReal.coe_lt_coe.mpr (lt_add_of_pos_right C (div_pos hε hden)))
+  simp only [poincareConstant, iInf_lt_iff] at hlt
+  obtain ⟨D, hPD, hDlt⟩ := hlt
+  have h1 := (hPD.mono (by exact_mod_cast (ENNReal.coe_lt_coe.mp hDlt).le :
+    (D : ℝ) ≤ C + ε')).apply f hf hfL hdf
+  have h2 : (ε' : ℝ) * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ ≤ ε :=
+    (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right zero_le_one)
+      (div_nonneg hε.le hden.le)).trans (div_mul_cancel₀ ε hden.ne').le
+  nlinarith
+
+/-- On a Borel real Hilbert space, a probability measure satisfying `PoincareInequality μ C`
+with finite second moment satisfies `covarianceBilin μ v v ≤ C * ‖v‖ ^ 2`. -/
+theorem PoincareInequality.covarianceBilin_self_le {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [IsProbabilityMeasure μ] {C : ℝ}
+    (hP : μ.PoincareInequality C) (hμ : MemLp (id : E → E) 2 μ) (v : E) :
+    covarianceBilin μ v v ≤ C * ‖v‖ ^ 2 := by
+  rw [covarianceBilin_self hμ v, show (fun u ↦ inner ℝ v u) = innerSL ℝ v from rfl]
+  simpa only [ContinuousLinearMap.fderiv, innerSL_apply_norm, integral_const, probReal_univ,
+    smul_eq_mul, one_mul] using hP.apply (innerSL ℝ v) (innerSL ℝ v).contDiff
+    ((innerSL ℝ v).comp_memLp' hμ) (by simp only [ContinuousLinearMap.fderiv]; exact memLp_const _)
+
 /-- On a Borel real Hilbert space, a probability measure satisfying `LogSobolevInequality μ C`
 with finite second moment satisfies `covarianceBilin μ v v ≤ C * ‖v‖ ^ 2`. -/
 theorem LogSobolevInequality.covarianceBilin_self_le {E : Type*} [NormedAddCommGroup E]
@@ -652,6 +688,41 @@ theorem LogSobolevInequality.covarianceBilin_self_le {E : Type*} [NormedAddCommG
   hLSI.toPoincareInequality.covarianceBilin_self_le hμ v
 
 /-- On a finite-dimensional real Borel normed space, if a probability measure `μ` satisfies
+`PoincareInequality μ C` with `0 ≤ C`, then every square-integrable `K`-Lipschitz function
+`f : E → ℝ` has `variance f μ ≤ C * (K : ℝ) ^ 2`. -/
+theorem PoincareInequality.variance_le_of_lipschitzWith {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [IsProbabilityMeasure μ] {C : ℝ} (hP : μ.PoincareInequality C)
+    (hC : 0 ≤ C) {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith K f) (hfL : MemLp f 2 μ) :
+    variance f μ ≤ C * (K : ℝ) ^ 2 := by
+  obtain ⟨g, hg_sm, _, hg_lip, hg_dom, hg_tend⟩ := hf.exists_seq_contDiff_lipschitzWith_tendsto
+  have hgn_m (n : ℕ) : AEStronglyMeasurable (g n) μ := (hg_sm n).continuous.aestronglyMeasurable
+  have hdom : MemLp (fun x ↦ |f x| + 1) 2 μ := hfL.norm.add (memLp_const 1)
+  have hgn_L (n : ℕ) : MemLp (g n) 2 μ :=
+    hdom.mono' (hgn_m n) (.of_forall fun x ↦ by simpa only [Real.norm_eq_abs] using hg_dom n x)
+  have hstep (n : ℕ) : variance (g n) μ ≤ C * (K : ℝ) ^ 2 := by
+    have hgle (x : E) : ‖fderiv ℝ (g n) x‖ ≤ K := norm_fderiv_le_of_lipschitz ℝ (hg_lip n)
+    have hgL : MemLp (fun x ↦ ‖fderiv ℝ (g n) x‖) 2 μ :=
+      MemLp.of_bound ((hg_sm n).continuous_fderiv (by simp)).norm.aestronglyMeasurable K
+        (.of_forall fun x ↦ by simpa only [Real.norm_of_nonneg (norm_nonneg _)] using hgle x)
+    exact (hP.apply (g n) (hg_sm n) (hgn_L n) hgL).trans (mul_le_mul_of_nonneg_left
+      ((integral_mono hgL.integrable_sq (integrable_const _) fun x ↦
+        pow_le_pow_left₀ (norm_nonneg _) (hgle x) 2).trans_eq (by simp)) hC)
+  have hmean : Tendsto (fun n ↦ ∫ x, g n x ∂μ) atTop (𝓝 (∫ x, f x ∂μ)) :=
+    tendsto_integral_of_dominated_convergence (fun x ↦ |f x| + 1) hgn_m (hdom.integrable one_le_two)
+      (fun n ↦ .of_forall fun x ↦ by simpa only [Real.norm_eq_abs] using hg_dom n x)
+      (.of_forall hg_tend)
+  have hsq : Tendsto (fun n ↦ ∫ x, g n x ^ 2 ∂μ) atTop (𝓝 (∫ x, f x ^ 2 ∂μ)) :=
+    tendsto_integral_of_dominated_convergence (fun x ↦ (|f x| + 1) ^ 2)
+      (fun n ↦ (hgn_m n).pow 2) hdom.integrable_sq (fun n ↦ .of_forall fun x ↦ by
+        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), ← sq_abs]
+        exact pow_le_pow_left₀ (abs_nonneg _) (hg_dom n x) 2) (.of_forall fun x ↦ (hg_tend x).pow 2)
+  have hvar : Tendsto (fun n ↦ variance (g n) μ) atTop (𝓝 (variance f μ)) := by
+    simp_rw [variance_eq_sub (hgn_L _), variance_eq_sub hfL]
+    exact hsq.sub (hmean.pow 2)
+  exact le_of_tendsto hvar (.of_forall hstep)
+
+/-- On a finite-dimensional real Borel normed space, if a probability measure `μ` satisfies
 `LogSobolevInequality μ C` with `0 ≤ C`, then every `K`-Lipschitz function `f : E → ℝ` has
 `variance f μ ≤ C * (K : ℝ) ^ 2` (with square-integrability deduced automatically via Herbst's
 exponential integrability theorem). -/
@@ -659,32 +730,9 @@ theorem LogSobolevInequality.variance_le_of_lipschitzWith {E : Type*} [NormedAdd
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {μ : Measure E} [IsProbabilityMeasure μ] {C : ℝ} (hLSI : μ.LogSobolevInequality C)
     (hC : 0 ≤ C) {K : ℝ≥0} {f : E → ℝ} (hf : LipschitzWith K f) :
-    variance f μ ≤ C * (K : ℝ) ^ 2 := by
-  let C' : ℝ≥0 := ⟨C, hC⟩
-  have hLSI' : μ.LogSobolevInequality C' := hLSI
-  have hexp_pos : Integrable (fun x ↦ Real.exp (1 * f x)) μ :=
-    hLSI'.integrable_exp_mul_of_lipschitzWith hf 1
-  have hexp_neg : Integrable (fun x ↦ Real.exp ((-1) * f x)) μ :=
-    hLSI'.integrable_exp_mul_of_lipschitzWith hf (-1)
-  have hf_memLp : MemLp f 2 μ := by
-    refine (memLp_two_iff_integrable_sq hf.continuous.aestronglyMeasurable).mpr ?_
-    refine ((hexp_pos.add hexp_neg).const_mul 2).mono'
-      (hf.continuous.pow 2).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-    have hpos : |f x| ^ 2 / 2 ≤ Real.exp |f x| := by
-      have h := Real.sum_le_exp_of_nonneg (abs_nonneg (f x)) 3
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero,
-        Nat.factorial_zero, Nat.cast_one, div_one, pow_one, Nat.factorial_one,
-        Nat.factorial_two, Nat.cast_ofNat] at h
-      linarith [abs_nonneg (f x)]
-    have hexp_abs : Real.exp |f x| ≤ Real.exp (1 * f x) + Real.exp ((-1) * f x) := by
-      rcases abs_choice (f x) with h | h <;> rw [h]
-      · simp only [one_mul]; linarith [Real.exp_pos ((-1) * f x)]
-      · simp only [neg_one_mul]; linarith [Real.exp_pos (1 * f x)]
-    change f x ^ 2 ≤ 2 * (Real.exp (1 * f x) + Real.exp (-1 * f x))
-    rw [← sq_abs]
-    linarith
-  exact hLSI.toPoincareInequality.variance_le_of_lipschitzWith hC hf hf_memLp
+    variance f μ ≤ C * (K : ℝ) ^ 2 :=
+  hLSI.toPoincareInequality.variance_le_of_lipschitzWith hC hf
+    (by simpa using hLSI.memLp_of_lipschitzWith hf (2 : ℝ≥0))
 
 /-- On any real normed space, the optimal Poincaré constant of a probability measure is at most
 its optimal logarithmic Sobolev constant: `poincareConstant μ ≤ logSobolevConstant μ`. -/
@@ -790,7 +838,7 @@ theorem entropy_tilted_le_div {α : Type*} [MeasurableSpace α] {μ : Measure α
   rcases hm0.eq_or_lt with hm | hm
   · have hg_ae0 : g =ᵐ[μ] 0 := (integral_eq_zero_iff_of_nonneg_ae hg0 hg).mp hm.symm
     have hg_ae0_t : g =ᵐ[μ.tilted V] 0 := (tilted_absolutelyContinuous μ V).ae_eq hg_ae0
-    rw [entropy_congr_ae hg_ae0_t, entropy_congr_ae hg_ae0]
+    rw [entropy_congr_ae (μ.tilted V) hg_ae0_t, entropy_congr_ae μ hg_ae0]
     simp [entropy_def]
   · have hdef_int : Integrable (fun x ↦ entropyDefect (∫ y, g y ∂μ) (g x)) μ :=
       integrable_entropyDefect hg hglog (∫ y, g y ∂μ)
@@ -839,7 +887,7 @@ theorem entropy_tilted_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
     rw [Real.exp_sub]
     exact div_le_div_of_nonneg_left (Real.exp_pos b).le (Real.exp_pos a) hZa
   exact (entropy_tilted_le_div hVm (hV.mono fun _ hx ↦ hx.2) hg0 hg hglog).trans
-    (mul_le_mul_of_nonneg_right hdiv (entropy_nonneg hg0 hg hglog))
+    (mul_le_mul_of_nonneg_right hdiv (entropy_nonneg μ hg0 hg hglog))
 
 /-- **Holley–Stroock variance comparison (partition-function form)**: under `V ≤ b` `μ`-a.e.,
 `variance f (μ.tilted V) ≤ (exp b / ∫ exp V dμ) * variance f μ`. -/

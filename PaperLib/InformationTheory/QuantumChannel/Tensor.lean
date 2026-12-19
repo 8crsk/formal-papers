@@ -5,7 +5,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Partial Trace, Kronecker Products, Channel Compatibility, and No-Cloning
@@ -47,6 +47,11 @@ Tensor-product infrastructure for finite-dimensional quantum channels on matrix 
   `QuantumInformation.QuantumChannel.pauliXConj`,
   `QuantumInformation.exists_compatibleChannels_fin_two`,
   `QuantumInformation.exists_distinct_incompatibleChannels_fin_two`.
+
+## References
+
+* Arindam Mitra, Máté Farkas, *On the compatibility of quantum instruments*, arXiv:2110.00932
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,7 +71,7 @@ section PartialTrace
 def partialTraceRightLinearMap (m n : Type*) [Fintype n] :
     CStarMatrix (m × n) (m × n) ℂ →ₗ[ℂ] CStarMatrix m m ℂ where
   toFun X := ofMatrix (Matrix.partialTraceRight (ofMatrix.symm X))
-  map_add' X Y := by ext i j; simp [Finset.sum_add_distrib]
+  map_add' X Y := by ext i j; simp
   map_smul' c X := by ext i j; simp [Finset.mul_sum]
 
 /-- Definitional unfolding of `CStarMatrix.partialTraceRightLinearMap`. -/
@@ -170,7 +175,7 @@ theorem partialTraceRightCP_def (m n : Type*) [Fintype m] [Fintype n]
 def partialTraceLeftLinearMap (m n : Type*) [Fintype m] :
     CStarMatrix (m × n) (m × n) ℂ →ₗ[ℂ] CStarMatrix n n ℂ where
   toFun X := ofMatrix (Matrix.partialTraceLeft (ofMatrix.symm X))
-  map_add' X Y := by ext i j; simp [Finset.sum_add_distrib]
+  map_add' X Y := by ext i j; simp
   map_smul' c X := by ext i j; simp [Finset.mul_sum]
 
 /-- Definitional unfolding of `CStarMatrix.partialTraceLeftLinearMap`. -/

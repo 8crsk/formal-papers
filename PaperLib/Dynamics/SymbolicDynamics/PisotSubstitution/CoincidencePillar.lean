@@ -48,6 +48,9 @@ Both arguments use only standard Lean axioms.
   DOI 10.1007/978-3-0348-0903-0_2.
 * Chunqing Liu and Chuyu Liu, *Pure discrete spectrum for irreducible Pisot substitutions*
   (2026).
+* Pavol Kebis, Florian Luca, Joel Ouaknine, Andrew Scoones, James Worrell, *Transcendence for
+  Pisot Morphic Words over an Algebraic Base*, arXiv:2405.05279 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

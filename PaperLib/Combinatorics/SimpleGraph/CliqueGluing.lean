@@ -25,6 +25,11 @@ the $3$-vertex path $P_3$.
   factorization $P(H; X) P(\top_{V_1 \cap V_2}; X) = P(H[V_1]; X) P(H[V_2]; X)$.
 * `SimpleGraph.chromaticPolynomial_path_fin_three_of_clique_sep`: concrete $1$-clique overlap
   computation on the $3$-vertex path on `Fin 3` yielding $P(P_3; X) = X(X - 1)^2$.
+
+## References
+
+* Graham Farr, Kerri Morgan, *Graph polynomials: some questions on the edge*, arXiv:2406.15746
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,23 +151,25 @@ theorem chromaticPolynomial_mul_complete_of_clique_sep {V : Type u} {H : SimpleG
   refine congr_arg Nat.cast ?_
   let φ₀ : ↑S ↪ Fin q :=
     (Fintype.equivFin ↑S).toEmbedding.trans (Fin.castLEEmb (by omega : r ≤ q))
-  have hcH := natCard_coloring_eq_mul_fiber H (fun x : ↑S ↦ x.1)
-    (fun x y hne ↦ hclq x.2 y.2 (Subtype.coe_ne_coe.mpr hne)) φ₀
-  have hc₁ := natCard_coloring_eq_mul_fiber (H.induce V₁) (fun x : ↑S ↦ ⟨x.1, x.2.1⟩)
-    (fun x y hne ↦ hclq x.2 y.2 (Subtype.coe_ne_coe.mpr hne)) φ₀
-  have hc₂ := natCard_coloring_eq_mul_fiber (H.induce V₂) (fun x : ↑S ↦ ⟨x.1, x.2.2⟩)
-    (fun x y hne ↦ hclq x.2 y.2 (Subtype.coe_ne_coe.mpr hne)) φ₀
+  have hcH := natCard_coloring_eq_mul_fiber H (fun x : ↑S ↦ x.val)
+    (fun x y hne ↦ hclq x.property y.property (Subtype.coe_ne_coe.mpr hne)) φ₀
+  have hc₁ := natCard_coloring_eq_mul_fiber (H.induce V₁) (fun x : ↑S ↦ ⟨x.val, x.property.1⟩)
+    (fun x y hne ↦ hclq x.property y.property (Subtype.coe_ne_coe.mpr hne)) φ₀
+  have hc₂ := natCard_coloring_eq_mul_fiber (H.induce V₂) (fun x : ↑S ↦ ⟨x.val, x.property.2⟩)
+    (fun x y hne ↦ hclq x.property y.property (Subtype.coe_ne_coe.mpr hne)) φ₀
   have hcTop : Nat.card ((⊤ : SimpleGraph ↑S).Coloring (Fin q)) = Nat.card (↑S ↪ Fin q) :=
     Nat.card_congr (topColoringEquivEmbedding (↑S) (Fin q))
   have hglue :
-      Nat.card {c : H.Coloring (Fin q) // ∀ x : ↑S, c x.1 = φ₀ x} =
-        Nat.card {c₁ : (H.induce V₁).Coloring (Fin q) // ∀ x : ↑S, c₁ ⟨x.1, x.2.1⟩ = φ₀ x} *
-          Nat.card {c₂ : (H.induce V₂).Coloring (Fin q) // ∀ x : ↑S, c₂ ⟨x.1, x.2.2⟩ = φ₀ x} := by
+      Nat.card {c : H.Coloring (Fin q) // ∀ x : ↑S, c x.val = φ₀ x} =
+        Nat.card {c₁ : (H.induce V₁).Coloring (Fin q) // ∀ x : ↑S, c₁ ⟨x.val, x.property.1⟩ =
+            φ₀ x} *
+          Nat.card {c₂ : (H.induce V₂).Coloring (Fin q) // ∀ x : ↑S, c₂ ⟨x.val, x.property.2⟩ =
+              φ₀ x} := by
     rw [← Nat.card_prod]
     refine Nat.card_congr
       { toFun := fun ⟨c, hc⟩ ↦
-          (⟨Coloring.mk (fun x ↦ c x.1) fun hadj ↦ c.valid hadj, hc⟩,
-           ⟨Coloring.mk (fun x ↦ c x.1) fun hadj ↦ c.valid hadj, hc⟩)
+          (⟨Coloring.mk (fun x ↦ c x.val) fun hadj ↦ c.valid hadj, hc⟩,
+           ⟨Coloring.mk (fun x ↦ c x.val) fun hadj ↦ c.valid hadj, hc⟩)
         invFun := fun ⟨⟨c₁, hc₁⟩, ⟨c₂, hc₂⟩⟩ ↦
           let fn : V → Fin q := fun v ↦
             if hv₁ : v ∈ V₁ then c₁ ⟨v, hv₁⟩
@@ -180,7 +187,7 @@ theorem chromaticPolynomial_mul_complete_of_clique_sep {V : Type u} {H : SimpleG
                exact c₁.valid hadj
              · rw [hfn₂ x hx₂, hfn₂ y hy₂]
                exact c₂.valid hadj,
-           fun x ↦ (hfn₁ x.1 x.2.1).trans (hc₁ x)⟩
+           fun x ↦ (hfn₁ x.val x.property.1).trans (hc₁ x)⟩
         left_inv := fun ⟨c, _⟩ ↦
           Subtype.ext <| DFunLike.ext _ _ fun v ↦ by
             change (if _ : v ∈ V₁ then c v else c v) = c v

@@ -108,11 +108,11 @@ theorem chiSqDiv_pi_const_le_exp_sub_one (n : ℕ) (μ ν : Measure α)
       sub_add_cancel]
   rw [hrhs]
   calc (chiSqDiv μ ν + 1) ^ n
-      ≤ (ENNReal.ofReal c + 1) ^ n := pow_le_pow_left' (add_le_add_left hχ 1) n
+      ≤ (ENNReal.ofReal c + 1) ^ n := by gcongr
     _ = ENNReal.ofReal ((c + 1) ^ n) := by rw [hc1, ENNReal.ofReal_pow (by positivity)]
     _ ≤ ENNReal.ofReal (Real.exp ((n : ℝ) * c)) := ENNReal.ofReal_le_ofReal <|
         (pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp c) n).trans_eq
-          (Real.exp_nat_mul c n).symm
+          (Real.exp_natCast_mul n c).symm
 
 /-- Cauchy–Schwarz bound on normalized total-variation distance via Pearson $\chi^2$-divergence. -/
 theorem probTvDist_le_half_sqrt_chiSqDiv (μ ν : Measure α)

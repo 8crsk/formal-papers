@@ -90,6 +90,11 @@ encoded cleanly on natural numbers via geometric sums
   `PaperLib.Nat.not_isGoormaghtighSolution_three_of_odd`,
   `PaperLib.Nat.eq_of_geom_sum_three_eq_geom_sum_of_three_le`,
   `PaperLib.Nat.eq_of_geom_sum_three_eq_geom_sum_of_odd`
+
+## References
+
+* Satvik Beri, Joshua Zelinsky, *On near superperfect numbers, the Goormaghtigh conjecture, and
+  Mertens' theorem*, arXiv:2505.08160 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

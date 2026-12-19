@@ -68,6 +68,8 @@ uniform squarefree, prime-power, large-prime-factor, and odd-prime consequences 
   rnag048, DOI `10.1093/imrn/rnag048`.
 - H. Niederreiter, *"Dyadic fractions with small partial quotients"*, *Monatshefte für
   Mathematik* 101 (1986), 309–315, DOI `10.1007/bf01559394`.
+- Nikita Shulga, *Radical bound for Zaremba's conjecture*, arXiv:2310.09801 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

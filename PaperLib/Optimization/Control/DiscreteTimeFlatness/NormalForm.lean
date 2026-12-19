@@ -52,7 +52,7 @@ theorem exists_subframe_of_spanning {E : Type*} [NormedAddCommGroup E] [NormedSp
     rw [Subtype.range_coe_subtype, Set.ofPred_mem_eq, hs_eq, hdim p₀ hp₀] at hfr
     exact hfr.symm
   let es : Fin d ≃ s := (Fintype.equivFinOfCardEq hcard).symm
-  have hchoose : ∀ i : Fin d, ∃ j : Fin r, v j p₀ = (es i : E) := fun i ↦ hs_sub (es i).2
+  have hchoose : ∀ i : Fin d, ∃ j : Fin r, v j p₀ = (es i : E) := fun i ↦ hs_sub (es i).property
   let ι : Fin d → Fin r := fun i ↦ (hchoose i).choose
   have hι_eq : ∀ i : Fin d, v (ι i) p₀ = (es i : E) := fun i ↦ (hchoose i).choose_spec
   have hli0 : LinearIndependent ℝ (fun i : Fin d ↦ v (ι i) p₀) := by
@@ -91,7 +91,7 @@ theorem exists_subframe_of_spanning {E : Type*} [NormedAddCommGroup E] [NormedSp
     have hT_on : ContinuousOn T U := by
       have hterm : ∀ i : Fin d, ContinuousOn (fun p ↦ (proj i).smulRight (v (ι i) p)) U :=
         fun i ↦
-          (ContinuousLinearMap.smulRightL ℝ (Fin d → ℝ) E (proj i)).continuous.comp_continuousOn
+          (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Fin d → ℝ) E (proj i)).continuous.comp_continuousOn
             (hv_cont (ι i))
       have hsum : ∀ F : Finset (Fin d),
           ContinuousOn (fun p ↦ ∑ i ∈ F, (proj i).smulRight (v (ι i) p)) U := by
@@ -803,38 +803,38 @@ theorem ker_rank_f1_eq {n₁ m₂ m₁ μ : ℕ}
   let K_sm := LinearMap.ker (fderiv ℝ (fun s : (Fin m₂ → ℝ) × (Fin m₁ → ℝ) ↦
     f₁ x₁ s.1 s.2) (x₂, u₁) : ((Fin m₂ → ℝ) × (Fin m₁ → ℝ)) →ₗ[ℝ] (Fin n₁ → ℝ))
   let e_ker : ↥K_big ≃ₗ[ℝ] ↥K_sm :=
-    { toFun := fun v ↦ ⟨(splitRight v.1.1, splitLeft v.1.2), by
-        have hv1 : splitLeft v.1.1 = 0 := by have hm := v.2.2; rw [hE1_q] at hm; exact hm
-        have hv_eq : v.1 = (Fin.append 0 (splitRight v.1.1),
-            Fin.append (splitLeft v.1.2) (splitRight v.1.2)) :=
+    { toFun := fun v ↦ ⟨(splitRight v.val.1, splitLeft v.val.2), by
+        have hv1 : splitLeft v.val.1 = 0 := by have hm := v.property.2; rw [hE1_q] at hm; exact hm
+        have hv_eq : v.val = (Fin.append 0 (splitRight v.val.1),
+            Fin.append (splitLeft v.val.2) (splitRight v.val.2)) :=
           Prod.ext (by rw [← hv1, append_split]) (append_split _).symm
-        have hker0 : fderiv ℝ P_dec.f.uncurry q v.1 = 0 := v.2.1
+        have hker0 : fderiv ℝ P_dec.f.uncurry q v.val = 0 := v.property.1
         rw [hv_eq, hfd_decomp] at hker0
         simpa [K_sm, LinearMap.mem_ker, splitLeft_append] using congrArg splitLeft hker0⟩
       invFun := fun w ↦
         let du₂ := L_f2_u2.symm (- fderiv ℝ (fun s : (Fin m₂ → ℝ) × (Fin m₁ → ℝ) ↦
-          f₂ x₁ s.1 s.2 u₂₀) (x₂, u₁) w.1)
-        ⟨(Fin.append 0 w.1.1, Fin.append w.1.2 du₂), ⟨by
+          f₂ x₁ s.1 s.2 u₂₀) (x₂, u₁) w.val)
+        ⟨(Fin.append 0 w.val.1, Fin.append w.val.2 du₂), ⟨by
           change fderiv ℝ P_dec.f.uncurry q _ = 0
           rw [hfd_decomp, show fderiv ℝ (fun s : (Fin m₂ → ℝ) × (Fin m₁ → ℝ) ↦
-            f₁ x₁ s.1 s.2) (x₂, u₁) w.1 = 0 from w.2]
+            f₁ x₁ s.1 s.2) (x₂, u₁) w.val = 0 from w.property]
           simp only [du₂, LinearEquiv.apply_symm_apply, add_neg_cancel]
           ext i; refine Fin.addCases (fun _ ↦ by simp) (fun _ ↦ by simp) i,
-          by rw [hE1_q]; change splitLeft (Fin.append 0 w.1.1) = 0; exact splitLeft_append _ _⟩⟩
+          by rw [hE1_q]; change splitLeft (Fin.append 0 w.val.1) = 0; exact splitLeft_append _ _⟩⟩
       map_add' := fun _ _ ↦ by ext <;> simp
       map_smul' := fun _ _ ↦ by ext <;> simp
       left_inv := fun v ↦ by
-        have hv1 : splitLeft v.1.1 = 0 := by have hm := v.2.2; rw [hE1_q] at hm; exact hm
-        have hv_eq : v.1 = (Fin.append 0 (splitRight v.1.1),
-            Fin.append (splitLeft v.1.2) (splitRight v.1.2)) :=
+        have hv1 : splitLeft v.val.1 = 0 := by have hm := v.property.2; rw [hE1_q] at hm; exact hm
+        have hv_eq : v.val = (Fin.append 0 (splitRight v.val.1),
+            Fin.append (splitLeft v.val.2) (splitRight v.val.2)) :=
           Prod.ext (by rw [← hv1, append_split]) (append_split _).symm
-        have hker0 : fderiv ℝ P_dec.f.uncurry q v.1 = 0 := v.2.1
+        have hker0 : fderiv ℝ P_dec.f.uncurry q v.val = 0 := v.property.1
         rw [hv_eq, hfd_decomp] at hker0
         have hR := congrArg splitRight hker0
         simp only [splitRight_append, map_zero] at hR
         have hdu2 : L_f2_u2.symm (- fderiv ℝ (fun s : (Fin m₂ → ℝ) × (Fin m₁ → ℝ) ↦
-            f₂ x₁ s.1 s.2 u₂₀) (x₂, u₁) (splitRight v.1.1, splitLeft v.1.2)) =
-            splitRight v.1.2 :=
+            f₂ x₁ s.1 s.2 u₂₀) (x₂, u₁) (splitRight v.val.1, splitLeft v.val.2)) =
+            splitRight v.val.2 :=
           L_f2_u2.symm_apply_eq.mpr (eq_neg_of_add_eq_zero_right hR).symm
         apply Subtype.ext
         exact Prod.ext (by dsimp only; rw [← hv1, append_split])

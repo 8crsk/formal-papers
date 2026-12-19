@@ -10,7 +10,7 @@ public import Mathlib.Data.Matrix.Block
 import PaperLib.Analysis.Matrix.SpectralPseudoinverse
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Data.Matrix.ColumnRowPartitioned
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
@@ -77,6 +77,11 @@ with monotonicity (data-processing inequality) under finite-dimensional quantum 
   `QuantumInformation.QuantumChannel.buresDist_le`.
 - `Matrix.exists_uhlmannFidelity_not_jointlyConcave_fin_three`,
   `QuantumInformation.exists_quantumChannel_strict_fidelity_increase_fin_two`.
+
+## References
+
+* Mohammad Aamir Sohail, Mohsen Heidari, S. Sandeep Pradhan, *Quantum Natural Stochastic
+  Pairwise Coordinate Descent*, arXiv:2407.13858 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

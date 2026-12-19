@@ -33,6 +33,11 @@ every finite forest and every finite tree is outerplanar
 - `SimpleGraph.isNoncrossingOrdering_pathGraph`, `SimpleGraph.isOuterplanar_starGraph`,
   `SimpleGraph.not_exists_isNoncrossingOrdering_completeGraph_fin4`:
   concrete positive and negative sharpness witnesses.
+
+## References
+
+* Arsen Hambardzumyan, Levon Muradyan, *On interval edge-colorings of planar graphs*,
+  arXiv:2303.11466 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

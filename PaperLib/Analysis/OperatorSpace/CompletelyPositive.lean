@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.Analysis.CStarAlgebra.Hom
+
 public import PaperLib.Analysis.OperatorSpace.CStarAlgebra
 public import PaperLib.Analysis.OperatorSpace.Choi
 public import PaperLib.Analysis.OperatorSpace.CompletelyBounded
@@ -34,8 +36,7 @@ and matrix transposition:
   `CStarAlgebra.exists_not_isCStarOperatorSpace`: compatibility mixin, canonical instances for `ℂ`,
   `H →L[ℂ] H`, `A × B`, `∀ i, A i`, and `CStarAlgebra.instOperatorSpace`, and negative witness on
   $M_2(\mathbb{C})$.
-- `NonUnitalStarAlgHom.toContinuousLinearMap`,
-  `NonUnitalStarAlgHom.isCompleteContraction_toContinuousLinearMap`,
+- `NonUnitalStarAlgHom.isCompleteContraction_toContinuousLinearMap`,
   `NonUnitalStarAlgHom.isCompleteLinearIsometry_toContinuousLinearMap`,
   `NonUnitalStarAlgHom.isCompleteLinearIsometry_representation`: complete contractivity of
   non-unital $\star$-homomorphisms and complete isometry of faithful $\star$-representations.
@@ -136,22 +137,19 @@ namespace NonUnitalStarAlgHom
 section CStarHom
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
-/-- Any non-unital $\star$-algebra homomorphism between complex C⋆-algebras bundled as a
-continuous $\mathbb{C}$-linear map. -/
-def toContinuousLinearMap (π : A →⋆ₙₐ[ℂ] B) : A →L[ℂ] B :=
-  ContinuousLinearMap.mk (π : A →ₗ[ℂ] B)
-
 /-- Explicit linear-map characterization of `NonUnitalStarAlgHom.toContinuousLinearMap`. -/
 theorem toContinuousLinearMap_def (π : A →⋆ₙₐ[ℂ] B) :
-    (π.toContinuousLinearMap : A →ₗ[ℂ] B) = (π : A →ₗ[ℂ] B) := rfl
+    (π.toContinuousLinearMap : A →ₗ[ℂ] B) = (π : A →ₗ[ℂ] B) :=
+  LinearMap.ext fun a ↦ congrFun (coe_toContinuousLinearMap π) a
 
 /-- Coercion from `A →⋆ₙₐ[ℂ] B` to `A →L[ℂ] B`. -/
 scoped instance instCoeToContinuousLinearMap : CoeOut (A →⋆ₙₐ[ℂ] B) (A →L[ℂ] B) :=
   ⟨toContinuousLinearMap⟩
 
 /-- Pointwise evaluation of `π.toContinuousLinearMap` agrees with `π`. -/
-@[simp, grind =] theorem toContinuousLinearMap_apply (π : A →⋆ₙₐ[ℂ] B) (a : A) :
-    π.toContinuousLinearMap a = π a := rfl
+@[grind =] theorem toContinuousLinearMap_apply (π : A →⋆ₙₐ[ℂ] B) (a : A) :
+    π.toContinuousLinearMap a = π a :=
+  congrFun (coe_toContinuousLinearMap π) a
 
 private lemma conjTranspose_mul_map_eq_mapₙₐ (π : A →⋆ₙₐ[ℂ] B) {m n : ℕ}
     (x : Matrix (Fin m) (Fin n) A) :

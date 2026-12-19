@@ -6,7 +6,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
-import TauCeti.Analysis.Complex.ParameterSeries
+import TauCeti.Analysis.Complex.Parameter.Deriv
+import TauCeti.Analysis.Complex.Parameter.Series
 
 /-!
 # Zero-Free Disk and Second-Order Cluster Expansion of the Chromatic Polynomial
@@ -69,6 +70,11 @@ standard Lean axioms:
   `SimpleGraph.reducedChromaticPolynomial_top_fin_three`,
   `SimpleGraph.reducedChromaticPolynomial_pathGraph_three`,
   `SimpleGraph.aeval_chromaticPolynomial_top_lt_pathGraph_three_at_36`.
+
+## References
+
+* Hong Liu, Guorui Ma, Yangrui Xiang, Zhifei Yan, *The sharp threshold for rainbow stackings of
+  random edge‐colourings*, arXiv:2606.31376 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -286,8 +292,8 @@ private lemma mem_induceEdgeFinset {G : SimpleGraph V} {U : Finset V} {e : Sym2 
     induction e₀ using Sym2.ind with | _ a b =>
     refine ⟨he₀, fun v hv ↦ ?_⟩
     rcases Sym2.mem_iff.mp hv with rfl | rfl
-    · exact a.2
-    · exact b.2
+    · exact a.property
+    · exact b.property
   · rintro ⟨heG, hU⟩
     induction e using Sym2.ind with | _ a b =>
     exact ⟨s(⟨a, hU a (Sym2.mem_mk_left a b)⟩, ⟨b, hU b (Sym2.mem_mk_right a b)⟩), heG, rfl⟩
@@ -359,7 +365,7 @@ private lemma connectedSpanningAlternatingSum_induce_eq_sum (G : SimpleGraph V) 
 private lemma reachable_induce_iff {U : Finset V} {F : Finset (Sym2 V)}
     (hF : ∀ e ∈ F, ∀ v ∈ e, v ∈ U) (x y : (U : Set V)) :
     ((fromEdgeSet (F : Set (Sym2 V))).induce (U : Set V)).Reachable x y ↔
-      (fromEdgeSet (F : Set (Sym2 V))).Reachable x.1 y.1 := by
+      (fromEdgeSet (F : Set (Sym2 V))).Reachable x.val y.val := by
   refine ⟨?_, fun ⟨p⟩ ↦ ?_⟩
   · rintro ⟨p⟩
     induction p with
@@ -368,7 +374,7 @@ private lemma reachable_induce_iff {U : Finset V} {F : Finset (Sym2 V)}
   · suffices ∀ (a b : V), (fromEdgeSet (F : Set (Sym2 V))).Walk a b →
         ∀ (ha : a ∈ U) (hb : b ∈ U),
           ((fromEdgeSet (F : Set (Sym2 V))).induce (U : Set V)).Reachable ⟨a, ha⟩ ⟨b, hb⟩ from
-      this x.1 y.1 p x.2 y.2
+      this x.val y.val p x.property y.property
     intro a b q
     induction q with
     | nil => intro ha _; exact .rfl
@@ -419,7 +425,7 @@ private lemma subCompCount_eq_one_iff {S : Finset V} {u : V} (huS : u ∈ S) {F�
     have h2 := hc₀ (H.connectedComponentMk ⟨v, hvS⟩)
     exact (reachable_induce_iff hF₁ u₀ ⟨v, hvS⟩).mp (ConnectedComponent.exact (h1.trans h2.symm))
   · refine c.ind fun w ↦ ConnectedComponent.sound ?_
-    exact ((reachable_induce_iff hF₁ u₀ w).mpr (hall w.1 w.2)).symm
+    exact ((reachable_induce_iff hF₁ u₀ w).mpr (hall w.val w.property)).symm
 
 private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S ⊆ W) {u : V}
     (huS : u ∈ S) {F₁ F₂ : Finset (Sym2 V)} (hF₁ : ∀ e ∈ F₁, ∀ v ∈ e, v ∈ S)
@@ -441,17 +447,17 @@ private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S �
   let toSum : HW.ConnectedComponent → Unit ⊕ H₂.ConnectedComponent :=
     ConnectedComponent.lift
       (fun w : (W : Set V) ↦
-        if hwS : w.1 ∈ S then Sum.inl ()
-        else Sum.inr (H₂.connectedComponentMk ⟨w.1, Finset.mem_sdiff.mpr ⟨w.2, hwS⟩⟩))
+        if hwS : w.val ∈ S then Sum.inl ()
+        else Sum.inr (H₂.connectedComponentMk ⟨w.val, Finset.mem_sdiff.mpr ⟨w.property, hwS⟩⟩))
       (fun a b p _ ↦ by
         have hr := (reachable_induce_iff hFW a b).mp p.reachable
-        by_cases haS : a.1 ∈ S
-        · rcases (reachable_union_iff_of_sep hF₁ hF₂_notS haS b.1).mp hr with ⟨hbS, _⟩
+        by_cases haS : a.val ∈ S
+        · rcases (reachable_union_iff_of_sep hF₁ hF₂_notS haS b.val).mp hr with ⟨hbS, _⟩
           simp [haS, hbS]
-        · have haWS : a.1 ∈ W \ S := Finset.mem_sdiff.mpr ⟨a.2, haS⟩
+        · have haWS : a.val ∈ W \ S := Finset.mem_sdiff.mpr ⟨a.property, haS⟩
           have hr' : (fromEdgeSet (((F₂ ∪ F₁ : Finset (Sym2 V)) : Set (Sym2 V)))).Reachable
-              a.1 b.1 := by simpa [Finset.union_comm] using hr
-          rcases (reachable_union_iff_of_sep hF₂ hF₁_notWS haWS b.1).mp hr' with ⟨hbWS, hr₂⟩
+              a.val b.val := by simpa [Finset.union_comm] using hr
+          rcases (reachable_union_iff_of_sep hF₂ hF₁_notWS haWS b.val).mp hr' with ⟨hbWS, hr₂⟩
           simp only [haS, (Finset.mem_sdiff.mp hbWS).2, ↓reduceDIte, Sum.inr.injEq]
           exact ConnectedComponent.sound ((reachable_induce_iff hF₂ _ _).mpr hr₂))
   let fromSum : Unit ⊕ H₂.ConnectedComponent → HW.ConnectedComponent := fun x ↦
@@ -459,7 +465,7 @@ private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S �
     | Sum.inl () => HW.connectedComponentMk uW
     | Sum.inr c => c.lift
         (fun z : ((W \ S : Finset V) : Set V) ↦
-          HW.connectedComponentMk ⟨z.1, (Finset.mem_sdiff.mp z.2).1⟩)
+          HW.connectedComponentMk ⟨z.val, (Finset.mem_sdiff.mp z.property).1⟩)
         (fun a b p _ ↦ by
           have hr₂ := (reachable_induce_iff hF₂ a b).mp p.reachable
           have hr := hr₂.mono
@@ -471,14 +477,15 @@ private lemma subCompCount_union_eq [DecidableEq V] {W S : Finset V} (hSW : S �
       left_inv := fun c ↦ c.ind fun w ↦ by
         simp only [toSum, ConnectedComponent.lift_mk]
         split_ifs with hwS
-        · have hr := (hall₁ w.1 hwS).mono
+        · have hr := (hall₁ w.val hwS).mono
             (fromEdgeSet_mono (Finset.coe_subset.mpr (Finset.subset_union_left (s₂ := F₂))))
           exact ConnectedComponent.sound ((reachable_induce_iff hFW uW w).mpr hr)
         · rfl
       right_inv := fun x ↦ by
         cases x with
         | inl u_unit => cases u_unit; simp [fromSum, toSum, uW, huS]
-        | inr c => refine c.ind fun z ↦ by simp [fromSum, toSum, (Finset.mem_sdiff.mp z.2).2] }
+        | inr c =>
+          refine c.ind fun z ↦ by simp [fromSum, toSum, (Finset.mem_sdiff.mp z.property).2] }
   rw [Nat.card_congr hequiv, Nat.card_sum, Nat.card_unique]
 
 /-- **Root-component cluster recurrence** for `SimpleGraph.reducedChromaticPolynomial` on induced
@@ -684,7 +691,8 @@ private noncomputable def evalReducedInduce {V : Type*} (G : SimpleGraph V) (W :
 private lemma evalReducedInduce_empty {V : Type*} (G : SimpleGraph V) (z : ℂ) :
     evalReducedInduce G ∅ z = 1 := by
   unfold evalReducedInduce
-  rw [@reducedChromaticPolynomial_of_isEmpty _ _ ⟨fun x ↦ Finset.notMem_empty x.1 x.2⟩ _, map_one]
+  rw [@reducedChromaticPolynomial_of_isEmpty _ _ ⟨fun x ↦ Finset.notMem_empty x.val x.property⟩ _,
+    map_one]
 
 private lemma evalReducedInduce_univ {V : Type*} [Fintype V] (G : SimpleGraph V) (z : ℂ) :
     evalReducedInduce G Finset.univ z = Polynomial.aeval z G.reducedChromaticPolynomial := by
@@ -733,7 +741,7 @@ private lemma one_add_mul_pow_le_ten_sevenths {Δ : ℕ} (hΔ : 1 ≤ Δ) {d : �
       ≤ (Real.exp ((10 / 7 : ℝ) * x)) ^ d :=
         pow_le_pow_left₀ (by positivity)
           (by linarith [Real.add_one_le_exp ((10 / 7 : ℝ) * x)]) d
-    _ = Real.exp ((d : ℝ) * ((10 / 7 : ℝ) * x)) := (Real.exp_nat_mul _ d).symm
+    _ = Real.exp ((d : ℝ) * ((10 / 7 : ℝ) * x)) := (Real.exp_natCast_mul d _).symm
     _ ≤ Real.exp (2 / 7 : ℝ) := Real.exp_le_exp.mpr hmul
     _ ≤ 10 / 7 := hexp_le.trans (by norm_num)
 
@@ -845,7 +853,7 @@ private lemma evalReducedInduce_ratio_bound_aux {V : Type*} [Finite V] [Decidabl
     refine ⟨?_, hratio_all⟩
     by_cases hW0 : W = ∅
     · subst hW0; rw [evalReducedInduce_empty]; exact one_ne_zero
-    · obtain ⟨u₀, hu₀⟩ := Finset.nonempty_iff_ne_empty.mpr hW0
+    · obtain ⟨u₀, hu₀⟩ := Finset.ne_empty_iff_nonempty.mp hW0
       have hge := four_sevenths_le_norm_of_sub_one_le (hratio_all u₀ hu₀)
       intro hzero; rw [hzero, zero_div, norm_zero] at hge; linarith
 
@@ -910,7 +918,8 @@ private lemma aeval_reducedChromaticPolynomial_induce_real_pos {V : Type*} [Fini
   have hz : ‖(x : ℂ)‖ ≤ 4 / (35 * (Δ : ℝ)) := by simpa [Complex.norm_real] using hx
   induction W using Finset.induction_on with
   | empty =>
-    rw [@reducedChromaticPolynomial_of_isEmpty _ _ ⟨fun v ↦ Finset.notMem_empty v.1 v.2⟩ _, map_one]
+    rw [@reducedChromaticPolynomial_of_isEmpty _ _
+      ⟨fun v ↦ Finset.notMem_empty v.val v.property⟩ _, map_one]
     exact zero_lt_one
   | @insert u W' huW' ih =>
     have hratio := (evalReducedInduce_ratio_bound_aux G hΔ hdeg hz (insert u W').card

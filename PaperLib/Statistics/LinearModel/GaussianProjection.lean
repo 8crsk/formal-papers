@@ -40,6 +40,11 @@ models $Y = \mu + \sigma U$ on finite-dimensional real inner product spaces.
   Loewner-determinant Chernoff tail bounds for subspace projection differences.
 - `ProbabilityTheory.gaussianProjection_fin_six_witness`: concrete `EuclideanSpace ℝ (Fin 6)`
   non-vacuity witness exercising the F-law and linear-quadratic Chernoff bound.
+
+## References
+
+* Min-ge Xie, Peng Wang, *Repro Samples Method for Finite- and Large-Sample Inferences*,
+  arXiv:2206.06421 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -610,7 +615,7 @@ private theorem det_one_sub_smul_starProjection
       rw [Module.Basis.map_apply, Submodule.coe_prodEquivOfIsCompl',
         Module.Basis.prod_apply_inl_fst, Module.Basis.prod_apply_inl_snd,
         ZeroMemClass.coe_zero, add_zero]
-      exact (bW i).2
+      exact (bW i).property
     have hproj : W.starProjection (b (Sum.inl i)) = b (Sum.inl i) :=
       Submodule.starProjection_eq_self_iff.mpr hmem
     rw [hL_apply, hproj, sub_smul, one_smul]
@@ -620,7 +625,7 @@ private theorem det_one_sub_smul_starProjection
       rw [Module.Basis.map_apply, Submodule.coe_prodEquivOfIsCompl',
         Module.Basis.prod_apply_inr_fst, Module.Basis.prod_apply_inr_snd,
         ZeroMemClass.coe_zero, zero_add]
-      exact (bWp j).2
+      exact (bWp j).property
     have hproj : W.starProjection (b (Sum.inr j)) = 0 :=
       (W.starProjection_apply_eq_zero_iff).mpr hmem
     rw [hL_apply, hproj, smul_zero, sub_zero]

@@ -79,6 +79,11 @@ Every declaration in this module is proved under standard Lean axioms (`propext`
     threshold-sharpness counterexamples (`Goldbach.not_exists_odd_primes_four`,
     `Goldbach.not_exists_three_primes_of_le_five`,
     `Goldbach.not_exists_three_odd_primes_of_le_eight`).
+
+## References
+
+* Lourival Lima, Jorge Vielma, *Goldbach and Alexandroff Shake Hands*, arXiv:2610.25573 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,14 +178,14 @@ theorem sub_mem_primes_iff {m p : ℕ} (hpm : p ≤ m) :
 
 /-- The canonical order-reversing reflection equivalence `p ↦ m - p` on `Goldbach.primes m`. -/
 def primesInvolution (m : ℕ) : Goldbach.primes m ≃ Goldbach.primes m where
-  toFun x := ⟨m - x.1, sub_mem_primes_of_mem x.2⟩
-  invFun x := ⟨m - x.1, sub_mem_primes_of_mem x.2⟩
-  left_inv x := Subtype.ext (Nat.sub_sub_self (le_of_mem_primes x.2))
-  right_inv x := Subtype.ext (Nat.sub_sub_self (le_of_mem_primes x.2))
+  toFun x := ⟨m - x.val, sub_mem_primes_of_mem x.property⟩
+  invFun x := ⟨m - x.val, sub_mem_primes_of_mem x.property⟩
+  left_inv x := Subtype.ext (Nat.sub_sub_self (le_of_mem_primes x.property))
+  right_inv x := Subtype.ext (Nat.sub_sub_self (le_of_mem_primes x.property))
 
 @[simp, grind =]
 theorem coe_primesInvolution_apply {m : ℕ} (x : Goldbach.primes m) :
-    (primesInvolution m x : ℕ) = m - x.1 := by rfl
+    (primesInvolution m x : ℕ) = m - x.val := by rfl
 
 @[simp, grind =]
 theorem primesInvolution_symm (m : ℕ) : (primesInvolution m).symm = primesInvolution m := by rfl
@@ -191,9 +196,9 @@ theorem primesInvolution_apply_apply {m : ℕ} (x : Goldbach.primes m) :
 
 /-- Fixed points of `primesInvolution m` correspond to decompositions `m = 2 * p`. -/
 theorem primesInvolution_eq_self_iff {m : ℕ} (x : Goldbach.primes m) :
-    primesInvolution m x = x ↔ 2 * x.1 = m := by
+    primesInvolution m x = x ↔ 2 * x.val = m := by
   rw [Subtype.ext_iff, coe_primesInvolution_apply]
-  have hle := le_of_mem_primes x.2
+  have hle := le_of_mem_primes x.property
   omega
 
 /-- Computable `Finset` realization of `Goldbach.primes m`, filtering `{0, ..., m - 1}` for

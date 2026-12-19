@@ -61,6 +61,11 @@ bounds for both transport plans (`IsCoupling`) and random variables
   `ProbabilityTheory.kolmogorovDist_dirac_false_true_bool`,
   `ProbabilityTheory.kolmogorovDist_eq_tvDist_div_two_bool`: concrete attainment on `ℝ` and `Bool`
   and strict separation `kolmogorovDist μ ν = 1 / 2 < 1 = tvDist μ ν / 2` on `ℝ`.
+
+## References
+
+* Takashi Kamihigashi, John Stachurski, *Quantitative Convergence Rates for Stochastically
+  Monotone Markov Chains*, arXiv:2409.19874 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

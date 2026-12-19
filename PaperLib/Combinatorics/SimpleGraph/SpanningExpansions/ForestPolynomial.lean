@@ -40,6 +40,11 @@ tree formulas for `forestPolynomial`, and concrete witnesses on `completeGraph (
   `SimpleGraph.chromaticPolynomial_eq_deleteEdges_sub_contractEdge`,
   `SimpleGraph.forestPolynomial_eq_deleteEdges_add_X_mul_contractEdge`,
   `SimpleGraph.IsTree.forestPolynomial_eq`.
+
+## References
+
+* Ferenc Bencs, Guus Regts, *Improved bounds on the zeros of the chromatic polynomial of graphs
+  and claw-free graphs*, arXiv:2505.04366 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -490,7 +495,7 @@ theorem forestPolynomial_eq_deleteEdges_add_X_mul_contractEdge [Finite V] {G : S
       (G.deleteEdges {e}).forestPolynomial +
         Polynomial.X * (G.contractEdge e).forestPolynomial := by
   induction e with
-  | h u v => exact (G.mem_edgeSet.mp he).forestPolynomial_eq_deleteEdges_add_X_mul_contractEdge
+  | mk u v => exact (G.mem_edgeSet.mp he).forestPolynomial_eq_deleteEdges_add_X_mul_contractEdge
 
 /-- `Nat.card` form of the chromatic polynomial of a finite tree `G`:
 $X (X - 1)^{|V| - 1}$. -/

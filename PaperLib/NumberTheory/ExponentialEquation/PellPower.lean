@@ -53,6 +53,11 @@ consequences:
   `q ≥ 3` and `y, a > 0` (standard Lean axioms).
 * `Nat.sq_add_prime_even_pow_ne_two_mul_pow`: nonexistence of `x ^ 2 + p ^ (2 * m) = 2 * y ^ n`
   for primes `p` and `n > 3` (`@[megatheorem_corollary]`).
+
+## References
+
+* Refik Keskin, Zafer Şiar, *A Note on Terai's Conjecture Concerning the Exponential Diophantine
+  Equation x^{2}+b^{y}=c^{z}*, arXiv:2105.14814 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -415,11 +420,12 @@ private lemma exists_gaussianInt_scaled_padeP (r : ℕ) :
     push_cast
     ring
   choose f hf using hterm
-  refine ⟨(((-1 : ℤ) ^ r : ℤ) : GaussianInt) * ∑ j ∈ (Finset.range (r + 1)).attach, f j.1 j.2, ?_⟩
+  refine ⟨(((-1 : ℤ) ^ r : ℤ) : GaussianInt) * ∑ j ∈ (Finset.range (r +
+      1)).attach, f j.val j.property, ?_⟩
   rw [ljunggrenGaussToC_mul, ljunggrenGaussToC_intCast, ljunggrenGaussToC_sum]
   rw [Complex.quarticPadeP_def, map_smul, map_sum, Algebra.smul_def, eq_ratCast]
   have hsum :
-      ∑ j ∈ (Finset.range (r + 1)).attach, ljunggrenGaussToC (f j.1 j.2) =
+      ∑ j ∈ (Finset.range (r + 1)).attach, ljunggrenGaussToC (f j.val j.property) =
       ∑ j ∈ Finset.range (r + 1),
         (8 * ljunggrenM) ^ r *
           Polynomial.aeval Complex.ljunggrenBaseZ
@@ -429,7 +435,7 @@ private lemma exists_gaussianInt_scaled_padeP (r : ℕ) :
               Polynomial.X ^ (r - j) * (1 - Polynomial.X) ^ j) := by
     rw [← Finset.sum_attach (s := Finset.range (r + 1))]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [hf j.1 j.2]
+    rw [hf j.val j.property]
     simp [map_mul, map_pow, map_sub, Polynomial.aeval_C, Polynomial.aeval_X]
   rw [hsum, ← Finset.mul_sum]
   push_cast
@@ -472,11 +478,11 @@ private lemma exists_gaussianInt_scaled_padeQ (r : ℕ) :
     push_cast
     ring
   choose f hf using hterm
-  refine ⟨∑ j ∈ (Finset.range (r + 1)).attach, f j.1 j.2, ?_⟩
+  refine ⟨∑ j ∈ (Finset.range (r + 1)).attach, f j.val j.property, ?_⟩
   rw [ljunggrenGaussToC_sum, Complex.quarticPadeQ_def, map_sum, Finset.mul_sum]
   rw [← Finset.sum_attach (s := Finset.range (r + 1))]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [hf j.1 j.2]
+  rw [hf j.val j.property]
   simp [map_mul, map_pow, Polynomial.aeval_C, Polynomial.aeval_X]
 
 private lemma norm_scaled_padeP_le (r : ℕ) :

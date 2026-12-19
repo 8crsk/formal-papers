@@ -126,7 +126,7 @@ private theorem obstruction_aux (hE : Nice E) (hirr : ∀ a b t, Light E a b t �
     ⟨hab, hat, htb, (card_le_card hsub).trans (List.toFinset_card_le _)⟩
   -- the isolated edge left after removing `a` and `b` is `uv`
   obtain ⟨e₁, he₁, hiso₁⟩ := exists_isolated_of_not_nice hE (rest_subset a b) (hirr a b t hlight)
-  induction e₁ using Sym2.ind with | h c d =>
+  induction e₁ using Sym2.ind with | mk c d =>
   obtain ⟨hcdE, hac, hbc⟩ := mem_rest.mp he₁
   obtain ⟨f, hf, hfne, z, hz, hzf⟩ := exists_of_not_isolated (hE.right _ hcdE)
   have hza : z ≠ a := fun h ↦ hac (h ▸ hz)
@@ -208,7 +208,7 @@ private theorem obstruction (hE : Nice E) (hirr : ∀ a b t, Light E a b t → �
       (∀ z, s(u, z) ∈ E → z = v ∨ z = a ∨ z = b) ∧
       (∀ z, s(v, z) ∈ E → z = u ∨ z = a ∨ z = b) := by
   obtain ⟨e₀, he₀, hiso⟩ := exists_isolated_of_not_nice hE (rest_subset u v) (hirr u v w hl)
-  induction e₀ using Sym2.ind with | h a b =>
+  induction e₀ using Sym2.ind with | mk a b =>
   obtain ⟨habE, hu, hv⟩ := mem_rest.mp he₀
   have hau : a ≠ u := fun h ↦ hu (h ▸ Sym2.mem_mk_left a b)
   have hav : a ≠ v := fun h ↦ hv (h ▸ Sym2.mem_mk_left a b)

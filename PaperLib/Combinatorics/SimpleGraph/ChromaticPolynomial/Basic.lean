@@ -35,6 +35,11 @@ concrete `Fin 3` separation witnesses.
   `SimpleGraph.chromaticPolynomial_bot_fin_three`,
   `SimpleGraph.chromaticPolynomial_pathGraph_three_ne_top`,
   `SimpleGraph.chromaticPolynomial_bot_fin_three_ne_pathGraph_three`.
+
+## References
+
+* Hong Liu, Guorui Ma, Yangrui Xiang, Zhifei Yan, *The sharp threshold for rainbow stackings of
+  random edge‐colourings*, arXiv:2606.31376 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +180,7 @@ theorem spanningComponentCount_insert_of_not_reachable [DecidableEq V] (F : Fins
     simp only [cu, cv, φ, ConnectedComponent.map_mk, Hom.ofLE_apply, ConnectedComponent.eq]
     exact ((fromEdgeSet_adj _).mpr
       ⟨Finset.mem_coe.mpr (Finset.mem_insert_self _ _), huv⟩).reachable
-  have hbij : Function.Bijective (fun c : {c : H.ConnectedComponent // c ≠ cv} ↦ φ c.1) := by
+  have hbij : Function.Bijective (fun c : {c : H.ConnectedComponent // c ≠ cv} ↦ φ c.val) := by
     refine ⟨fun ⟨c₁, hc₁⟩ ⟨c₂, hc₂⟩ hφ ↦ Subtype.ext ?_, fun d ↦ d.ind fun x ↦ ?_⟩
     · revert hc₁ hc₂ hφ
       refine ConnectedComponent.ind₂ (fun x y hc₁ hc₂ hφ ↦ ?_) c₁ c₂

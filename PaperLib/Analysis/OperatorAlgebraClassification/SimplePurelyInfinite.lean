@@ -609,20 +609,20 @@ private lemma leftEmbed_sub (p q : ℕ) (X Y : CStarMatrix (Fin p) (Fin p) ℂ) 
 
 private def dimDropEval (p q : ℕ) (t : unitInterval) :
     DimDropAlgebra p q →⋆ₐ[ℂ] CStarMatrix (Fin p) (Fin p) (CStarMatrix (Fin q) (Fin q) ℂ) :=
-  { toFun := fun f ↦ f.1 t, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
+  { toFun := fun f ↦ f.val t, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
     map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl, map_star' := fun _ ↦ rfl }
 
 private def leftDimDropElem (p q : ℕ) (X : CStarMatrix (Fin p) (Fin p) ℂ) :
     DimDropAlgebra p q :=
   ⟨⟨fun t ↦ (((1 - (t : ℝ)) : ℝ) : ℂ) • leftEmbed p q X,
-    (Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtype_val)).smul
+    (Complex.continuous_ofReal.comp (continuous_const.sub continuous_subtypeVal)).smul
       continuous_const⟩,
     ⟨fun i j ↦ ⟨X i j, by simp [leftEmbed]⟩, 0, by simp⟩⟩
 
 private def rightDimDropElem (p q : ℕ) (Y : CStarMatrix (Fin q) (Fin q) ℂ) :
     DimDropAlgebra p q :=
   ⟨⟨fun t ↦ ((t : ℝ) : ℂ) • scalarMatrixStarAlgHom p q Y,
-    (Complex.continuous_ofReal.comp continuous_subtype_val).smul continuous_const⟩,
+    (Complex.continuous_ofReal.comp continuous_subtypeVal).smul continuous_const⟩,
     ⟨fun _ _ ↦ ⟨0, by
         change (((0 : unitInterval) : ℝ) : ℂ) • (scalarMatrixStarAlgHom p q Y _ _) = _; simp⟩,
      Y, by
@@ -638,7 +638,7 @@ private lemma dimDropDen_pos (t : unitInterval) : 0 < dimDropDen t := by
 private def weightDimDropElem (p q : ℕ) : DimDropAlgebra p q :=
   let w : unitInterval → ℂ := fun t ↦ Complex.ofReal (dimDropDen t)⁻¹
   have hden_cont : Continuous dimDropDen :=
-    ((continuous_const.sub continuous_subtype_val).pow 3).add (continuous_subtype_val.pow 3)
+    ((continuous_const.sub continuous_subtypeVal).pow 3).add (continuous_subtypeVal.pow 3)
   have hw_cont : Continuous w :=
     Complex.continuous_ofReal.comp (hden_cont.inv₀ fun t ↦ (dimDropDen_pos t).ne')
   ⟨⟨fun t ↦ w t • (1 : CStarMatrix (Fin p) (Fin p) (CStarMatrix (Fin q) (Fin q) ℂ)),
@@ -1138,7 +1138,7 @@ theorem inBootstrapClass_of_subsingleton.{u} {A : Type u} [NonUnitalCStarAlgebra
   let eQ : ULift.{u} ℂ ≃⋆ₐ[ℂ] (ULift.{u} ℂ) ⧸ I :=
     StarAlgEquiv.ofBijective (TwoSidedIdeal.Quotient.mkStarAlgHom I) hbij
   have _ : Subsingleton I := ⟨fun x y ↦ Subtype.ext <| by
-    have hx := x.2; have hy := y.2
+    have hx := x.property; have hy := y.property
     rw [TwoSidedIdeal.mem_bot] at hx hy; exact hx.trans hy.symm⟩
   let eIA : I ≃⋆ₐ[ℂ] A :=
     { toFun := fun _ ↦ 0, invFun := fun _ ↦ 0,
@@ -1171,7 +1171,7 @@ theorem inBootstrapClass_prod.{u} {A B : Type u} [NonUnitalCStarAlgebra A]
   let I : TwoSidedIdeal (A × B) := TwoSidedIdeal.ker π
   have hI_closed : IsClosed (I : Set (A × B)) := NonUnitalStarAlgHom.isClosed_ker π
   let eI : A ≃⋆ₐ[ℂ] I :=
-    { toFun := fun a ↦ ⟨(a, 0), rfl⟩, invFun := fun x ↦ x.1.1, left_inv := fun _ ↦ rfl,
+    { toFun := fun a ↦ ⟨(a, 0), rfl⟩, invFun := fun x ↦ x.val.1, left_inv := fun _ ↦ rfl,
       right_inv := fun ⟨⟨_, _⟩, h⟩ ↦ Subtype.ext (Prod.ext rfl h.symm),
       map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (mul_zero 0).symm),
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext rfl (add_zero 0).symm),

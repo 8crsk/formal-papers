@@ -63,6 +63,11 @@ preconditioners and stationary iterations:
   `Matrix.IsSymm.complexRayleighQuotient_mem_Icc`,
   `Matrix.PosDef.complexRayleighQuotient_pos`,
   `Matrix.exists_complexRayleighQuotient_fin_two`.
+
+## References
+
+* Susanne Bradley, Chen Greif, *Classification of Double Saddle-Point Systems*, arXiv:2605.14157
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,7 +102,7 @@ theorem spectralRadius_lt_one_iff_forall_eigenvalue_norm_lt_one {T : Matrix I I 
         (f := fun k (_ : k ∈ spectrum ℂ T) ↦ (‖k‖₊ : ℝ≥0∞)) μ hμ_mem
     exact_mod_cast hle.trans_lt hrho
   · rcases isEmpty_or_nonempty I with hEmpty | hNonempty
-    · simp [spectrum.SpectralRadius.of_subsingleton]
+    · simp [spectralRadius_of_subsingleton]
     · have hdeg : T.charpoly.degree ≠ 0 := by
         rw [degree_eq_natDegree (charpoly_monic T).ne_zero, charpoly_natDegree_eq_dim]
         exact Nat.cast_ne_zero.mpr Fintype.card_pos.ne'
@@ -105,9 +110,9 @@ theorem spectralRadius_lt_one_iff_forall_eigenvalue_norm_lt_one {T : Matrix I I 
       have hne : (spectrum ℂ T).Nonempty :=
         ⟨μ₁, mem_spectrum_iff_isRoot_charpoly.mpr hμ₁⟩
       obtain ⟨μ₀, hμ₀_mem, hμ₀_eq⟩ :=
-        spectrum.exists_nnNorm_eq_spectralRadius_of_nonempty hne
+        exists_eNorm_spectrum_eq_spectralRadius_of_nonempty hne
       obtain ⟨v, hv, hTv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ₀_mem
-      rw [← hμ₀_eq]
+      rw [← hμ₀_eq, eNorm_eq_nnNorm]
       exact_mod_cast heig μ₀ v hv hTv
 
 end RealComplexFintype

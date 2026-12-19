@@ -1,6 +1,6 @@
 module
 
-public import CslibFrontier.Foundations.Analysis.SpecialFunctions.Hyperbolic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import PaperLib.Probability.Martingale.Concentration
 
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -119,13 +119,31 @@ theorem sincosh_pos (u : ℝ) : 0 < sincosh u :=
 theorem sincosh_nonneg (u : ℝ) : 0 ≤ sincosh u :=
   (sincosh_pos u).le
 
+private lemma sinh_le_mul_cosh_aux {u : ℝ} (hu : 0 ≤ u) : Real.sinh u ≤ u * Real.cosh u := by
+  let f : ℝ → ℝ := fun t ↦ t * Real.cosh t - Real.sinh t
+  have hderiv : ∀ t, HasDerivAt f (t * Real.sinh t) t := fun t ↦ by
+    have h1 := (hasDerivAt_id' t).fun_mul (Real.hasDerivAt_cosh t)
+    have h2 := h1.fun_sub (Real.hasDerivAt_sinh t)
+    simpa [f] using h2.congr_deriv (by ring)
+  have hmono : MonotoneOn f (Set.Ici 0) :=
+    monotoneOn_of_deriv_nonneg (convex_Ici 0)
+      (fun t _ ↦ (hderiv t).continuousAt.continuousWithinAt)
+      (fun t _ ↦ (hderiv t).differentiableAt.differentiableWithinAt)
+      (fun t ht ↦ by
+        rw [(hderiv t).deriv]
+        have ht0 : 0 ≤ t := le_of_lt (by simpa [interior_Ici] using ht)
+        exact mul_nonneg ht0 (Real.sinh_nonneg_iff.mpr ht0))
+  have h0 : f 0 ≤ f u := hmono (show (0 : ℝ) ∈ Set.Ici 0 from le_rfl) hu hu
+  simp only [f, zero_mul, Real.sinh_zero, sub_self] at h0
+  linarith
+
 /-- Upper bound `Real.sincosh u ≤ Real.cosh u` for every real number `u`. -/
 theorem sincosh_le_cosh (u : ℝ) : sincosh u ≤ Real.cosh u := by
   rw [← sincosh_abs, ← Real.cosh_abs]
   rcases eq_or_lt_of_le (abs_nonneg u) with h0 | hpos
   · rw [← h0, sincosh_zero, Real.cosh_zero]
   · rw [sincosh_of_ne_zero hpos.ne', div_le_iff₀ hpos, mul_comm]
-    exact sinh_le_mul_cosh hpos.le
+    exact sinh_le_mul_cosh_aux hpos.le
 
 /-- Continuity of `Real.sincosh` across the removable singularity at `0`. -/
 theorem continuous_sincosh : Continuous sincosh := by
@@ -297,7 +315,7 @@ private lemma cosh_mul_sqrt_norm_add_sq_le {lam η : ℝ} (hlam : 0 ≤ lam) (h�
   have hg''_le : ∀ s, 0 ≤ s → g'' s ≤ lam ^ 2 * ‖d‖ ^ 2 * Real.exp (lam * s * ‖d‖) * g 0 := by
     intro s hs
     have hsinh_le : Real.sinh (lam * r s) ≤ (lam * r s) * Real.cosh (lam * r s) :=
-      Real.sinh_le_mul_cosh (mul_nonneg hlam (hr_pos s).le)
+      Real.sinh_le_mul_cosh_aux (mul_nonneg hlam (hr_pos s).le)
     have hstep1 : g'' s ≤ lam ^ 2 * ‖d‖ ^ 2 * Real.cosh (lam * r s) := by
       have hmul : lam * Real.sinh (lam * r s) * r'' s ≤
           lam * ((lam * r s) * Real.cosh (lam * r s)) * r'' s :=

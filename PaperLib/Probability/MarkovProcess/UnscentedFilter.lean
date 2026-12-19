@@ -225,19 +225,19 @@ theorem sum_sigmaPointIdx {ι M : Type*} [Fintype ι] [AddCommMonoid M]
 `center`, `j + 1` to `pos j`, and `j + 1 + n` to `neg j`. -/
 def finSigmaPointIdxEquiv (n : ℕ) : Fin (2 * n + 1) ≃ SigmaPointIdx (Fin n) where
   toFun k :=
-    if h0 : k.1 = 0 then .center
-    else if hle : k.1 ≤ n then .pos ⟨k.1 - 1, by omega⟩
-    else .neg ⟨k.1 - 1 - n, by omega⟩
+    if h0 : k.val = 0 then .center
+    else if hle : k.val ≤ n then .pos ⟨k.val - 1, by omega⟩
+    else .neg ⟨k.val - 1 - n, by omega⟩
   invFun s := match s with
     | .center => 0
-    | .pos j => ⟨j.1 + 1, by omega⟩
-    | .neg j => ⟨j.1 + 1 + n, by omega⟩
+    | .pos j => ⟨j.val + 1, by omega⟩
+    | .neg j => ⟨j.val + 1 + n, by omega⟩
   left_inv k := by ext; dsimp only; split_ifs with h0 hle <;> simp <;> omega
   right_inv s := by
     cases s with
     | center => simp
-    | pos j => have hle : j.1 + 1 ≤ n := (by omega); simp [hle]
-    | neg j => have hle : ¬ j.1 + 1 + n ≤ n := (by omega); simp [hle]
+    | pos j => have hle : j.val + 1 ≤ n := (by omega); simp [hle]
+    | neg j => have hle : ¬ j.val + 1 + n ≤ n := (by omega); simp [hle]
 
 @[simp, grind =] theorem finSigmaPointIdxEquiv_zero (n : ℕ) :
     finSigmaPointIdxEquiv n 0 = .center := rfl
@@ -246,17 +246,17 @@ def finSigmaPointIdxEquiv (n : ℕ) : Fin (2 * n + 1) ≃ SigmaPointIdx (Fin n) 
     (finSigmaPointIdxEquiv n).symm .center = 0 := rfl
 
 @[simp, grind =] theorem finSigmaPointIdxEquiv_symm_pos {n : ℕ} (j : Fin n) :
-    (finSigmaPointIdxEquiv n).symm (.pos j) = ⟨j.1 + 1, by omega⟩ := rfl
+    (finSigmaPointIdxEquiv n).symm (.pos j) = ⟨j.val + 1, by omega⟩ := rfl
 
 @[simp, grind =] theorem finSigmaPointIdxEquiv_symm_neg {n : ℕ} (j : Fin n) :
-    (finSigmaPointIdxEquiv n).symm (.neg j) = ⟨j.1 + 1 + n, by omega⟩ := rfl
+    (finSigmaPointIdxEquiv n).symm (.neg j) = ⟨j.val + 1 + n, by omega⟩ := rfl
 
 @[simp, grind =] theorem finSigmaPointIdxEquiv_pos {n : ℕ} (j : Fin n) :
-    finSigmaPointIdxEquiv n ⟨j.1 + 1, by omega⟩ = .pos j :=
+    finSigmaPointIdxEquiv n ⟨j.val + 1, by omega⟩ = .pos j :=
   (finSigmaPointIdxEquiv n).apply_symm_apply (.pos j)
 
 @[simp, grind =] theorem finSigmaPointIdxEquiv_neg {n : ℕ} (j : Fin n) :
-    finSigmaPointIdxEquiv n ⟨j.1 + 1 + n, by omega⟩ = .neg j :=
+    finSigmaPointIdxEquiv n ⟨j.val + 1 + n, by omega⟩ = .neg j :=
   (finSigmaPointIdxEquiv n).apply_symm_apply (.neg j)
 
 /-- Symmetric Julier–Uhlmann quadrature weights on `SigmaPointIdx ι` with scaling parameter `κ`:

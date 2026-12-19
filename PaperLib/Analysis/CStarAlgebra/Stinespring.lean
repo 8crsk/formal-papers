@@ -6,6 +6,7 @@ public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.Normed.Operator.Extend
 
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Stinespring's Dilation Theorem, Unitary Uniqueness, and Multiplicative Domains
@@ -26,6 +27,11 @@ $\star$-homomorphism rigidity (`rigidity_tfae`), and `[Nontrivial]` `Fin 2` witn
   `isMinimal_stinespringDilation`, `norm_stinespringOp_sq_eq_opNorm`, `isometry_stinespringOp_iff`,
   `CStarAlgebra.StinespringDilation.minimalEquiv`, `existsUnique_minimal_intertwiner`,
   `multiplicativeDomain`, `starMultiplicativeDomain`, `stinespring_rigidity_tfae`.
+
+## References
+
+* Priyabrata Bag, Azad Rohilla, Harsh Trivedi, *Quantum $U$-channels on $S$-spaces*,
+  arXiv:2404.18160 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -36,7 +42,7 @@ variable {A H : Type*} [Ring A] [Algebra ℂ A] [AddCommGroup H] [Module ℂ H]
 private lemma exists_fin_tmul (z : A ⊗[ℂ] H) :
     ∃ (n : ℕ) (a : Fin n → A) (ξ : Fin n → H), z = ∑ i : Fin n, a i ⊗ₜ[ℂ] ξ i := by
   obtain ⟨S, rfl⟩ := TensorProduct.exists_finset z
-  exact ⟨S.card, fun i ↦ (S.equivFin.symm i).1.1, fun i ↦ (S.equivFin.symm i).1.2,
+  exact ⟨S.card, fun i ↦ (S.equivFin.symm i).val.1, fun i ↦ (S.equivFin.symm i).val.2,
     (Finset.sum_coe_sort S _).symm.trans (Equiv.sum_comp S.equivFin.symm _).symm⟩
 end TensorHelper
 
@@ -80,7 +86,7 @@ def compressionCP (π : A →⋆ₙₐ[ℂ] (K →L[ℂ] K)) (V : H →L[ℂ] K)
       refine ((Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm).trans Finset.sum_comm).trans
         (Finset.sum_congr rfl fun _ _ ↦ ?_)
       ext ξ; simp only [map_sum, sum_apply, ContinuousLinearMap.comp_apply]; exact Finset.sum_comm
-    rw [hsum]; exact Finset.sum_nonneg fun _ _ ↦ ContinuousLinearMap.nonneg_iff_isPositive.mpr
+    exact hsum.symm ▸ Finset.sum_nonneg fun _ _ ↦ ContinuousLinearMap.nonneg_iff_isPositive.mpr
       (ContinuousLinearMap.isPositive_adjoint_comp_self _)
 
 /-- Underlying linear map of `CStarAlgebra.compressionCP`. -/

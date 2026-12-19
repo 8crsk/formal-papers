@@ -82,6 +82,11 @@ borderenergetic and hyperenergetic witnesses.
   `SimpleGraph.isNonHyperenergetic_pathGraph_three`, `SimpleGraph.boxProd_top_fin_three_ne_top`,
   `SimpleGraph.energy_boxProd_top_fin_three`, `SimpleGraph.isBorderenergetic_boxProd_top_fin_three`,
   `SimpleGraph.energy_boxProd_top_fin_four`, `SimpleGraph.isHyperenergetic_boxProd_top_fin_four`.
+
+## References
+
+* Bilal Ahmad Rather, *A note on the eigenvalues of zero divisor graphs associated with
+  commutative rings*, arXiv:2401.02554 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -35,6 +35,11 @@ irreducible numerical semigroups on `AddSubmonoid ℕ`.
   `AddSubmonoid.not_isIrreducibleNumerical_closure_four_six_seven_nine`,
   `AddSubmonoid.not_isIrreducibleNumerical_closure_two_four`: concrete positive and negative
   irreducibility witnesses.
+
+## References
+
+* Tristram Bogart, Seyed Amin Seyed Fakhari, *Unboundedness of irreducible decompositions of
+  numerical semigroups*, arXiv:2405.11080 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -46,6 +46,13 @@ preconditioners for symmetric saddle-point matrices:
   `Matrix.le_alLowerBound_of_stabQuotient_le`, `Matrix.le_alLowerBound_algebraic`.
 - `Matrix.exists_alPrecond_fin_two_witness`,
   `Matrix.exists_posDef_alAugMatrix_not_posDef_fin_two`.
+
+## References
+
+* Michele Benzi, Marco Feder, Luca Heltai, Federica Mugnaioni, *A unified variational framework
+  for augmented Lagrangian preconditioning of saddle point systems: applications to
+  mixed-dimensional and fictitious domain methods*, arXiv:2610.30357 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -463,9 +470,10 @@ private lemma card_le_finrank_eigenspace_one_of_lift {K : Type*} [Field K]
     (M : Matrix (n ⊕ m) (n ⊕ m) K) (L : (n → K) →ₗ[K] (m → K))
     (hfix : ∀ x : n → K, M *ᵥ Sum.elim x (L x) = Sum.elim x (L x)) :
     Fintype.card n ≤ Module.finrank K (Module.End.eigenspace (Matrix.toLin' M) 1) := by
-  let ι : (n → K) →ₗ[K] Module.End.eigenspace (Matrix.toLin' M) 1 :=
+  rw [Matrix.toLin'_apply']
+  let ι : (n → K) →ₗ[K] Module.End.eigenspace M.mulVecLin 1 :=
     { toFun := fun x ↦ ⟨Sum.elim x (L x), by
-        rw [Module.End.mem_eigenspace_iff, one_smul, Matrix.toLin'_apply]; exact hfix x⟩
+        rw [Module.End.mem_eigenspace_iff, one_smul, Matrix.mulVecLin_apply]; exact hfix x⟩
       map_add' := fun _ _ ↦ Subtype.ext <| by ext (i | j) <;> simp
       map_smul' := fun _ _ ↦ Subtype.ext <| by ext (i | j) <;> simp }
   simpa only [Module.finrank_pi] using LinearMap.finrank_le_finrank_of_injective
@@ -496,7 +504,7 @@ theorem card_le_rootMultiplicity_charpoly_one (hAhat : Ahat.PosSemidef)
     Fintype.card n ≤
       ((alPrecond Ahat C W γ)⁻¹ * alSaddleMatrix Ahat C W γ).charpoly.rootMultiplicity 1 := by
   refine (card_le_finrank_eigenspace_one hAhat hker hW hγ).trans ?_
-  rw [← Matrix.charpoly_toLin']; exact LinearMap.finrank_eigenspace_le _ 1
+  rw [Matrix.toLin'_apply', ← Matrix.charpoly_mulVecLin]; exact LinearMap.finrank_eigenspace_le _ 1
 
 private lemma al_nonunit_eigenvector_eq (hAhat : Ahat.PosSemidef)
     (hker : ∀ x : n → ℝ, Ahat *ᵥ x = 0 → C *ᵥ x = 0 → x = 0) (hW : W.PosDef) (hγ : 0 < γ)

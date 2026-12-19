@@ -7,7 +7,7 @@ public import PaperLib.NumberTheory.AlgebraicIntegers.PisotMatrix
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.NumberTheory.FrobeniusNumber
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Pisot Substitutions, Primitivity, Fixed Points, and Pure Discrete Spectrum
@@ -41,6 +41,9 @@ substitution subshifts, pure discrete spectrum, and the Pisot Substitution Conje
 * M. Queffélec, *Substitution Dynamical Systems – Spectral Analysis* (2010),
   DOI 10.1007/978-3-642-11212-6.
 * M. Baake and U. Grimm, *Aperiodic Order*, vol. 1 (2013), DOI 10.1017/CBO9781139025256.
+* Pavol Kebis, Florian Luca, Joel Ouaknine, Andrew Scoones, James Worrell, *Transcendence for
+  Pisot Morphic Words over an Algebraic Base*, arXiv:2405.05279 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -329,7 +332,7 @@ private lemma trace_pow_eq_sum_roots_pow_fin :
   intro n; induction n with
   | zero => intro _ _; simp [Matrix.trace, Matrix.charpoly_isEmpty]
   | succ n ih =>
-    intro A m; let V := Fin (n + 1) → ℂ; let f : Module.End ℂ V := Matrix.toLin' A
+    intro A m; let V := Fin (n + 1) → ℂ; let f : Module.End ℂ V := A.mulVecLin
     have : Nontrivial V := Module.finrank_pos_iff (R := ℂ).mp (by simp [V])
     obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue f
     obtain ⟨v, hv_mem, hv0⟩ := hμ.exists_hasEigenvector
@@ -356,7 +359,7 @@ private lemma trace_pow_eq_sum_roots_pow_fin :
     let M : Matrix (Fin 1 ⊕ Fin n) (Fin 1 ⊕ Fin n) ℂ := LinearMap.toMatrix b b f
     have hcol : ∀ i, M i (Sum.inl 0) = match i with | Sum.inl _ => μ | Sum.inr _ => 0 := fun i ↦ by
       change LinearMap.toMatrix b b f i (Sum.inl 0) = _
-      rw [LinearMap.toMatrix_apply, hb0, hfv, map_smul, Finsupp.smul_apply, smul_eq_mul,
+      rw [LinearMap.toMatrix_apply, hb0, hfv, map_smul, smul_apply, smul_eq_mul,
         ← hb0, b.repr_self, Finsupp.single_apply]
       cases i with | inl j => fin_cases j; simp | inr _ => simp
     let A₁₁ : Matrix (Fin 1) (Fin 1) ℂ := Matrix.diagonal fun _ ↦ μ
@@ -371,7 +374,7 @@ private lemma trace_pow_eq_sum_roots_pow_fin :
         simp [f]
       rw [h1, LinearMap.trace_eq_matrix_trace ℂ b, toMatrix_pow_eq]
     have hA_char : A.charpoly = M.charpoly :=
-      (Matrix.charpoly_toLin' A).symm.trans (LinearMap.charpoly_toMatrix f b).symm
+      (Matrix.charpoly_mulVecLin A).symm.trans (LinearMap.charpoly_toMatrix f b).symm
     obtain ⟨_, hMpow⟩ := fromBlocks_zero₂₁_pow A₁₁ B D m
     have htr : (M ^ m).trace = μ ^ m + (D ^ m).trace := by
       rw [hM_eq, hMpow]
@@ -416,7 +419,7 @@ private lemma exists_pow_pos_of_irreducible_charpoly {α : Type*} [Fintype α] [
     have hN12 : N.toBlocks₁₂ = 0 := by
       ext j k; change MQ (e.symm (Sum.inl j)) (e.symm (Sum.inr k)) = 0
       simp only [e, Equiv.symm_symm, Equiv.sumCompl_apply_inl, Equiv.sumCompl_apply_inr, MQ,
-        Matrix.map_apply, hclosed j.1 j.2 k.1 k.2, Nat.cast_zero]
+        Matrix.map_apply, hclosed j.val j.property k.val k.property, Nat.cast_zero]
     have hfac : MQ.charpoly = N.toBlocks₁₁.charpoly * N.toBlocks₂₂.charpoly := by
       rw [← Matrix.charpoly_reindex e MQ]; change N.charpoly = _
       conv_lhs => rw [show N = Matrix.fromBlocks N.toBlocks₁₁ 0 N.toBlocks₂₁ N.toBlocks₂₂ by
@@ -972,14 +975,14 @@ private lemma pisotSubstitutionConjectureFor_of_equiv {α β : Type*} [Fintype �
   let hpi : (ℤ → α) ≃ₜ (ℤ → β) := Homeomorph.piCongrRight fun _ ↦
     ⟨e, continuous_of_discreteTopology, continuous_of_discreteTopology⟩
   let hsub : substitutionSubshift φ ≃ₜ substitutionSubshift ψ :=
-    { toFun := fun x ↦ ⟨hpi x.1, (hmem_iff x.1).mpr x.2⟩
-      invFun := fun y ↦ ⟨hpi.symm y.1, (hmem_iff (hpi.symm y.1)).mp (by
-        rw [show e ∘ (hpi.symm y.1) = y.1 from funext fun k ↦ e.apply_symm_apply (y.1 k)]
-        exact y.2)⟩
-      left_inv := fun x ↦ Subtype.ext (hpi.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (hpi.apply_symm_apply y.1)
-      continuous_toFun := (hpi.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (hpi.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+    { toFun := fun x ↦ ⟨hpi x.val, (hmem_iff x.val).mpr x.property⟩
+      invFun := fun y ↦ ⟨hpi.symm y.val, (hmem_iff (hpi.symm y.val)).mp (by
+        rw [show e ∘ (hpi.symm y.val) = y.val from funext fun k ↦ e.apply_symm_apply (y.val k)]
+        exact y.property)⟩
+      left_inv := fun x ↦ Subtype.ext (hpi.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (hpi.apply_symm_apply y.val)
+      continuous_toFun := (hpi.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (hpi.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
   have hconj : Semiconj hsub ((substitutionSubshift φ).restrictShift (1 : ℤ))
       ((substitutionSubshift ψ).restrictShift (1 : ℤ)) := fun _ ↦ Subtype.ext (funext fun _ ↦ rfl)
   have hconj_symm : Semiconj hsub.symm ((substitutionSubshift ψ).restrictShift (1 : ℤ))
@@ -1178,7 +1181,7 @@ theorem not_hasPureDiscreteSpectrum_twoConstSubstitution :
       rw [List.getElem_append]; split_ifs <;> simp⟩
   let X := substitutionSubshift twoConstSubstitution
   let x₀ : X := ⟨fun _ ↦ 0, hmem 0⟩; let x₁ : X := ⟨fun _ ↦ 1, hmem 1⟩
-  have hne : x₀ ≠ x₁ := fun h ↦ by simpa [x₀, x₁] using congrArg (fun z : X ↦ z.1 0) h
+  have hne : x₀ ≠ x₁ := fun h ↦ by simpa [x₀, x₁] using congrArg (fun z : X ↦ z.val 0) h
   have hT_meas : Measurable (X.restrictShift (1 : ℤ)) := (X.continuous_restrictShift 1).measurable
   have hmp : ∀ x : X, X.restrictShift (1 : ℤ) x = x →
       MeasurePreserving (X.restrictShift (1 : ℤ)) (Measure.dirac x) (Measure.dirac x) :=

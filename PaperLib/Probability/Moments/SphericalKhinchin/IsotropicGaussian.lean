@@ -32,6 +32,11 @@ ambient uniform spherical law on a finite-dimensional real inner product space $
   the isotropic spherical Gaussian measure $\mathcal{N}(0, d^{-1} I_E)$ and ambient pushforward of
   `uniformSphereMeasure E` on $E$, with covariance characterization, polar factorization, exact
   real-power and polynomial radial moments, and linear-combination stability.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +185,7 @@ variable (E) in
 theorem uniformSphereAmbientMeasure_of_subsingleton [Subsingleton E] :
     uniformSphereAmbientMeasure E = 0 := by
   have h0 : uniformSphereMeasure E = 0 := Subsingleton.elim _ _
-  simp [uniformSphereAmbientMeasure_def, h0]
+  simp [uniformSphereAmbientMeasure_def]
 
 instance isFiniteMeasure_uniformSphereAmbientMeasure :
     IsFiniteMeasure (uniformSphereAmbientMeasure E) := by
@@ -190,14 +195,14 @@ instance isFiniteMeasure_uniformSphereAmbientMeasure :
 instance isProbabilityMeasure_uniformSphereAmbientMeasure [Nontrivial E] :
     IsProbabilityMeasure (uniformSphereAmbientMeasure E) := by
   rw [uniformSphereAmbientMeasure_def]
-  exact (Measure.isProbabilityMeasure_map_iff measurable_subtype_coe.aemeasurable).mpr
+  exact (Measure.isProbabilityMeasure_map_iff measurable_subtypeVal.aemeasurable).mpr
     inferInstance
 
 /-- Under `uniformSphereAmbientMeasure E`, vectors have unit norm almost everywhere. -/
 theorem ae_norm_eq_one_uniformSphereAmbientMeasure :
     ∀ᵐ x ∂uniformSphereAmbientMeasure E, ‖x‖ = 1 := by
   rw [uniformSphereAmbientMeasure_def,
-    ae_map_iff measurable_subtype_coe.aemeasurable
+    ae_map_iff measurable_subtypeVal.aemeasurable
       (measurableSet_eq_fun measurable_norm measurable_const)]
   exact Eventually.of_forall fun u ↦ norm_eq_of_mem_sphere u
 
@@ -206,7 +211,7 @@ theorem ae_norm_eq_one_uniformSphereAmbientMeasure :
 theorem integral_id_uniformSphereAmbientMeasure :
     ∫ x, x ∂uniformSphereAmbientMeasure E = 0 := by
   rw [uniformSphereAmbientMeasure_def,
-    integral_map measurable_subtype_coe.aemeasurable (by fun_prop),
+    integral_map measurable_subtypeVal.aemeasurable (by fun_prop),
     integral_coe_uniformSphereMeasure]
 
 /-- `uniformSphereAmbientMeasure E` has covariance $(1 / d) \langle \cdot, \cdot \rangle$. -/
@@ -223,10 +228,10 @@ theorem map_linearIsometryEquiv_uniformSphereAmbientMeasure (U : E ≃ₗᵢ[ℝ
   let g : sphere (0 : E) 1 → sphere (0 : E) 1 := Subtype.map U fun x hx ↦ by simpa using hx
   have hg : Measurable g := U.continuous.measurable.subtype_map _
   rw [uniformSphereAmbientMeasure_def,
-    Measure.map_map U.continuous.measurable measurable_subtype_coe]
+    Measure.map_map U.continuous.measurable measurable_subtypeVal]
   calc (uniformSphereMeasure E).map (U ∘ Subtype.val)
       = ((uniformSphereMeasure E).map g).map Subtype.val := by
-        rw [Measure.map_map measurable_subtype_coe hg]; rfl
+        rw [Measure.map_map measurable_subtypeVal hg]; rfl
     _ = uniformSphereAmbientMeasure E := by
         rw [U.map_uniformSphereMeasure, uniformSphereAmbientMeasure_def]
 

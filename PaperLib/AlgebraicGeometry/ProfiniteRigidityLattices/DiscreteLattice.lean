@@ -199,7 +199,10 @@ left multiplication. -/
 properly discontinuously on `G` by translation. -/]
 lemma IsCocompactLattice.properlyDiscontinuousSMul [IsTopologicalGroup G] [T1Space G]
     {Γ : Subgroup G} (h : Γ.IsCocompactLattice) : ProperlyDiscontinuousSMul Γ G :=
-  have := h.discreteTopology; inferInstance
+  have := h.discreteTopology
+  Γ.properlyDiscontinuousSMul_of_tendsto_cofinite <|
+    (Subgroup.isClosed_of_discreteTopology (U := Γ)).tendsto_coe_cofinite_of_isDiscrete <|
+      isDiscrete_iff_discreteTopology.2 ‹_›
 end Defs
 
 section MeasureDefs
@@ -360,14 +363,6 @@ theorem isCocompactLattice_iff_exists_isCompact_mul_eq_univ
       DiscreteTopology Γ ∧ ∃ K : Set G, IsCompact K ∧ K * (Γ : Set G) = Set.univ := by
   rw [isCocompactLattice_iff_isUniformLattice, isUniformLattice_iff_exists_isCompact_mul_eq_univ]
 
-/-- If `Δ ≤ Γ` are subgroups of `G` and `G ⧸ Δ` is compact, then `G ⧸ Γ` is compact. -/
-@[to_additive /-- If `Δ ≤ Γ` are additive subgroups of `G` and `G ⧸ Δ` is compact, then `G ⧸ Γ` is
-compact. -/]
-theorem compactSpace_quotient_of_le {G : Type*} [Group G] [TopologicalSpace G]
-    {Δ Γ : Subgroup G} (h : Δ ≤ Γ) (hΔ : CompactSpace (G ⧸ Δ)) : CompactSpace (G ⧸ Γ) :=
-  have : Δ.IsCocompact := (isCocompact_iff Δ).mpr hΔ
-  (isCocompact_iff Γ).mp (IsCocompact.mono h)
-
 /-- In a locally compact topological group `G`, if `Δ` has finite relative index in `Γ` and `G ⧸ Γ`
 is compact, then `G ⧸ Δ` is compact. -/
 @[to_additive /-- In a locally compact topological additive group `G`, if `Δ` has finite relative
@@ -459,7 +454,7 @@ private lemma discreteTopology_of_le {G : Type*} [Group G] [TopologicalSpace G]
     {Δ Γ : Subgroup G} (h : Δ ≤ Γ) [DiscreteTopology Γ] : DiscreteTopology Δ := by
   refine discreteTopology_iff_forall_isOpen.mpr fun U ↦ ?_
   rw [← (inclusion_injective h).preimage_image U]
-  exact (isOpen_discrete _).preimage (continuous_subtype_val.subtype_mk _)
+  exact (isOpen_discrete _).preimage (continuous_subtypeVal.subtype_mk _)
 
 section MeasureLatticeScaling
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]

@@ -35,6 +35,11 @@ compositions (`Composition n`):
   `Composition.boundaries_reverse`: involutive reversal order automorphism.
 - `Composition.card_filter_length_eq`, `Composition.card_filter_length_eq_choose`,
   `Composition.card_filter_length_succ_eq_choose`: exact $k$-block enumeration of `Composition n`.
+
+## References
+
+* Mélodie Lapointe, *Number of orbits of Discrete Interval Exchanges*, arXiv:1810.13000 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -339,7 +344,7 @@ theorem mem_boundaries_reverse_iff {n : ℕ} {c : Composition n} {b : Fin (n + 1
     have hrev := c.sizeUpTo_reverse (c.length - j)
     have hsub : c.length - (c.length - j) = j := by omega
     rw [hsub] at hrev
-    have hb_le : (b : ℕ) ≤ n := Nat.le_of_lt_succ b.2
+    have hb_le : (b : ℕ) ≤ n := Nat.le_of_lt_succ b.isLt
     omega
 
 /-- The boundary set of `c.reverse` is the image of `c.boundaries` under `Fin.rev` (`b ↦ n - b`). -/
