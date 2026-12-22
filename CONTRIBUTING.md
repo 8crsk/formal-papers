@@ -181,7 +181,8 @@ If reviewers request changes and label the PR `awaiting-author`, push your fixes
   - Improving performance, proof quality, code quality, upstream reuse, documentation, or tooling.
 - **Out of scope:**
   - Extending `PaperLib/` with new mathematical material that does not discharge an existing `megatheorem` — including standalone library additions or preparatory PRs adding prerequisites ahead of a future paper formalization.
-  - **What to do instead:** Include all prerequisites needed for a paper formalization inside the paper package (`Papers/<mod_id>/` in `formal-papers-<period>`) alongside the paper formalization itself. Maintainers periodically run passes across formalized papers to extract suitable shared prerequisites into `PaperLib/`.
+    - **What to do instead:** Include all prerequisites needed for a paper formalization inside the paper package (`Papers/<mod_id>/` in `formal-papers-<period>`) alongside the paper formalization itself. Maintainers periodically run passes across formalized papers to extract suitable shared prerequisites into `PaperLib/`.
+  - **Retrofitting conjectures with external proof links:** Do not open docstring-only PRs to add links to later papers or external Lean repositories claiming to resolve an already-formalized conjecture. Docstrings document the declaration as stated in its source paper; we do not maintain a live index of subsequent external resolutions (and cannot verify or vouch for unmerged external repositories). To contribute a resolution, formalize the proving paper in `formal-papers-<period>` (or discharge an open `PaperLib` `megatheorem` directly in this repository).
 
 ```bash
 git clone --filter=blob:none https://github.com/google-deepmind/formal-papers
