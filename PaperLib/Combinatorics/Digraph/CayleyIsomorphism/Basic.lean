@@ -688,6 +688,10 @@ noncomputable def cayleySingletonInvIso (G : Type*) [Group G] (b : G) :
       exact iff_of_false (fun h ↦ hmem' (h ▸ Subgroup.inv_mem _ (Subgroup.mem_zpowers b)))
         (fun h ↦ hmem (h ▸ Subgroup.mem_zpowers b))
 
+/-- `Digraph.cayleySingletonInvIso` is its own inverse on `G`. -/
+@[simp] theorem cayleySingletonInvIso_symm_apply (G : Type*) [Group G] (b x : G) :
+    (cayleySingletonInvIso G b).symm x = cayleySingletonInvIso G b x := by rfl
+
 end Digraph
 
 namespace Group
@@ -1041,6 +1045,14 @@ noncomputable def cayleyKleinFourSwitchIso {G : Type*} [Group G] {u t : G}
     simp only [show x⁻¹ * y ≠ t from fun h ↦ hmem (h ▸ htV),
       show (Φ x)⁻¹ * Φ y ≠ u * t from fun h ↦ hmem' (h ▸ hutV), or_false]
     exact ⟨fun h ↦ by have h' := hD_fwd (Φ x) (Φ y) h; rwa [hΦ_invol, hΦ_invol] at h', hD_fwd x y⟩
+
+/-- `Digraph.cayleyKleinFourSwitchIso` is its own inverse on `G`. -/
+@[simp] theorem cayleyKleinFourSwitchIso_symm_apply {G : Type*} [Group G] {u t : G}
+    (hu : orderOf u = 2) (ht : orderOf t = 2) (hut : Commute u t) (hne : u ≠ t)
+    {D : Set G} (hdisj : Disjoint D (Subgroup.closure ({u, t} : Set G) : Set G))
+    (hleft : ∀ d ∈ D, u * d ∈ D) (hright : ∀ d ∈ D, d * u ∈ D) (x : G) :
+    (cayleyKleinFourSwitchIso hu ht hut hne hdisj hleft hright).symm x =
+      cayleyKleinFourSwitchIso hu ht hut hne hdisj hleft hright x := by rfl
 
 end KleinFourSwitch
 end Digraph

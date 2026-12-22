@@ -619,7 +619,8 @@ private inductive IsCFGRule {α : Type*} {Q Γ : Type}
         [.terminal a, .nonterminal (some (q', some x, some p)),
          .nonterminal (some (p, X, r))]⟩
 
-private lemma mem_cfgTransitionRules_iff {α : Type*} {Q Γ : Type} [Fintype Q] [DecidableEq α]
+/-- Membership characterization for `cfgTransitionRules`. -/
+lemma mem_cfgTransitionRules_iff {α : Type*} {Q Γ : Type} [Fintype Q] [DecidableEq α]
     [DecidableEq Q] [DecidableEq Γ] {q : Q} {X : Option Γ}
     {pfx : List (Symbol α (Option (Q × Option Γ × Option Q)))} {q' : Q} {op : StackOp Γ}
     {rule : ContextFreeRule α (Option (Q × Option Γ × Option Q))} :

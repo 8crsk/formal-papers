@@ -911,6 +911,11 @@ noncomputable def contractVerts_empty_iso (G : Graph α β) : Iso (G.contractVer
     rcases x with ⟨_ | a, ha⟩ <;> [simp at ha;
       rcases y with ⟨_ | b, hb⟩ <;> [simp at hb; simp [setCastEquiv]]]
 
+/-- `Graph.contractVerts_empty_iso` preserves underlying edge labels. -/
+@[simp]
+theorem contractVerts_empty_iso_edgeEquiv_val (G : Graph α β) (e : E(G.contractVerts ∅)) :
+    (G.contractVerts_empty_iso.edgeEquiv e : β) = (e : β) := by rfl
+
 /-- Contracting a singleton vertex set `{v₀}` yields a multigraph isomorphic to `G`. -/
 @[nolint defsWithUnderscore]
 noncomputable def contractVerts_singleton_iso (G : Graph α β) (v₀ : α) :
@@ -952,6 +957,12 @@ noncomputable def contractVerts_singleton_iso (G : Graph α β) (v₀ : α) :
         contractVerts_isLink_some_none, mem_singleton_iff, exists_eq_left, and_iff_right ha.2]
     · simp only [some_mem_vertexSet_contractVerts_iff, mem_singleton_iff] at ha hb
       simp [ha.2, hb.2, setCastEquiv]
+
+/-- `Graph.contractVerts_singleton_iso` preserves underlying edge labels. -/
+@[simp]
+theorem contractVerts_singleton_iso_edgeEquiv_val (G : Graph α β) (v₀ : α)
+    (e : E(G.contractVerts {v₀})) :
+    ((G.contractVerts_singleton_iso v₀).edgeEquiv e : β) = (e : β) := by rfl
 
 /-- Contracting the empty vertex set does not change the spanning-tree sum. -/
 @[simp]
