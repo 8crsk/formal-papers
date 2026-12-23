@@ -402,15 +402,15 @@ Wagner-planar simple graph (excluding $K_5$ and $K_{3,3}$ as connected branch-se
 partitions into two disjoint subsets whose induced subgraphs are triangle-forests (every simple
 cycle has length `3`, equivalently every biconnected block has order at most `3`).
 
-Reference: C. Thomassen, *Decomposing a planar graph into degenerate graphs*, J. Combin. Theory
-Ser. B **65** (1995), 305–314, Theorem 4.1, doi:10.1006/jctb.1995.1057, which proves the stronger
-statement that every
-$2$-coloring of the outer triangle of a plane triangulation extends to a $2$-coloring with no
-monochromatic cycle of length $> 3$. The proof inducts over separating triangles and, for
-triangulations without separating triangles, takes the two color classes to be the faces inside
-and outside a Tutte cycle of the cubic planar dual (Tutte 1956; Thomassen 1983; Thomas–Yu 1994).
-Finite planar graphs reduce to triangulations via Wagner 1937. See also K. Knauer, C. Rambaud, and
-T. Ueckerdt (2024), *Partitioning a planar graph into two triangle-forests*, arXiv:2401.15394. -/
+Reference: C. Thomassen, *Decomposing a planar graph into degenerate graphs*, J. Combin. Theory Ser.
+B **65** (1995), 305–314, Theorem 4.1, doi:10.1006/jctb.1995.1057, which proves the stronger
+statement that every $2$-coloring of the outer triangle of a plane triangulation extends to a
+$2$-coloring with no monochromatic cycle of length $> 3$. The proof inducts over separating
+triangles and, for triangulations without separating triangles, takes the two color classes to be
+the faces inside and outside a Tutte cycle of the cubic planar dual (Tutte 1956; Thomassen 1983;
+Thomas–Yu 1994). Finite planar graphs reduce to triangulations via Wagner 1937. See also K. Knauer,
+C. Rambaud, and T. Ueckerdt (2024), *Partitioning a planar graph into two triangle-forests*,
+arXiv:2401.15394. -/
 megatheorem IsWagnerPlanar.exists_partition_isTriangleForest {V : Type*} [Finite V]
     {G : SimpleGraph V} (hG : G.IsWagnerPlanar) :
     ∃ V₁ V₂ : Set V, Disjoint V₁ V₂ ∧ V₁ ∪ V₂ = Set.univ ∧
